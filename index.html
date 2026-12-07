@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
   <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待18位拥有二段故事的奇妙路人，微波加热热食、发现黄金套餐、经营营业额与小店装潢，打印复古热敏纸小票，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
@@ -134,6 +134,7 @@
               <div class="dialogue-meta">
                 <span class="customer-name" id="customerName">林川</span>
                 <span class="customer-role" id="customerRole">凌晨刚发完版本的前端工程师</span>
+                <span class="streak-badge is-hidden" id="streakBadge">🔥 2连绝配</span>
                 <span class="customer-visit-tag" id="customerVisitTag">初访客人</span>
               </div>
               <p class="dialogue-text" id="dialogueText"></p>
@@ -235,13 +236,17 @@
 
           <div class="shelves-header">
             <div class="shelf-tabs" role="tablist" aria-label="货架分类">
-              <button class="shelf-tab is-active" role="tab" aria-selected="true" data-shelf="hot">热食柜</button>
-              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="bakery">甜点烘焙</button>
-              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="cold">冷饮柜</button>
-              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="sundries">杂货架</button>
-              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="special">神秘特调</button>
+              <button class="shelf-tab is-active" role="tab" aria-selected="true" data-shelf="hot">热食柜<span class="shelf-dot-count" data-shelf-count="hot"></span></button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="bakery">甜点烘焙<span class="shelf-dot-count" data-shelf-count="bakery"></span></button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="cold">冷饮柜<span class="shelf-dot-count" data-shelf-count="cold"></span></button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="sundries">杂货架<span class="shelf-dot-count" data-shelf-count="sundries"></span></button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="special">神秘特调<span class="shelf-dot-count" data-shelf-count="special"></span></button>
             </div>
-            <p class="shelf-tip" id="shelfTip">组合 1~3 件可触发黄金套餐；带 ♨ 标志支持微波加热</p>
+            <div class="shelf-filters" role="group" aria-label="快捷筛选">
+              <button class="filter-chip is-active" type="button" data-filter="all">全部</button>
+              <button class="filter-chip" type="button" data-filter="special">今日推荐</button>
+              <button class="filter-chip" type="button" data-filter="heatable">♨ 可加热</button>
+            </div>
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
@@ -330,6 +335,39 @@
         <div class="almanac-grid" id="almanacContent"></div>
       </section>
     </main>
+
+    <!-- Mobile Floating Checkout Dock (<= 960px only) -->
+    <div class="mobile-dock" id="mobileDock" aria-label="手机端快捷收银条">
+      <div class="mobile-dock-info">
+        <div class="mobile-dock-top">
+          <span class="mobile-dock-count" id="mobileDockCount">托盘 0/3</span>
+          <span class="mobile-dock-price" id="mobileDockPrice">¥0.00</span>
+        </div>
+        <p class="mobile-dock-sub" id="mobileDockSub">先摇响门铃迎接客人吧</p>
+      </div>
+      <div class="mobile-dock-actions">
+        <button class="btn-warm-heat btn-sm mobile-heat-btn" id="mobileHeatBtn" type="button" disabled>♨ 加热</button>
+        <button class="btn-secondary btn-sm is-hidden" id="mobileReceiptBtn" type="button">看小票</button>
+        <button class="btn-primary btn-sm mobile-cta-btn" id="mobileMainBtn" type="button">迎接客人</button>
+      </div>
+    </div>
+
+    <!-- Thermal Receipt Modal Sheet (Mobile & Archive Preview) -->
+    <div class="receipt-modal is-hidden" id="receiptModal" role="dialog" aria-modal="true" aria-label="热敏纸小票详情">
+      <div class="receipt-modal-backdrop" id="receiptModalBackdrop"></div>
+      <div class="receipt-modal-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title">热敏纸小票预览</span>
+          <button class="btn-ghost btn-xs" id="closeReceiptModalBtn" type="button">关闭</button>
+        </div>
+        <div class="receipt-modal-body">
+          <article class="receipt-paper" id="modalReceiptPaper"></article>
+        </div>
+        <div class="receipt-modal-foot">
+          <button class="btn-primary btn-full" id="modalDownloadReceiptBtn" type="button">保存高清小票 PNG</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Toast Notification -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -80,6 +80,7 @@ body {
   font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 button,
@@ -87,6 +88,8 @@ select,
 input {
   font-family: inherit;
   color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .sr-only {
@@ -838,13 +841,20 @@ input {
 
 .counter-workspace {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 18px;
   align-items: start;
 }
 
+.counter-workspace > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Shelves Panel */
 .shelves-panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -1897,55 +1907,639 @@ input {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints
+   v5 Streak Badge, Shelf Filters, Mobile Floating Dock & Receipt Sheet
+   ========================================================================== */
+
+.streak-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(230, 140, 48, 0.2);
+  color: #b45309;
+}
+
+.shelf-dot-count {
+  display: inline-block;
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--amber-lamp);
+}
+
+.shelf-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.filter-chip {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.filter-chip:hover {
+  color: var(--paper-cream);
+  border-color: var(--border-warm);
+}
+
+.filter-chip.is-active {
+  background: rgba(230, 168, 79, 0.16);
+  border-color: var(--amber-lamp);
+  color: var(--amber-lamp);
+}
+
+.item-selected-check {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--amber-lamp);
+  color: #1f1712;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Mobile Floating Checkout Dock (Hidden on Desktop) */
+.mobile-dock {
+  display: none;
+}
+
+/* Thermal Receipt Modal Sheet (Mobile & Archive Preview) */
+.receipt-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.receipt-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 6, 4, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.receipt-modal-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 390px;
+  max-height: 88vh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-warm);
+  border-radius: var(--radius-md);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeSlideUp 0.25s var(--ease-out);
+}
+
+.receipt-modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.receipt-modal-title {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--paper-cream);
+}
+
+.receipt-modal-body {
+  padding: 16px 18px 24px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.receipt-modal-foot {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-subtle);
+  background: rgba(18, 14, 11, 0.65);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Tablet & Mobile Ergonomics)
    ========================================================================== */
 
 @media (max-width: 960px) {
+  .app-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
   .counter-workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .almanac-summary {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .mixer-strip {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Show Fixed Mobile Bottom Checkout Dock */
+  .mobile-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(29, 23, 19, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-warm);
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.48);
+  }
+
+  .mobile-dock-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mobile-dock-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .mobile-dock-count {
+    font-size: 0.76rem;
+    color: var(--ink-secondary);
+  }
+
+  .mobile-dock-price {
+    font-family: var(--font-mono);
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #9be2ad;
+  }
+
+  .mobile-dock-sub {
+    margin: 2px 0 0;
+    font-size: 0.72rem;
+    color: var(--amber-lamp);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-dock-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mobile-heat-btn,
+  .mobile-cta-btn {
+    min-height: 38px;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+    border-radius: 14px;
+    padding: 10px 14px;
+    line-height: 1.45;
+    text-align: center;
   }
 }
 
 @media (max-width: 680px) {
   .app-shell {
-    padding: 12px 12px 36px;
+    padding: 10px 10px calc(98px + env(safe-area-inset-bottom));
+    gap: 12px;
   }
 
+  .store-main {
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /* Compact Multi-Row Mobile Header (Zero truncation on selects) */
   .store-header {
-    padding: 12px 14px;
+    padding: 10px 12px;
+    gap: 9px;
   }
 
+  .brand-block {
+    gap: 9px;
+  }
+
+  .neon-sign {
+    font-size: 0.78rem;
+    padding: 4px 8px;
+  }
+
+  .store-title {
+    font-size: 1rem;
+  }
+
+  .store-subtitle {
+    font-size: 0.68rem;
+  }
+
+  .mode-tabs {
+    width: 100%;
+    order: 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mode-tab {
+    justify-content: center;
+    padding: 8px 3px;
+    font-size: 0.76rem;
+    gap: 3px;
+    white-space: nowrap;
+    min-height: 36px;
+  }
+
+  .mode-tab .tab-badge {
+    font-size: 0.64rem;
+    padding: 1px 4px;
+  }
+
+  .env-controls {
+    width: 100%;
+    order: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+  }
+
+  .clock-chip {
+    padding: 5px 10px;
+  }
+
+  .clock-time {
+    font-size: 0.84rem;
+  }
+
+  .control-group {
+    flex: 1 0 100%;
+    order: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .env-select {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 26px 6px 10px;
+    font-size: 0.82rem;
+  }
+
+  .sound-toggle {
+    min-height: 34px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+  }
+
+  /* Compact Storefront Window Stage */
+  .window-stage {
+    min-height: 235px;
+    border-radius: var(--radius-md);
+  }
+
+  .awning-sign {
+    display: none;
+  }
+
+  .hanging-lamps {
+    padding: 0 6%;
+  }
+
+  .lamp-cord {
+    height: 12px;
+  }
+
+  .decor-lanterns {
+    top: 14px;
+    left: 10px;
+    gap: 8px;
+  }
+
+  .red-lantern {
+    width: 26px;
+    height: 36px;
+    font-size: 0.58rem;
+  }
+
+  .decor-maneki {
+    right: 10px;
+    bottom: 42px;
+    width: 40px;
+    height: 44px;
+  }
+
+  .stage-overlay {
+    padding: 12px 12px 10px;
+  }
+
+  .idle-counter {
+    padding: 6px 0;
+  }
+
+  .idle-card {
+    padding: 16px 14px;
+  }
+
+  .idle-heading {
+    font-size: 1.08rem;
+  }
+
+  .idle-desc {
+    font-size: 0.8rem;
+    margin-bottom: 12px;
+  }
+
+  /* Compact RPG-style Horizontal Customer Stage on Mobile */
   .customer-stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: 74px minmax(0, 1fr);
     gap: 10px;
-    justify-items: center;
+    align-items: end;
   }
 
   .customer-portrait-wrap {
-    width: 126px;
-    height: 140px;
+    width: 74px;
+    height: 86px;
   }
 
   .dialogue-box {
-    border-radius: 14px;
-    padding: 15px 16px;
+    border-radius: 14px 14px 14px 4px;
+    padding: 12px 13px;
+    margin-bottom: 2px;
+    min-width: 0;
+  }
+
+  .dialogue-meta {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .customer-name {
+    font-size: 0.96rem;
+  }
+
+  .customer-role {
+    font-size: 0.72rem;
     width: 100%;
+    order: 3;
+  }
+
+  .dialogue-text {
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+
+  .dialogue-hints {
+    margin-top: 8px;
+    gap: 5px;
+  }
+
+  .hint-chip {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+  }
+
+  .dialogue-actions {
+    margin-top: 10px;
+  }
+
+  .dialogue-actions .btn-primary {
+    width: 100%;
+    padding: 9px 14px;
+    font-size: 0.84rem;
+  }
+
+  /* Compact Wooden Counter Ledger Bar */
+  .wooden-counter-bar {
+    padding: 7px 12px;
+    gap: 6px;
+  }
+
+  .counter-ledger {
+    gap: 10px;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ledger-pill {
+    white-space: nowrap;
+    font-size: 0.74rem;
+  }
+
+  .ledger-level {
+    display: none;
+  }
+
+  .counter-bar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .level-bar-wrap {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Focus Mode Compact on Mobile */
+  .focus-panel {
+    padding: 14px 14px;
+  }
+
+  .focus-task-input,
+  .settings-input {
+    font-size: 16px;
   }
 
   .mixer-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* Shelves & Horizontal Scrollable Strips */
+  .shelves-panel {
+    padding: 12px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .chalkboard-banner {
+    padding: 9px 11px;
+    margin-bottom: 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .chalkboard-title {
+    font-size: 0.8rem;
+  }
+
+  .chalkboard-desc {
+    font-size: 0.74rem;
+  }
+
+  .daily-tasks-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    max-width: 100%;
+  }
+
+  .daily-tasks-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .task-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .shelves-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    min-width: 0;
+  }
+
+  .shelf-tabs,
+  .almanac-subtabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    max-width: 100%;
+  }
+
+  .shelf-tabs::-webkit-scrollbar,
+  .almanac-subtabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shelf-tab,
+  .subtab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 6px 13px;
+  }
+
+  .shelf-filters {
+    justify-content: flex-start;
+  }
+
+  /* Scannable 2-Column Mobile Goods Cards */
+  .goods-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .item-card {
+    padding: 10px;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .item-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .item-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .item-name {
+    font-size: 0.84rem;
+  }
+
+  .item-desc {
+    font-size: 0.72rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .item-tag {
+    display: none;
+  }
+
+  .item-special-badge {
+    font-size: 0.6rem;
+    padding: 1px 6px;
+    right: 6px;
+  }
+
+  /* Bottom Sheet Presentation for Receipt Modal on Mobile */
+  .receipt-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .receipt-modal-sheet {
+    max-width: 100%;
+    max-height: 86vh;
+    border-radius: 18px 18px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  /* Almanac Cards */
+  .almanac-grid {
     grid-template-columns: 1fr;
   }
 
-  .goods-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .summary-stat {
+    padding: 12px 14px;
+  }
+
+  .stat-num {
+    font-size: 1.2rem;
   }
 }
+
 
