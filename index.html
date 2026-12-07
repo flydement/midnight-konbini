@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>24H 街角微光便利店 · Midnight Konbini</title>
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待不同时段的奇妙路人，打印复古热敏纸小票，或在暖黄灯光与雨声中安静专注。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell" data-period="night">
+    <!-- Storefront Top Header -->
+    <header class="store-header">
+      <div class="brand-block">
+        <div class="neon-sign" aria-hidden="true">24H</div>
+        <div class="brand-text">
+          <h1 class="store-title">街角微光便利店</h1>
+          <p class="store-subtitle">MIDNIGHT KONBINI · 营业第 <span id="statDays">1</span> 天</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="便利店模式切换">
+        <button class="mode-tab is-active" id="tabCounter" data-mode="counter">
+          <span class="tab-label">柜台营业</span>
+        </button>
+        <button class="mode-tab" id="tabFocus" data-mode="focus">
+          <span class="tab-label">安静值班</span>
+        </button>
+        <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
+          <span class="tab-label">奇物图鉴</span>
+          <span class="tab-badge" id="almanacBadge">0/10</span>
+        </button>
+      </nav>
+
+      <div class="env-controls">
+        <div class="clock-chip" id="clockChip" title="点击切换时段氛围">
+          <span class="clock-time" id="liveClock">23:42</span>
+          <span class="clock-period" id="periodLabel">深夜</span>
+        </div>
+
+        <div class="control-group" role="group" aria-label="时段选择">
+          <select id="periodSelect" class="env-select" aria-label="切换时段">
+            <option value="auto">自动时段</option>
+            <option value="dawn">清晨 · 06:30</option>
+            <option value="afternoon">午后 · 14:20</option>
+            <option value="dusk">黄昏 · 18:15</option>
+            <option value="night">深夜 · 23:40</option>
+            <option value="predawn">凌晨 · 03:10</option>
+          </select>
+          <select id="weatherSelect" class="env-select" aria-label="切换天气">
+            <option value="rain">窗外细雨</option>
+            <option value="clear">晴朗微风</option>
+            <option value="mist">薄雾弥漫</option>
+            <option value="snow">静谧微雪</option>
+          </select>
+        </div>
+
+        <button class="sound-toggle" id="soundToggle" aria-pressed="false" title="开启/关闭便利店环境音">
+          <span class="sound-dot" aria-hidden="true"></span>
+          <span id="soundToggleLabel">声音：关</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="store-main">
+      <!-- Storefront Window Stage (Shared across Counter & Focus modes) -->
+      <section class="window-stage" id="windowStage" aria-label="便利店橱窗与柜台">
+        <canvas id="sceneCanvas" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <!-- Awning & Warm Lamps overlay -->
+        <div class="store-awning" aria-hidden="true">
+          <div class="awning-stripe"></div>
+          <div class="awning-sign">OPEN 24 HOURS · 关东煮 · 热饮 · 深夜奇物</div>
+        </div>
+
+        <div class="hanging-lamps" aria-hidden="true">
+          <div class="lamp"><div class="lamp-cord"></div><div class="lamp-shade"></div><div class="lamp-glow"></div></div>
+          <div class="lamp"><div class="lamp-cord"></div><div class="lamp-shade"></div><div class="lamp-glow"></div></div>
+          <div class="lamp"><div class="lamp-cord"></div><div class="lamp-shade"></div><div class="lamp-glow"></div></div>
+        </div>
+
+        <!-- Counter Mode Overlay -->
+        <div class="stage-overlay" id="counterStage">
+          <!-- Idle state when waiting for next customer -->
+          <div class="idle-counter" id="idleCounter">
+            <div class="idle-card">
+              <p class="idle-kicker" id="ambientWhisper">窗外的路灯正把雨丝照成暖金色。</p>
+              <h2 class="idle-heading">柜台正亮着暖灯，等待下一声门铃</h2>
+              <p class="idle-desc">不同时段会有不同的路人推门进来。听听他们的心事，从货架上递出最合心意的小物。</p>
+              <button class="btn-primary" id="ringBellBtn">摇响门铃 · 迎接客人</button>
+            </div>
+          </div>
+
+          <!-- Active Customer state -->
+          <div class="customer-stage is-hidden" id="customerStage">
+            <div class="customer-portrait-wrap" id="customerPortraitWrap" aria-hidden="true"></div>
+            <div class="dialogue-box">
+              <div class="dialogue-meta">
+                <span class="customer-name" id="customerName">林川</span>
+                <span class="customer-role" id="customerRole">凌晨两点下班的前端工程师</span>
+                <span class="customer-visit-tag" id="customerVisitTag">初访</span>
+              </div>
+              <p class="dialogue-text" id="dialogueText"></p>
+              <div class="dialogue-hints" id="dialogueHints"></div>
+              <div class="dialogue-actions is-hidden" id="afterCheckoutActions">
+                <button class="btn-primary" id="nextCustomerBtn">目送离开 · 迎接下一位</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Focus Mode Overlay -->
+        <div class="stage-overlay is-hidden" id="focusStage">
+          <div class="focus-panel">
+            <div class="focus-sign-header">
+              <span class="flip-sign">安静值班中 · ON DUTY</span>
+              <span class="focus-streak" id="focusTotalLabel">累计值班 0 分钟</span>
+            </div>
+
+            <div class="focus-timer-display" id="focusTimerDisplay">25:00</div>
+
+            <div class="focus-presets" role="group" aria-label="专注时长预设">
+              <button class="preset-btn" data-minutes="15">15 分钟</button>
+              <button class="preset-btn is-active" data-minutes="25">25 分钟</button>
+              <button class="preset-btn" data-minutes="45">45 分钟</button>
+              <button class="preset-btn" data-minutes="60">60 分钟</button>
+            </div>
+
+            <div class="focus-task-row">
+              <label for="focusTaskInput" class="sr-only">本次值班小目标</label>
+              <input
+                type="text"
+                id="focusTaskInput"
+                class="focus-task-input"
+                placeholder="写下此刻要做的事（例如：读完这一章 / 写完周报）…"
+                maxlength="36"
+              />
+            </div>
+
+            <div class="focus-action-row">
+              <button class="btn-primary" id="focusStartBtn">开始值班</button>
+              <button class="btn-secondary" id="focusResetBtn">重置</button>
+              <button class="btn-ghost" id="focusCompleteEarlyBtn" title="提前打卡并打印值班小票">提前打卡</button>
+            </div>
+
+            <div class="mixer-strip">
+              <div class="mixer-item">
+                <label for="volRain">窗外细雨</label>
+                <input type="range" id="volRain" min="0" max="100" value="55" />
+              </div>
+              <div class="mixer-item">
+                <label for="volFridge">冷柜低鸣</label>
+                <input type="range" id="volFridge" min="0" max="100" value="35" />
+              </div>
+              <div class="mixer-item">
+                <label for="volWarm">暖灯白噪</label>
+                <input type="range" id="volWarm" min="0" max="100" value="25" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wooden Counter Edge -->
+        <div class="wooden-counter-bar" aria-hidden="true">
+          <span class="counter-note">COUNTER NO.01</span>
+          <span class="counter-note">欢迎光临 · いらっしゃいませ</span>
+        </div>
+      </section>
+
+      <!-- Workspace Below Counter: Shelves + Cash Register / Thermal Receipt -->
+      <section class="counter-workspace" id="counterWorkspace">
+        <!-- Goods Shelves -->
+        <div class="shelves-panel">
+          <div class="shelves-header">
+            <div class="shelf-tabs" role="tablist" aria-label="货架分类">
+              <button class="shelf-tab is-active" role="tab" aria-selected="true" data-shelf="hot">热食柜</button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="cold">冷饮柜</button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="sundries">杂货架</button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="special">神秘特调</button>
+            </div>
+            <p class="shelf-tip" id="shelfTip">挑选 1 件最契合客人心事的商品放到结账托盘</p>
+          </div>
+
+          <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
+        </div>
+
+        <!-- Cash Register & Thermal Receipt Printer -->
+        <aside class="register-panel" aria-label="收银台与热敏纸小票打印机">
+          <div class="register-top">
+            <div class="register-screen">
+              <span class="register-label">REGISTER · 托盘</span>
+              <span class="register-price" id="trayPrice">¥0.00</span>
+            </div>
+            <div class="tray-slot" id="traySlot">
+              <p class="tray-empty">点击左侧货架商品，放入结账托盘</p>
+            </div>
+            <div class="register-actions">
+              <button class="btn-primary btn-full" id="checkoutBtn" disabled>扫码结账 · 递给客人</button>
+              <button class="btn-ghost btn-sm" id="clearTrayBtn" disabled>放回货架</button>
+            </div>
+          </div>
+
+          <!-- Thermal Receipt Printer Slot -->
+          <div class="printer-unit">
+            <div class="printer-mouth" aria-hidden="true">
+              <span class="printer-slot-label">THERMAL RECEIPT PRINTER</span>
+            </div>
+
+            <div class="receipt-stage" id="receiptStage">
+              <div class="receipt-placeholder" id="receiptPlaceholder">
+                <p>结账或完成一次专注后，</p>
+                <p>这里会吐出一张专属热敏纸小票。</p>
+              </div>
+              <div class="receipt-paper-wrap is-hidden" id="receiptPaperWrap">
+                <article class="receipt-paper" id="receiptPaper" aria-label="便利店热敏纸小票"></article>
+                <div class="receipt-tools">
+                  <button class="btn-secondary btn-sm" id="downloadReceiptBtn">保存小票 PNG</button>
+                  <button class="btn-ghost btn-sm" id="tearReceiptBtn">收进小票夹</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Almanac View (Customers + Curios + Receipt Archive) -->
+      <section class="almanac-view is-hidden" id="almanacView" aria-label="奇物与顾客图鉴">
+        <div class="almanac-summary">
+          <div class="summary-stat">
+            <span class="stat-num" id="almanacServed">0</span>
+            <span class="stat-label">累计接待</span>
+          </div>
+          <div class="summary-stat">
+            <span class="stat-num" id="almanacCustomers">0 / 10</span>
+            <span class="stat-label">邂逅顾客</span>
+          </div>
+          <div class="summary-stat">
+            <span class="stat-num" id="almanacCurios">0 / 5</span>
+            <span class="stat-label">隐藏奇物</span>
+          </div>
+          <div class="summary-stat">
+            <span class="stat-num" id="almanacFocus">0 min</span>
+            <span class="stat-label">专注值班</span>
+          </div>
+        </div>
+
+        <div class="almanac-subtabs" role="tablist">
+          <button class="subtab-btn is-active" data-almanac-tab="customers">顾客档案</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物</button>
+          <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
+        </div>
+
+        <div class="almanac-grid" id="almanacContent"></div>
+      </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
