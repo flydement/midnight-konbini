@@ -424,6 +424,82 @@ export const ITEMS = [
     desc: '轻摇时会响起仲夏细雨落在檐角的声音，能让所有风尘仆仆的旅人瞬间安静下来。',
     tags: ['奇物', '雨声', '治愈'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M20 6v4" stroke="#f6efe2" stroke-width="1.6"/><path d="M12 22a8 8 0 0 1 16 0H12Z" fill="rgba(160,210,235,0.38)" stroke="#f6efe2" stroke-width="1.5"/><path d="M20 22v6" stroke="#f6efe2" stroke-width="1.4"/><rect x="17" y="28" width="6" height="8" rx="1" fill="#c94e35"/></svg>`
+  },
+  // ---- v7 全新扩充货品 (8 件：总计 44 件) ----
+  {
+    id: 'corn_cup',
+    shelf: 'hot',
+    name: '明太子奶油烤玉米杯',
+    price: 10,
+    desc: '勺子舀起来粒粒爆汁，融化的黄油与明太子咸香飘满半个柜台。',
+    tags: ['热食', '香甜', '暖胃'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M12 18h16l-2.5 14h-11L12 18Z" fill="#f6efe2" stroke="#d9c6b0" stroke-width="1.4"/><circle cx="16" cy="16" r="3" fill="#f3c959"/><circle cx="20" cy="14.5" r="3" fill="#f7d56e"/><circle cx="24" cy="16" r="3" fill="#f3c959"/><circle cx="20" cy="17.5" r="2.2" fill="#e27456"/></svg>`
+  },
+  {
+    id: 'bento',
+    shelf: 'hot',
+    name: '日式照烧鸡排便当',
+    price: 20,
+    desc: '深夜热食柜里的重量级饱腹王，配金黄玉子烧、脆西兰花与米饭。',
+    tags: ['热食', '正餐', '扎实'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="7" y="12" width="26" height="18" rx="3" fill="#2c241f" stroke="#f6efe2" stroke-width="1.5"/><rect x="10" y="15" width="10" height="12" rx="1.5" fill="#f6efe2"/><rect x="22" y="15" width="8" height="7" rx="1.5" fill="#b85a35"/><rect x="22" y="23" width="8" height="4" rx="1" fill="#5e8f6b"/></svg>`
+  },
+  {
+    id: 'mochi',
+    shelf: 'bakery',
+    name: '冰皮芒果雪媚娘',
+    price: 11,
+    desc: '吹弹可破的软糯外皮里，藏着整块多汁鲜芒果与轻盈动物奶油。',
+    tags: ['甜点', '果香', '软糯'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><ellipse cx="20" cy="23" rx="12" ry="9" fill="#f8f2e6" stroke="#e4d6c1" stroke-width="1.5"/><ellipse cx="20" cy="23" rx="6" ry="4" fill="#f5b841" opacity=".85"/></svg>`
+  },
+  {
+    id: 'apple_pie',
+    shelf: 'bakery',
+    name: '肉桂焦糖苹果派',
+    price: 13,
+    desc: '微波叮一下外皮酥脆内馅温烫，焦糖苹果配肉桂最适合下雨夜。',
+    tags: ['烘焙', '肉桂', '暖甜'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="9" y="14" width="22" height="14" rx="5" fill="#d89242" stroke="#f6efe2" stroke-width="1.5"/><path d="M14 17l3 8M20 17l3 8M26 17l2 6" stroke="#8a4c1d" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'lychee_soda',
+    shelf: 'cold',
+    name: '海盐荔枝冰萃气泡',
+    price: 10,
+    desc: '一丝微咸海盐吊出清甜荔枝香，夜跑或闷热午后一口透心凉。',
+    tags: ['冰爽', '解渴', '果味'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="13" y="9" width="14" height="23" rx="3.5" fill="#e8e2ee" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="21" r="4.5" fill="#df7a88" opacity=".8"/><path d="M16 9V7h8v2" stroke="#f6efe2" stroke-width="1.5"/></svg>`
+  },
+  {
+    id: 'lozenge',
+    shelf: 'sundries',
+    name: '薄荷蜂蜜润喉糖盒',
+    price: 8,
+    desc: '复古铁盒一按就「咔哒」弹开，深夜主播、歌手与老师口袋必备。',
+    tags: ['润喉', '清爽', '便携'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="9" y="14" width="22" height="14" rx="4" fill="#4f7c6b" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="21" r="4" fill="#e6c45a"/></svg>`
+  },
+  {
+    id: 'stickers',
+    shelf: 'sundries',
+    name: '复古星光贴纸手账包',
+    price: 9,
+    desc: '透明袋里装满亮晶晶的星球、猫咪和小票贴纸，大人小孩都会心动。',
+    tags: ['可爱', '纪念', '手账'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="10" y="9" width="20" height="23" rx="3" fill="rgba(246,239,226,0.16)" stroke="#f6efe2" stroke-width="1.5"/><path d="M20 14l1.6 3.2 3.5.5-2.5 2.4.6 3.5L20 22l-3.2 1.6.6-3.5-2.5-2.4 3.5-.5L20 14Z" fill="#f3cf68"/><circle cx="15" cy="27" r="2" fill="#e87a68"/><circle cx="24" cy="27" r="2" fill="#7ec4a2"/></svg>`
+  },
+  {
+    id: 'wind_tape',
+    shelf: 'special',
+    name: '留住晚风的磁带',
+    price: 0,
+    isCurio: true,
+    unlockedByDefault: false,
+    unlockHint: '完成任意 1 条「街角连载故事」终章后获赠的珍藏奇物',
+    desc: '放进老式随身听没有歌词，只有那年傍晚吹过街角天台的温柔晚风。',
+    tags: ['奇物', '回忆', '晚风'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="7" y="12" width="26" height="17" rx="3" fill="#3a302b" stroke="#f6efe2" stroke-width="1.5"/><circle cx="15" cy="20" r="3.2" stroke="#e6a84f" stroke-width="1.5"/><circle cx="25" cy="20" r="3.2" stroke="#e6a84f" stroke-width="1.5"/><path d="M13 29l2-3h10l2 3" stroke="#f6efe2" stroke-width="1.2"/></svg>`
   }
 ];
 
@@ -818,6 +894,78 @@ export const CUSTOMERS = [
     },
     bio: '在两条街外经营着一间只收现金的地下唱片店，熟记所有经典蓝调黑胶的转速。',
     portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#2c2420"/><circle cx="70" cy="76" r="32" fill="#e5c2a3"/><path d="M36 62c4-18 18-28 34-28s30 10 34 28H36Z" fill="#463327"/><rect x="47" y="70" width="18" height="10" rx="3" fill="#1e1b18"/><rect x="75" y="70" width="18" height="10" rx="3" fill="#1e1b18"/><path d="M65 75h10" stroke="#e6a84f" stroke-width="2"/><path d="M58 92c6 4 18 4 24 0" stroke="#4a382e" stroke-width="3.2" stroke-linecap="round"/></svg>`
+  },
+
+  // ---- v7 新增 4 位奇妙顾客 (含第 5 位 ✨ 稀有访客，总计 26 位) ----
+  {
+    id: 'chengche',
+    name: '程澈',
+    role: '刚沿着滨江跑完十公里的马拉松跑者',
+    periods: ['dawn', 'afternoon'],
+    request: '“呼——今天配速破纪录啦！现在浑身冒热汗，急需冰爽解渴的果味气泡饮，再配份扎实顶饱的便当或饭团补补能量！”',
+    hints: ['跑完十公里', '冰爽解渴', '补充能量'],
+    perfectItems: ['lychee_soda', 'mint_water', 'bento', 'onigiri'],
+    warmItems: ['peach_soda', 'corn_cup', 'bandaid', 'oden_rice'],
+    responses: {
+      perfect: '“咕嘟咕嘟——爽透了！这口海盐荔枝配热饭简直是跑者天堂，明天晨跑再见！”',
+      warm: '“谢啦老板，能量条瞬间拉满，感觉我还能慢跑回家！”',
+      curious: '“哈哈，虽然不是常规运动补给，但跑完步尝点新鲜的也挺带劲！”'
+    },
+    bio: '手腕上戴着一块磨旧的运动手表，每次刷完个人最好成绩都会来买一瓶冰气泡水。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#2e5c6e"/><path d="M52 124h36v12H52z" fill="#e6a84f"/><circle cx="70" cy="76" r="32" fill="#e9c4a3"/><path d="M36 68c4-22 16-34 34-34s30 12 34 34c-8-10-18-13-34-13s-26 3-34 13Z" fill="#241e1b"/><rect x="38" y="54" width="64" height="7" rx="3.5" fill="#c94e35"/><circle cx="58" cy="78" r="2.6" fill="#241e1b"/><circle cx="82" cy="78" r="2.6" fill="#241e1b"/><path d="M61 90c5 4 13 4 18 0" stroke="#7d4f3d" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'nanyin',
+    name: '南音',
+    role: '凌晨两点刚下播的深夜电台情感主播',
+    periods: ['night', 'predawn'],
+    request: '“晚安呀店长，今晚的《城市夜归人》刚播完。连读了两个小时听众来信，嗓子有点干，给我来盒润喉糖、热柚子茶，或者藏着晚风和雨声的奇物吧。”',
+    hints: ['电台刚下播', '润喉护嗓', '晚风与雨声'],
+    perfectItems: ['lozenge', 'yuzu_tea', 'wind_tape', 'rain_chime'],
+    warmItems: ['hot_milk', 'apple_pie', 'cloud_candy', 'eye_mask'],
+    responses: {
+      perfect: '“真温柔呀，喉咙一下子舒展了。明晚节目开场白，我想把你这家亮灯的便利店讲给全城听众听。”',
+      warm: '“谢谢你，每次下播走进来，总觉得自己从倾听者变回了被照料的人。”',
+      curious: '“咦，很有故事感的小物呢，也许今晚就能写成一段电台片尾曲独白。”'
+    },
+    bio: '声音像温热的红茶，常在凌晨两点半的便利店窗边一边喝柚子茶一边整理听众来信。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#4f3d4f"/><circle cx="70" cy="76" r="32" fill="#f6e0cb"/><path d="M34 86c0-28 16-46 36-46s36 18 36 46c-6-16-16-24-36-24S40 70 34 86Z" fill="#322524"/><path d="M36 74c0-22 15-38 34-38s34 16 34 38" stroke="#e6a84f" stroke-width="4" fill="none"/><rect x="31" y="70" width="9" height="16" rx="4" fill="#c94e35"/><rect x="100" y="70" width="9" height="16" rx="4" fill="#c94e35"/><circle cx="58" cy="78" r="2.6" fill="#2a211e"/><circle cx="82" cy="78" r="2.6" fill="#2a211e"/><path d="M63 90c4 3 10 3 14 0" stroke="#8f5449" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'douding',
+    name: '小豆丁',
+    role: '踮着脚攥紧十元零花钱的小学生',
+    periods: ['afternoon', 'dusk'],
+    request: '“老板姐姐/哥哥好！我今天数学考了满分，妈妈奖励我十块钱！我想买亮晶晶的贴纸、芒果雪媚娘、布丁或者烤玉米杯！”',
+    hints: ['考了满分', '可爱贴纸', '甜甜小零食'],
+    perfectItems: ['stickers', 'mochi', 'pudding', 'corn_cup'],
+    warmItems: ['peach_soda', 'strawberry_sando', 'berry_sundae', 'apple_pie'],
+    responses: {
+      perfect: '“哇——太好啦！！我要把最亮的那颗星星贴纸贴在试卷一百分旁边，谢谢老板！”',
+      warm: '“嘿嘿好甜呀！下次期中考试我还考满分再来找你玩！”',
+      curious: '“哇塞这是大人才能买的神秘东西吗？我小心揣进书包里！”'
+    },
+    bio: '背着黄色小恐龙书包，每次放学路过都会隔着玻璃和柜台里的关东煮打招呼。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="150" rx="40" ry="22" fill="#e6a84f"/><circle cx="70" cy="84" r="30" fill="#f7e2cd"/><path d="M40 78c2-20 14-32 30-32s28 12 30 32c-7-9-16-12-30-12s-23 3-30 12Z" fill="#2c231f"/><circle cx="59" cy="86" r="2.8" fill="#231c19"/><circle cx="81" cy="86" r="2.8" fill="#231c19"/><ellipse cx="51" cy="91" rx="4" ry="2.2" fill="#ee9888" opacity=".7"/><ellipse cx="89" cy="91" rx="4" ry="2.2" fill="#ee9888" opacity=".7"/><path d="M63 96c4 3.5 10 3.5 14 0" stroke="#8a5242" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'yinhu',
+    name: '银狐老板',
+    role: '深夜才开张的街尾神秘古董铺掌柜',
+    isRare: true,
+    rareBonus: 16,
+    periods: ['night', 'predawn'],
+    request: '“呵呵，好久不见人间灯火。今晚散步闻到一阵肉桂苹果派与关东煮拌饭的香气，若能再捎上一件稀奇的时间或晚风奇物，重重有赏。”',
+    hints: ['✨ 稀有贵客', '招牌热食/派', '珍稀奇物重赏'],
+    perfectItems: ['apple_pie', 'oden_rice', 'berry_sundae', 'wind_tape', 'time_ticket', 'starlight_jar'],
+    warmItems: ['bento', 'pudding_latte', 'rain_chime', 'old_summer', 'lucky_coin'],
+    responses: {
+      perfect: '“妙极，妙极！人间便利店的烟火气，比我架上百年的青花瓷还耐人寻味。这枚古币权当厚礼！”',
+      warm: '“唔，火候与心意皆属上乘，不枉我今夜专程拐过这条街。”',
+      curious: '“有意思，竟用此物招待老夫——倒也别具雅兴，收下了！”'
+    },
+    bio: '总披着银灰暗纹羽织，据说巷尾那家只在月圆夜现身的古董铺就是他的产业。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#2c303a"/><path d="M46 126l24 22 24-22" fill="#d9d5ce"/><path d="M44 54L50 22l18 22M96 54L90 22 72 44" fill="#e6e4e0"/><path d="M48 48l3-15 10 12M92 48l-3-15-10 12" fill="#d99a8c"/><circle cx="70" cy="78" r="33" fill="#f2f0ec"/><path d="M54 76c3-2 7-2 10 0M76 76c3-2 7-2 10 0" stroke="#2c2420" stroke-width="2.4" stroke-linecap="round"/><circle cx="70" cy="84" r="2.2" fill="#2c2420"/><path d="M62 93c5 3 11 3 16 0" stroke="#8a5a4e" stroke-width="2" stroke-linecap="round"/></svg>`
   }
 ];
 
@@ -962,11 +1110,15 @@ export const GUEST_NOTES = {
   baiyu: '“所有写给未来的信，最终都会在街角暖灯下找到收件人。” —— 月光邮差·白羽',
   jiangtang: '“已列入年度私藏宝藏榜单 No.1，记得帮我留一份热腾腾的招牌！” —— 姜糖',
   mianmian: '“呼哇~ 悄悄把一片小晴天叠进你的零钱盒里啦！” —— 绵绵',
-  heijiao: '“如果人生有 B 面唱片，这里一定是音色最温暖的那一轨。” —— 黑胶叔'
+  heijiao: '“如果人生有 B 面唱片，这里一定是音色最温暖的那一轨。” —— 黑胶叔',
+  chengche: '“跑完半马的终点线，就设在你们家亮着冷柜灯的便利店门口！” —— 程澈',
+  nanyin: '“凌晨两点半的电波关机了，但街角的暖光一直在广播温柔。” —— 南音',
+  douding: '“我要给这家便利店打 100 分，再贴三颗亮晶晶的大星星！” —— 小豆丁',
+  yinhu: '“人间灯火最难得，愿小店历尽四时风雨，常明不熄。” —— 银狐老板'
 };
 
 // ============================================================================
-// 店铺成就徽章 (12 枚)
+// 店铺成就徽章 (14 枚)
 // ============================================================================
 
 export const ACHIEVEMENTS = [
@@ -999,6 +1151,12 @@ export const ACHIEVEMENTS = [
     name: '街角故事集',
     desc: '邂逅 10 位不同的奇妙顾客',
     check: (d) => Object.keys(d.metCustomers || {}).length >= 10
+  },
+  {
+    id: 'customers_20',
+    name: '整条街的熟人',
+    desc: '邂逅 20 位不同的奇妙顾客',
+    check: (d) => Object.keys(d.metCustomers || {}).length >= 20
   },
   {
     id: 'curio_5',
@@ -1034,18 +1192,24 @@ export const ACHIEVEMENTS = [
     id: 'rare_visitor',
     name: '星光奇遇记',
     desc: '在柜台邂逅任意 1 位 ✨ 稀有访客',
-    check: (d) => ['baiyu', 'jiangtang', 'mianmian', 'heijiao'].some((id) => Boolean(d.metCustomers?.[id]))
+    check: (d) => ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu'].some((id) => Boolean(d.metCustomers?.[id]))
   },
   {
     id: 'buff_master',
     name: '经营小能手',
     desc: '在「进货补给」购置并使用任意经营补给 2 次',
     check: (d) => (d.supplyUses || 0) >= 2
+  },
+  {
+    id: 'story_arc_1',
+    name: '街角编年史',
+    desc: '完成任意 1 条「街角连载故事」终章',
+    check: (d) => (d.claimedStoryArcs || []).length >= 1
   }
 ];
 
 // ============================================================================
-// 支持微波加热的商品 ID (含彩蛋奇物与招牌关东煮拌饭)
+// 支持微波加热的商品 ID
 // ============================================================================
 
 export const HEATABLE_IDS = [
@@ -1057,14 +1221,17 @@ export const HEATABLE_IDS = [
   'hot_milk',
   'yuzu_tea',
   'corn_dog',
+  'corn_cup',
+  'bento',
   'croissant',
   'dorayaki',
   'cheesecake',
+  'apple_pie',
   'old_summer'
 ];
 
 // ============================================================================
-// 6 组隐藏「街角黄金套餐」(托盘同时放入指定组合即触发 +¥5)
+// 8 组隐藏「街角黄金套餐」(托盘同时放入指定组合即触发 +¥5 ~ +¥6)
 // ============================================================================
 
 export const COMBOS = [
@@ -1124,6 +1291,24 @@ export const COMBOS = [
     hint: '低温柴鱼小鱼干 + 温热北海道鲜奶',
     desc: '街角所有四条腿小客人一致票选的五星级豪华宵夜。',
     match: (ids) => ids.includes('fish_snack') && ids.includes('hot_milk')
+  },
+  {
+    id: 'chef_bento_set',
+    name: '深夜主厨满汉便当组',
+    bonus: 6,
+    hint: '日式照烧鸡排便当 + 关东煮（或明太子烤玉米杯 / 海盐荔枝气泡）',
+    desc: '热腾腾的照烧便当配上暖汤或冰气泡，把加班后的胃牢牢安抚住。',
+    match: (ids) =>
+      ids.includes('bento') && (ids.includes('oden') || ids.includes('corn_cup') || ids.includes('lychee_soda'))
+  },
+  {
+    id: 'radio_voice_kit',
+    name: '电台主播金嗓护航组',
+    bonus: 5,
+    hint: '薄荷蜂蜜润喉糖盒 + 热蜂蜜柚子茶（或温热北海道鲜奶）',
+    desc: '深夜电台主播与吉他乐手私藏的护嗓黄金搭档，唱到天亮都不怕哑。',
+    match: (ids) =>
+      ids.includes('lozenge') && (ids.includes('yuzu_tea') || ids.includes('hot_milk'))
   }
 ];
 
@@ -1219,11 +1404,70 @@ export const REVISIT_STORIES = {
   heijiao: {
     request: '“老朋友，唱片店刚打烊！今晚放了一整晚 Bill Evans，特别想喝点冷萃黑咖、布丁拿铁或者青梅气泡饮回回神。”',
     perfectReply: '“对味！下次带张稀有的雨夜爵士胶片来放给你听！”'
+  },
+  chengche: {
+    request: '“早安老板！今天在滨江遇到柴犬花卷陪我跑了两公里，太可爱了！帮我来点冰爽气泡饮和顶饱热饭补能吧！”',
+    perfectReply: '“能量满格！下次我打算带花卷一起冲个十公里！”'
+  },
+  nanyin: {
+    request: '“昨晚节目里念了关于街角便利店的来信，后台收到好多暖心留言呢。今晚嗓子还有点干，照旧来点润喉护嗓的小物吧。”',
+    perfectReply: '“好舒服，感觉整座城市睡前听到的最后一道晚安，也有你的一份功劳。”'
+  },
+  douding: {
+    request: '“老板我又来啦！今天美术课我画了这家亮黄灯的便利店，老师贴在教室黑板报上了！想挑点可爱的贴纸或甜甜的雪媚娘！”',
+    perfectReply: '“耶！我要把今天的小票也贴在画纸右下角当印章！”'
+  },
+  yinhu: {
+    request: '“又逢良夜，街角灯色愈发温润了。今夜老夫想品一品现烤肉桂苹果派或招牌拌饭，若再逢一件妙趣奇物，便再赠佳礼。”',
+    perfectReply: '“极佳！难怪整条巷子里的旅人都把这里唤作心安之所。”'
   }
 };
 
 // ============================================================================
-// 22 位顾客「聊两句 💬」贴心互动提示 (每位客人结账前可聊 1 次)
+// 熟客三段连载剧情「老友记」(光顾第 3 次及以上触发跨角色联动故事!)
+// ============================================================================
+
+export const CHAPTER3_STORIES = {
+  linchuan: {
+    request: '“刚在门口遇见建筑系的齐远，我俩一拍即合准备联手做一款街角便利店模拟器！快给我们两位熬夜战友上点硬核夜宵吧！”',
+    perfectReply: '“满血复活！齐远说他连你家收银机的暖光色号都记在速写本里了！”'
+  },
+  tuanzi: {
+    request: '“喵呜~（团子今天领着柴犬花卷在门口排排坐！两只毛孩达成历史性同盟，眼神同步锁定冷柜里的小鱼干和温牛奶。）”',
+    perfectReply: '“呼噜呼噜~（团子大方分了一半给门外的花卷，两只毛茸茸凑在一起晃起了尾巴！）”'
+  },
+  chronos: {
+    request: '“店长，昨晚月光邮差白羽把一封 1998 年的无主信交给了我——落款竟是巷口沈爷爷的旧书店！启程送回过去前，最后来你这儿补给一次。”',
+    perfectReply: '“怀表指针已经校准。谢谢你成了跨越三十年的街角中转站，我们终会重逢！”'
+  },
+  azhe: {
+    request: '“大喜讯！晚晚帮我画完《街角24H》专辑封面，黑胶叔竟然愿意帮我们压十张限量黑胶！今晚先来润润嗓，第一张成品一定留给你！”',
+    perfectReply: '“太感动了！等黑胶压好，就在你便利店门口办一场十人限定首唱会！”'
+  },
+  wanwan: {
+    request: '“刚把给阿哲画的雨夜封面交稿啦！还认识了电台主播南音，她说想用我的插画做节目海报。今晚想吃点甜甜的犒劳一下！”',
+    perfectReply: '“真像在做梦一样，搬来这座城市后所有美好的缘分，都是从推开你家门开始的。”'
+  },
+  xiaoyu: {
+    request: '“周末我们约了天文迷陆星河和刚转正的顾澄一起上天台看流星雨！想在老地方提前买点好喝的和甜点带上去野餐！”',
+    perfectReply: '“满分装备！等我们把今天的小票折成星星装进玻璃瓶，拍照片给你看！”'
+  },
+  shenye: {
+    request: '“奇怪咧，今早开书店门，门缝里竟多了一封三十年前寄出的回信，还夹着一片新鲜的银杏叶……心里又惊又暖，来你这儿喝口热乎的压压惊。”',
+    perfectReply: '“年轻时没来得及说出口的道别，竟在凌晨的街角收到了回音。小老板，谢谢你呀。”'
+  },
+  nanyin: {
+    request: '“黑胶叔昨晚给电台送来一张写着《街角24H》的限量唱片，今晚我想把它当成《城市夜归人》的片尾曲！来点护嗓热饮陪我准备播音稿吧。”',
+    perfectReply: '“好温暖的味道，今晚的电波一定会把这份微光传到每个晚归人的耳机里。”'
+  },
+  yinhu: {
+    request: '“整条街的故事线都在你这方小小木柜台前悄然交汇，连老夫古董架上的风铃都跟着轻响。今夜随意招待，重礼早已备好！”',
+    perfectReply: '“妙哉！你这家小店本身，已是这座城市最珍贵的无价奇物了。”'
+  }
+};
+
+// ============================================================================
+// 26 位顾客「聊两句 💬」贴心互动提示 (每位客人结账前可聊 1 次)
 // ============================================================================
 
 export const CUSTOMER_CHATTER = {
@@ -1248,8 +1492,120 @@ export const CUSTOMER_CHATTER = {
   baiyu: '“车筐里还缺一张空白明信片和一杯热柚子茶，如果店里藏着时间车票、流星余温或雨声风铃那就太珍贵了！”',
   jiangtang: '“偷偷告诉你：端出招牌新品、关东煮或巴斯克蛋糕，再顺手点一下「♨ 微波加热」或配出「黄金套餐」，流量直接翻倍哦！”',
   mianmian: '“呼哇~ 云朵最喜欢同类啦！云朵软糖、温鲜奶、白桃苏打、黑芝麻大福，还有装满星光或雨声的奇物都超喜欢！”',
-  heijiao: '“老规矩，冷萃黑咖、青梅气泡饮、布丁拿铁，或者给旧随身听准备两节五号电池和旧夏天都不赖。”'
+  heijiao: '“老规矩，冷萃黑咖、青梅气泡饮、布丁拿铁，或者给旧随身听准备两节五号电池和旧夏天都不赖。”',
+  chengche: '“跑完十公里最馋海盐荔枝冰萃气泡和青柠薄荷水，再配一份照烧鸡排便当或饭团，碳水补满！”',
+  nanyin: '“播完夜班节目喉咙紧绷绷的，薄荷蜂蜜润喉糖和热蜂蜜柚子茶最贴心，如果有晚风磁带或雨声风铃就更浪漫啦。”',
+  douding: '“老师夸我进步超大！我最喜欢复古星光贴纸、芒果雪媚娘、海盐焦糖布丁和明太子烤玉米杯！”',
+  yinhu: '“呵呵，肉桂焦糖苹果派、关东煮拌饭或草莓圣代最衬夜色；若有晚风磁带、月台车票或流星余温，老夫定当厚报。”'
 };
+
+// ============================================================================
+// 4 条跨角色「街角连载故事」(邂逅对应邻居自动解锁章节，完结可领丰厚奖金)
+// ============================================================================
+
+export const STORY_ARCS = [
+  {
+    id: 'arc_rain_song',
+    title: '连载一 · 《一首写给雨夜的歌》',
+    cast: ['azhe', 'wanwan', 'heijiao'],
+    castNames: '阿哲 × 晚晚 × 黑胶叔',
+    reward: 30,
+    chapters: [
+      {
+        need: ['azhe'],
+        text: '第一幕：在天桥下淋湿的吉他乐手阿哲躲进便利店屋檐，捧着热姜汁可乐写下了《街角24H》第一段副歌。'
+      },
+      {
+        need: ['azhe', 'wanwan'],
+        text: '第二幕：刚搬来城市的插画师晚晚听见檐下琴声，用群青和水彩替阿哲画了一张泛着暖光的雨夜唱片封面。'
+      },
+      {
+        need: ['azhe', 'wanwan', 'heijiao'],
+        text: '终章：唱片行掌柜黑胶叔被这份默契打动，悄悄压制了 10 张限量 7 寸黑胶，把编号 01 的那张摆进了便利店收银台旁。'
+      }
+    ]
+  },
+  {
+    id: 'arc_1998_letter',
+    title: '连载二 · 《1998 年的未寄出信》',
+    cast: ['chronos', 'baiyu', 'shenye'],
+    castNames: '季言 × 白羽 × 沈爷爷',
+    reward: 35,
+    chapters: [
+      {
+        need: ['chronos'],
+        text: '第一幕：时间旅人季言的旧铜怀表在 1998 年的夏夜停摆，他在街角微光便利店买下电池，重新听见时间的滴答声。'
+      },
+      {
+        need: ['baiyu', 'shenye'],
+        text: '第二幕：月光邮差白羽车筐里常年留着一封寄往 1998 年的无主信，仔细辨认邮戳，竟来自巷尾沈爷爷年轻时的旧书店。'
+      },
+      {
+        need: ['chronos', 'baiyu', 'shenye'],
+        text: '终章：季言带着这封信登上街角月台。次日清晨，沈爷爷推开书店木门，拾起了一封跨越三十年的温暖回信与新鲜银杏叶。'
+      }
+    ]
+  },
+  {
+    id: 'arc_pet_alliance',
+    title: '连载三 · 《街角毛孩同盟》',
+    cast: ['tuanzi', 'huajuan', 'aman'],
+    castNames: '团子 × 花卷 × 阿满婆婆',
+    reward: 25,
+    chapters: [
+      {
+        need: ['tuanzi', 'huajuan'],
+        text: '第一幕：离家冷战的胖橘猫团子与独自买早点的晨跑柴犬花卷在玻璃门前狭路相逢，却因一包柴鱼小鱼干迅速结盟。'
+      },
+      {
+        need: ['tuanzi', 'huajuan', 'aman'],
+        text: '终章：卖花的阿满婆婆每天收摊都会替花卷的零钱袋别上一朵小雏菊，团子则趴在花篮旁充当全街最威风的小门卫。'
+      }
+    ]
+  },
+  {
+    id: 'arc_rooftop_stars',
+    title: '连载四 · 《毕业季后的星光约定》',
+    cast: ['xiaoyu', 'xinghe', 'gucheng'],
+    castNames: '小屿 × 陆星河 × 顾澄',
+    reward: 30,
+    chapters: [
+      {
+        need: ['xiaoyu', 'xinghe'],
+        text: '第一幕：鼓起勇气送出毕业信的小屿，约上好朋友爬上天台，正好撞见架好三脚架守候英仙座流星雨的陆星河。'
+      },
+      {
+        need: ['xiaoyu', 'xinghe', 'gucheng'],
+        text: '终章：刚领到第一笔实习工资的顾澄提着巴斯克蛋糕加入聚会，三个年轻人把便利店小票折成纸星装进了玻璃瓶。'
+      }
+    ]
+  }
+];
+
+// ============================================================================
+// 顾客「⭐ 特别心愿小委托」(偶发附加小考验，达成额外 +¥4)
+// ============================================================================
+
+export const SPECIAL_WISHES = [
+  {
+    id: 'wish_heat',
+    label: '⭐ 希望顺手微波加热 (+¥4)',
+    bonus: 4,
+    check: ({ wasHeated }) => wasHeated
+  },
+  {
+    id: 'wish_two_items',
+    label: '⭐ 想带 2 件以上打包 (+¥4)',
+    bonus: 4,
+    check: ({ itemCount }) => itemCount >= 2
+  },
+  {
+    id: 'wish_chat',
+    label: '⭐ 想和店长聊两句解闷 (+¥4)',
+    bonus: 4,
+    check: ({ chatted }) => chatted
+  }
+];
 
 // ============================================================================
 // 每日营业 3 项小目标 (达成自动发放奖金到「可用零钱」)

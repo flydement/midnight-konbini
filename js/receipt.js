@@ -2,7 +2,7 @@
 // Thermal Receipt Renderer & High-DPI PNG Exporter (v4: Combos, Heating, Daily Report)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js';
+import { RECEIPT_QUOTES } from './data.js?v=7';
 
 export function formatReceiptDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');

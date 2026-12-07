@@ -1,5 +1,5 @@
 // ============================================================================
-// 24H 街角微光便利店 · v6 Main Application Controller
+// 24H 街角微光便利店 · v7 Main Application Controller (Chronicles & Continuity)
 // ============================================================================
 
 import {
@@ -15,11 +15,14 @@ import {
   HEATABLE_IDS,
   COMBOS,
   REVISIT_STORIES,
+  CHAPTER3_STORIES,
   CUSTOMER_CHATTER,
+  STORY_ARCS,
+  SPECIAL_WISHES,
   DAILY_TASKS
-} from './data.js';
-import { audioEngine } from './audio.js';
-import { WindowScene } from './scene.js';
+} from './data.js?v=7';
+import { audioEngine } from './audio.js?v=7';
+import { WindowScene } from './scene.js?v=7';
 import {
   todayKey,
   loadStoreData,
@@ -30,11 +33,12 @@ import {
   getTodayServed,
   getStoreLevelInfo,
   checkAndClaimDailyTasks,
+  checkAndCompleteStoryArcs,
   checkAndUnlockSpecials,
   exportSaveJSON,
   importSaveJSON
-} from './storage.js';
-import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js';
+} from './storage.js?v=7';
+import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js?v=7';
 
 const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();
@@ -54,7 +58,8 @@ const state = {
   manekiPettedThisTurn: false,
   chattedThisTurn: false,
   currentCustomer: null,
-  isRevisitTurn: false,
+  currentWish: null,
+  storyChapter: 1,          // 1 | 2 | 3
   customerServed: false,
   currentReceipt: null,
   modalReceipt: null,
@@ -790,10 +795,27 @@ function scrollStageIntoViewIfMobile() {
 function inviteCustomer() {
   const customer = pickNextCustomer();
   const visitInfo = storeData.metCustomers[customer.id];
-  const isRevisit = Boolean(visitInfo && visitInfo.count >= 1 && REVISIT_STORIES[customer.id]);
+  const visitCount = visitInfo ? visitInfo.count : 0;
+
+  let storyChapter = 1;
+  let requestCopy = customer.request;
+  if (visitCount >= 2 && CHAPTER3_STORIES[customer.id]) {
+    storyChapter = 3;
+    requestCopy = CHAPTER3_STORIES[customer.id].request;
+  } else if (visitCount >= 1 && REVISIT_STORIES[customer.id]) {
+    storyChapter = 2;
+    requestCopy = REVISIT_STORIES[customer.id].request;
+  }
+
+  // Occasional Special Wish mini-quest after 2 served guests
+  const wish =
+    storeData.servedCount >= 2 && Math.random() < 0.35
+      ? SPECIAL_WISHES[Math.floor(Math.random() * SPECIAL_WISHES.length)]
+      : null;
 
   state.currentCustomer = customer;
-  state.isRevisitTurn = isRevisit;
+  state.storyChapter = storyChapter;
+  state.currentWish = wish;
   state.customerServed = false;
   state.manekiPettedThisTurn = false;
   state.chattedThisTurn = false;
@@ -819,14 +841,18 @@ function inviteCustomer() {
   dom.customerPortraitWrap.innerHTML = customer.portrait;
   dom.customerName.textContent = customer.name;
   dom.customerRole.textContent = customer.role;
-  dom.customerVisitTag.textContent = getFamiliarityLabel(customer, visitInfo ? visitInfo.count : 0);
+  dom.customerVisitTag.textContent =
+    storyChapter === 3
+      ? `老朋友 · 联动终章`
+      : getFamiliarityLabel(customer, visitCount);
 
-  const requestCopy = isRevisit ? REVISIT_STORIES[customer.id].request : customer.request;
   setDialogueTextAnimated(requestCopy);
 
-  dom.dialogueHints.innerHTML = customer.hints
+  const hintHtml = customer.hints
     .map((h) => `<span class="hint-chip"># ${h}</span>`)
     .join('');
+  const wishHtml = wish ? `<span class="wish-chip">${wish.label}</span>` : '';
+  dom.dialogueHints.innerHTML = hintHtml + wishHtml;
 
   updateHeaderAndLedger();
   renderTray();
@@ -834,17 +860,23 @@ function inviteCustomer() {
 }
 
 // ---- Customer Chatter ("聊两句") Interaction ----
-function handleChatter() {
+function handleChatter(e) {
+  if (e) e.stopPropagation();
   if (!state.currentCustomer || state.customerServed || state.chattedThisTurn) return;
   state.chattedThisTurn = true;
   finishTypewriter();
-  audioEngine.playScanBeep();
 
   const clue = CUSTOMER_CHATTER[state.currentCustomer.id] || '“能在这家亮着暖灯的小店歇一会儿，已经很开心啦。”';
   dom.chatterNote.textContent = clue;
   dom.chatterNote.classList.remove('is-hidden');
   dom.chatterBtn.disabled = true;
   dom.chatterBtn.textContent = '💬 已寒暄 (+¥1)';
+
+  try {
+    audioEngine.playScanBeep();
+  } catch {
+    // Ignore audio context autoplay errors on strict mobile browsers
+  }
 }
 
 function evaluateComboMatch(customer, items) {
@@ -966,6 +998,21 @@ function handleCheckout() {
     bonusReasons.push('熟客回馈');
   }
 
+  // Evaluate optional Special Customer Wish (+¥4)
+  let fulfilledWish = false;
+  if (
+    state.currentWish &&
+    state.currentWish.check({
+      wasHeated,
+      itemCount: items.length,
+      chatted: state.chattedThisTurn
+    })
+  ) {
+    tipBonus += state.currentWish.bonus;
+    bonusReasons.push('完成心愿');
+    fulfilledWish = true;
+  }
+
   // Active Supply Buff: Gift Bag (+¥4 + receipt badge)
   let usedGiftBag = false;
   if ((storeData.activeBuffs?.gift_bag || 0) > 0) {
@@ -1002,15 +1049,20 @@ function handleCheckout() {
   dom.chatterBtn.classList.add('is-hidden');
 
   const namesJoined = items.map((it) => it.name).join(' + ');
-  const replyText =
-    state.isRevisitTurn && matchType === 'perfect' && REVISIT_STORIES[customer.id]
-      ? REVISIT_STORIES[customer.id].perfectReply
-      : customer.responses[matchType];
+  let replyText = customer.responses[matchType];
+  if (matchType === 'perfect') {
+    if (state.storyChapter === 3 && CHAPTER3_STORIES[customer.id]) {
+      replyText = CHAPTER3_STORIES[customer.id].perfectReply;
+    } else if (state.storyChapter === 2 && REVISIT_STORIES[customer.id]) {
+      replyText = REVISIT_STORIES[customer.id].perfectReply;
+    }
+  }
 
   setDialogueTextAnimated(replyText);
   dom.dialogueHints.innerHTML = `
     <span class="hint-chip">${matchLabels[matchType]}</span>
     <span class="hint-chip">实收 ¥${orderTotal}${tipBonus > 0 ? `（含 +¥${tipBonus} 加成）` : ''}</span>
+    ${fulfilledWish ? '<span class="wish-chip">⭐ 心愿达成 +¥4</span>' : ''}
     ${activeCombo ? `<span class="hint-chip">✨ ${activeCombo.name}</span>` : ''}
   `;
   dom.afterCheckoutActions.classList.remove('is-hidden');
@@ -1042,6 +1094,7 @@ function handleCheckout() {
     bestMatch: rank[matchType] > rank[prev.bestMatch] ? matchType : prev.bestMatch
   };
 
+  const completedArcs = checkAndCompleteStoryArcs(storeData);
   const newlyUnlocked = checkAndUnlockSpecials(storeData);
   const newLevelInfo = getStoreLevelInfo(storeData.totalRevenue);
 
@@ -1086,7 +1139,9 @@ function handleCheckout() {
     rotateStoreEvent();
   }
 
-  if (triggeredViral) {
+  if (completedArcs.length > 0) {
+    showToast(`📖 街角连载终章达成：「${completedArcs[0].title}」奖金 +¥${completedArcs[0].reward}！`);
+  } else if (triggeredViral) {
     showToast('📸 姜糖发了爆款探店帖！实收 +¥15 且下一位客人享双倍小费！');
   } else if (newLevelInfo.current.level > prevLevel) {
     showToast(`恭喜升级为「Lv.${newLevelInfo.current.level} ${newLevelInfo.current.title}」！`);
@@ -1375,6 +1430,39 @@ function renderAlmanac() {
     dom.almanacContent.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
       btn.addEventListener('click', () => buyUpgrade(btn.dataset.buyUpgrade));
     });
+  } else if (state.almanacTab === 'stories') {
+    dom.almanacContent.innerHTML = STORY_ARCS.map((arc) => {
+      const completed = (storeData.claimedStoryArcs || []).includes(arc.id);
+      const metInArc = arc.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length;
+      const chaptersHtml = arc.chapters.map((ch, idx) => {
+        const unlocked = ch.need.every((cid) => Boolean(storeData.metCustomers?.[cid]));
+        if (unlocked) {
+          return `<div class="story-chapter">${ch.text}</div>`;
+        }
+        const missingNames = ch.need
+          .filter((cid) => !storeData.metCustomers?.[cid])
+          .map((cid) => CUSTOMERS.find((c) => c.id === cid)?.name || '神秘邻居')
+          .join('、');
+        return `<div class="story-chapter is-locked">第 ${idx + 1} 幕未解锁：需先在柜台邂逅 ${missingNames}</div>`;
+      }).join('');
+
+      return `
+        <article class="almanac-card ${completed ? 'is-owned' : ''}">
+          <div class="almanac-card-head">
+            <div class="almanac-avatar">${completed ? '📖' : '🔖'}</div>
+            <div>
+              <h3 class="almanac-title">${arc.title}</h3>
+              <p class="almanac-sub">登场邻居：${arc.castNames} (${metInArc}/${arc.cast.length})</p>
+            </div>
+          </div>
+          <div class="story-chapter-list">${chaptersHtml}</div>
+          <div class="almanac-meta-row">
+            <span>${completed ? '✓ 终章已完结 · 已发放纪念奖金' : '集齐登场邻居自动解锁终章'}</span>
+            <span class="badge-pill-supply">+¥${arc.reward}</span>
+          </div>
+        </article>
+      `;
+    }).join('');
   } else if (state.almanacTab === 'combos') {
     dom.almanacContent.innerHTML = COMBOS.map((combo) => {
       const found = storeData.discoveredCombos.includes(combo.id);
@@ -1415,7 +1503,12 @@ function renderAlmanac() {
       }
 
       const matchMap = { perfect: '★★★ 绝配默契', warm: '★★☆ 暖心相熟', curious: '★☆☆ 奇妙初遇' };
-      const ch2Unlocked = record.count >= 2 ? ' · 二段故事已解锁' : '';
+      const storyProgress =
+        record.count >= 3 && CHAPTER3_STORIES[c.id]
+          ? ' · 联动终章已解锁'
+          : record.count >= 2
+            ? ' · 二段故事已解锁'
+            : '';
       return `
         <article class="almanac-card ${c.isRare ? 'is-owned' : ''}">
           <div class="almanac-card-head">
@@ -1427,7 +1520,7 @@ function renderAlmanac() {
           </div>
           <p class="almanac-story">${c.bio}</p>
           <div class="almanac-meta-row">
-            <span>光顾 ${record.count} 次${ch2Unlocked}</span>
+            <span>光顾 ${record.count} 次${storyProgress}</span>
             <span>${matchMap[record.bestMatch]}</span>
           </div>
         </article>

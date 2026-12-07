@@ -1604,8 +1604,8 @@ input {
   background: transparent;
   padding: 0;
   position: absolute;
-  right: 22px;
-  bottom: 36px;
+  right: 18px;
+  bottom: 50px;
   width: 48px;
   height: 52px;
   z-index: 4;
@@ -2013,12 +2013,15 @@ input {
 
 .btn-chatter {
   appearance: none;
-  border: 1px solid rgba(42, 36, 32, 0.18);
-  background: rgba(255, 255, 255, 0.55);
-  color: #4c3b2f;
-  padding: 4px 10px;
+  position: relative;
+  z-index: 5;
+  min-height: 32px;
+  border: 1px solid rgba(42, 36, 32, 0.22);
+  background: rgba(255, 255, 255, 0.72);
+  color: #3f3126;
+  padding: 5px 12px;
   border-radius: 99px;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -2026,14 +2029,48 @@ input {
 }
 
 .btn-chatter:hover:not(:disabled) {
-  background: rgba(230, 168, 79, 0.22);
+  background: rgba(230, 168, 79, 0.26);
   border-color: #c98528;
-  color: #2c2017;
+  color: #261b12;
 }
 
 .btn-chatter:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: default;
+}
+
+.wish-chip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(201, 78, 53, 0.14);
+  border: 1px solid rgba(201, 78, 53, 0.35);
+  color: #a63720;
+}
+
+.story-chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-chapter {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(246, 239, 226, 0.05);
+  border-left: 3px solid var(--amber-lamp);
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--ink-primary);
+}
+
+.story-chapter.is-locked {
+  border-left-color: var(--border-subtle);
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
 }
 
 .active-buffs-strip {
@@ -2184,6 +2221,20 @@ input {
 
   .mixer-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Keep Maneki-Neko & Lanterns strictly in the upper sky band on all tablets & phones */
+  .decor-maneki {
+    top: 10px;
+    right: 12px;
+    bottom: auto;
+    width: 34px;
+    height: 38px;
+    z-index: 4;
+  }
+
+  .window-stage.has-top-decor .stage-overlay {
+    padding-top: 52px;
   }
 
   /* Show Fixed Mobile Bottom Checkout Dock */

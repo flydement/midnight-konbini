@@ -1,11 +1,11 @@
 // ============================================================================
-// LocalStorage Persistence, Buffs, Signatures & Unlocks for Midnight Konbini v6
+// LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS } from './data.js';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS } from './data.js?v=7';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao'];
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu'];
 
 export function todayKey() {
   const d = new Date();
@@ -60,6 +60,7 @@ function defaultState() {
     ownedUpgrades: [],
     discoveredCombos: [],
     unlockedSignatures: [],
+    claimedStoryArcs: [],
     focusMinutes: 0,
     receiptCounter: 1001,
     metCustomers: {},
@@ -84,6 +85,7 @@ export function loadStoreData() {
     if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
     if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
     if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
+    if (!Array.isArray(merged.claimedStoryArcs)) merged.claimedStoryArcs = [];
     if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
     if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
     if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
@@ -110,7 +112,7 @@ export function loadStoreData() {
       merged.dailyTasksState = defaultDailyState(today);
     }
 
-    // Backfill unlocks for returning players who already met thresholds
+    checkAndCompleteStoryArcs(merged);
     checkAndUnlockSpecials(merged);
     saveStoreData(merged);
     return merged;
@@ -179,6 +181,21 @@ export function checkAndClaimDailyTasks(data) {
   return claimedNow;
 }
 
+export function checkAndCompleteStoryArcs(data) {
+  if (!Array.isArray(data.claimedStoryArcs)) data.claimedStoryArcs = [];
+  const completedNow = [];
+  STORY_ARCS.forEach((arc) => {
+    if (data.claimedStoryArcs.includes(arc.id)) return;
+    const allMet = arc.cast.every((cid) => Boolean(data.metCustomers?.[cid]));
+    if (allMet) {
+      data.claimedStoryArcs.push(arc.id);
+      data.balance = (data.balance || 0) + arc.reward;
+      completedNow.push(arc);
+    }
+  });
+  return completedNow;
+}
+
 export function checkAndUnlockSpecials(data) {
   const newlyUnlocked = [];
   const metAnyRare = RARE_IDS.some((id) => Boolean(data.metCustomers?.[id]));
@@ -189,7 +206,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'time_ticket', check: () => data.servedCount >= 6, name: '单程街角月台车票' },
     { id: 'starlight_jar', check: () => (data.totalRevenue || 0) >= 100, name: '一小瓶流星余温' },
     { id: 'lucky_coin', check: () => (data.totalRevenue || 0) >= 220, name: '正面朝上的幸运硬币' },
-    { id: 'rain_chime', check: () => metAnyRare, name: '装满雨声的玻璃风铃' }
+    { id: 'rain_chime', check: () => metAnyRare, name: '装满雨声的玻璃风铃' },
+    { id: 'wind_tape', check: () => (data.claimedStoryArcs || []).length >= 1, name: '留住晚风的磁带' }
   ];
 
   curioRules.forEach((rule) => {
