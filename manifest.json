@@ -1,0 +1,16 @@
+{
+  "name": "24H 街角微光便利店 · Midnight Konbini",
+  "short_name": "微光便利店",
+  "description": "一家24小时营业、只开在浏览器里的街角便利店。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#161311",
+  "theme_color": "#27201b",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

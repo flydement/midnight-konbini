@@ -704,3 +704,186 @@ export const RECEIPT_QUOTES = [
   '“每一笔小小的营业额，都是有人曾在这里被温柔接住的证明。”',
   '“热气腾腾的夜晚，连加班回家的路都变短了一点。”'
 ];
+
+// ============================================================================
+// 小店装潢与设施升级 (使用营业额余额购买，不影响累计营收等级)
+// ============================================================================
+
+export const UPGRADES = [
+  {
+    id: 'lanterns',
+    name: '暖光手绘红灯笼',
+    price: 45,
+    effect: '橱窗挂起摇曳红灯笼，每笔结账额外 +¥1 氛围小费',
+    desc: '风吹过檐角时，灯笼会把玻璃窗映得像老电影画面。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M20 5v5" stroke="#f6efe2" stroke-width="1.6"/><ellipse cx="20" cy="21" rx="9" ry="11" fill="#c94e35" stroke="#f6efe2" stroke-width="1.5"/><path d="M12 18h16M12 24h16" stroke="#f3c57a" stroke-width="1.2" opacity=".75"/><path d="M17 32h6v3h-6z" fill="#e6a84f"/></svg>`
+  },
+  {
+    id: 'jukebox',
+    name: '复古黑胶点唱机',
+    price: 65,
+    effect: '解锁「深夜电台和弦」氛围音乐，并提升专注打卡体验',
+    desc: '在雨声和冷柜低鸣之外，多了一段缓慢呼吸的电钢琴和弦。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="12" fill="#231e1b" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="20" r="5" fill="#e6a84f"/><circle cx="20" cy="20" r="1.6" fill="#231e1b"/></svg>`
+  },
+  {
+    id: 'copper_pot',
+    name: '恒温关东煮铜锅',
+    price: 80,
+    effect: '「热食柜」所有商品售价永久 +¥2',
+    desc: '汤头始终保持在刚好烫口却不灼人的温度，香气飘出半条街。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="8" y="17" width="24" height="14" rx="4" fill="#c97d42" stroke="#f6efe2" stroke-width="1.5"/><path d="M11 17h18" stroke="#f6efe2" stroke-width="1.8"/><path d="M15 11c0-2 2-2 2-4M23 11c0-2 2-2 2-4" stroke="#f6efe2" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'pastry_case',
+    name: '法式温控甜品柜',
+    price: 95,
+    effect: '「甜点烘焙」所有商品售价永久 +¥2',
+    desc: '暖白玻璃柜把每一块布丁、可颂和草莓三明治都照得像展品。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M10 14h20l2 17H8l2-17Z" fill="rgba(246,239,226,0.16)" stroke="#f6efe2" stroke-width="1.5"/><path d="M10 23h20" stroke="#e6a84f" stroke-width="1.5"/><circle cx="16" cy="19" r="2.2" fill="#f3d689"/><circle cx="24" cy="19" r="2.2" fill="#d95248"/></svg>`
+  },
+  {
+    id: 'maneki_neko',
+    name: '招财胖橘陶瓷猫',
+    price: 120,
+    effect: '现身木质柜台！每次结账 30% 概率触发 +¥5 招财彩蛋',
+    desc: '胖乎乎地摆在收银机旁，左爪一晃一晃地替你留住好福气。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M12 16l2-7 5 5M28 16l-2-7-5 5" fill="#f6efe2"/><circle cx="20" cy="21" r="10" fill="#f6efe2" stroke="#d9c6b0" stroke-width="1.4"/><circle cx="16.5" cy="19.5" r="1.4" fill="#2a2420"/><circle cx="23.5" cy="19.5" r="1.4" fill="#2a2420"/><rect x="14" y="27" width="12" height="3.5" rx="1.5" fill="#c94e35"/><circle cx="20" cy="29.5" r="2" fill="#e6a84f"/></svg>`
+  },
+  {
+    id: 'gold_stamp',
+    name: '热敏纸鎏金名店印章',
+    price: 150,
+    effect: '所有打印与导出的热敏纸小票加盖「★ 街角名店认证 ★」印记',
+    desc: '店长的专属红木印章，盖在小票角落里，仪式感瞬间拉满。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M17 10a3 3 0 0 1 6 0v7h5v5H12v-5h5v-7Z" fill="#e6a84f" stroke="#f6efe2" stroke-width="1.5"/><rect x="10" y="25" width="20" height="5" rx="2" fill="#c94e35" stroke="#f6efe2" stroke-width="1.4"/></svg>`
+  }
+];
+
+// ============================================================================
+// 店内黑板报 · 动态微事件
+// ============================================================================
+
+export const STORE_EVENTS = [
+  {
+    id: 'rain_surge',
+    title: '街角黑板报 · 阵雨微凉',
+    desc: '窗外雨势渐大，递出「热食柜」或晴雨伞额外 +¥3 暖心加成',
+    bonusShelf: 'hot',
+    bonusItem: 'umbrella',
+    bonusAmount: 3
+  },
+  {
+    id: 'fresh_oven',
+    title: '街角黑板报 · 烘焙刚出炉',
+    desc: '烤箱刚「叮」了一声，「甜点烘焙」货架每单额外 +¥3 香气加成',
+    bonusShelf: 'bakery',
+    bonusItem: null,
+    bonusAmount: 3
+  },
+  {
+    id: 'midnight_chill',
+    title: '街角黑板报 · 冰爽气泡夜',
+    desc: '冷柜刚补满货，「冷饮柜」货架每单额外 +¥3 清爽加成',
+    bonusShelf: 'cold',
+    bonusItem: null,
+    bonusAmount: 3
+  },
+  {
+    id: 'errand_rescue',
+    title: '街角黑板报 · 应急杂货站',
+    desc: '路人急需贴心小物，「杂货架」商品每单额外 +¥3 救急小费',
+    bonusShelf: 'sundries',
+    bonusItem: null,
+    bonusAmount: 3
+  },
+  {
+    id: 'curio_resonance',
+    title: '街角黑板报 · 奇物共鸣时刻',
+    desc: '今晚微光流转，「神秘特调」奇物成交额外 +¥4 故事回礼',
+    bonusShelf: 'special',
+    bonusItem: null,
+    bonusAmount: 4
+  }
+];
+
+// ============================================================================
+// 顾客手写留言便签 (达成 ★★★ 正中下怀 后解锁)
+// ============================================================================
+
+export const GUEST_NOTES = {
+  linchuan: '“凌晨两点的关东煮萝卜，是我今年遇到最温柔的线上热修复。” —— 林川',
+  tuanzi: '“🐾🐾🐾（一张沾着柴鱼碎屑的完美梅花肉垫印）” —— 团子',
+  chronos: '“若你在 1998 年听见门铃响，那大概是我准时赶上了回程车。” —— 季言',
+  suqing: '“谢谢你把清晨六点照得这么暖，祝每一位守夜人都有好梦。” —— 苏晴',
+  azhe: '“新歌副歌写好了！等晴天我在店门口免费开一场十秒钟巡演。” —— 阿哲',
+  xiaoyu: '“我终于把那句话说出口啦！她笑了，还说毕业后一起再来买白桃汽水。” —— 小屿',
+  laozhou: '“早班车二十八站，第一站永远是你们家亮灯的橱窗。” —— 老周',
+  chenmo: '“第三章写完啦，我把这家便利店写成了书里最安全的庇护所。” —— 陈默',
+  wanwan: '“画了一张你们家雨夜玻璃窗的水彩，等干了贴在收银台边。” —— 晚晚',
+  shenye: '“夹了一片旧书里的银杏叶送你，愿小店岁岁长明。” —— 沈爷爷',
+  xinghe: '“昨晚在天台数到七颗流星，其中一颗替你许了生意兴隆。” —— 陆星河',
+  huajuan: '“汪！（零钱袋里多塞了一颗狗饼干当小费）” —— 花卷',
+  bailu: '“创可贴加巴斯克蛋糕，简直是都市逃生指南满分组合。” —— 白露',
+  aman: '“小雏菊换烤红薯，今天也是很划算的一笔好买卖。” —— 阿满婆婆',
+  qiyuan: '“模型评图拿了 A！这杯午夜冷萃绝对占一半功劳！” —— 齐远',
+  xiaoli: '“卸妆之后才发现，生活里最动人的戏份其实就在街角柜台前。” —— 莫小梨',
+  k09: '“系统日志：人类善意指数 100%，已永久收藏本坐标。” —— K-09',
+  gucheng: '“人生第一笔工资花在这里，感觉长大成了一件挺甜的事。” —— 顾澄'
+};
+
+// ============================================================================
+// 店铺成就徽章 (8 枚)
+// ============================================================================
+
+export const ACHIEVEMENTS = [
+  {
+    id: 'first_bell',
+    name: '初开灯火',
+    desc: '完成第 1 次柜台接待',
+    check: (d) => d.servedCount >= 1
+  },
+  {
+    id: 'rev_100',
+    name: '百元暖光铺',
+    desc: '累计营业额达到 ¥100',
+    check: (d) => (d.totalRevenue || 0) >= 100
+  },
+  {
+    id: 'rev_400',
+    name: '城市小灯塔',
+    desc: '累计营业额达到 ¥400',
+    check: (d) => (d.totalRevenue || 0) >= 400
+  },
+  {
+    id: 'perfect_5',
+    name: '深夜知己',
+    desc: '与 5 位不同顾客达成 ★★★ 正中下怀',
+    check: (d) => Object.values(d.metCustomers || {}).filter((m) => m.bestMatch === 'perfect').length >= 5
+  },
+  {
+    id: 'customers_10',
+    name: '街角故事集',
+    desc: '邂逅 10 位不同的奇妙顾客',
+    check: (d) => Object.keys(d.metCustomers || {}).length >= 10
+  },
+  {
+    id: 'curio_5',
+    name: '奇物收藏家',
+    desc: '解锁 5 件及以上神秘特调奇物',
+    check: (d) => (d.unlockedCurios || []).length >= 5
+  },
+  {
+    id: 'upgrade_3',
+    name: '装潢大师',
+    desc: '购置 3 项及以上小店装潢设施',
+    check: (d) => (d.ownedUpgrades || []).length >= 3
+  },
+  {
+    id: 'focus_30',
+    name: '静谧守夜人',
+    desc: '累计专注值班达到 30 分钟',
+    check: (d) => (d.focusMinutes || 0) >= 30
+  }
+];
+

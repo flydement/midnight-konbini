@@ -1,14 +1,25 @@
 // ============================================================================
-// 24H 街角微光便利店 · v2 Main Application Controller
+// 24H 街角微光便利店 · v3 Main Application Controller
 // ============================================================================
 
-import { PERIODS, WEATHERS, ITEMS, CUSTOMERS } from './data.js';
+import {
+  PERIODS,
+  WEATHERS,
+  ITEMS,
+  CUSTOMERS,
+  UPGRADES,
+  STORE_EVENTS,
+  GUEST_NOTES,
+  ACHIEVEMENTS
+} from './data.js';
 import { audioEngine } from './audio.js';
 import { WindowScene } from './scene.js';
 import {
   todayKey,
   loadStoreData,
   saveStoreData,
+  hasUpgrade,
+  getEffectiveItemPrice,
   getTodayRevenue,
   getStoreLevelInfo,
   checkAndUnlockCurios
@@ -24,11 +35,12 @@ const state = {
   currentPeriod: 'night',
   weather: 'rain',
   activeShelf: 'hot',
+  activeEventIndex: Math.floor(Math.random() * STORE_EVENTS.length),
   trayItemIds: [],          // Up to 3 item IDs
   currentCustomer: null,
   customerServed: false,
   currentReceipt: null,
-  almanacTab: 'customers',
+  almanacTab: 'upgrades',
 
   // Focus timer
   focusPresetMinutes: 25,
@@ -58,11 +70,21 @@ const dom = {
   counterWorkspace: document.getElementById('counterWorkspace'),
   almanacView: document.getElementById('almanacView'),
 
+  // Storefront Unlockable Decorations
+  decorLanterns: document.getElementById('decorLanterns'),
+  decorManeki: document.getElementById('decorManeki'),
+
   // Ledger bar
   todayRevenueVal: document.getElementById('todayRevenueVal'),
   totalRevenueVal: document.getElementById('totalRevenueVal'),
+  balanceVal: document.getElementById('balanceVal'),
   levelProgressText: document.getElementById('levelProgressText'),
   levelBarFill: document.getElementById('levelBarFill'),
+
+  // Chalkboard Event
+  eventTitle: document.getElementById('eventTitle'),
+  eventDesc: document.getElementById('eventDesc'),
+  openShopShortcutBtn: document.getElementById('openShopShortcutBtn'),
 
   // Counter
   idleCounter: document.getElementById('idleCounter'),
@@ -107,8 +129,11 @@ const dom = {
   volRain: document.getElementById('volRain'),
   volFridge: document.getElementById('volFridge'),
   volWarm: document.getElementById('volWarm'),
+  volMusic: document.getElementById('volMusic'),
+  volMusicLabel: document.getElementById('volMusicLabel'),
 
   // Almanac
+  almanacBalance: document.getElementById('almanacBalance'),
   almanacTotalRevenue: document.getElementById('almanacTotalRevenue'),
   almanacTodayRevenue: document.getElementById('almanacTodayRevenue'),
   almanacServed: document.getElementById('almanacServed'),
@@ -129,7 +154,7 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     dom.toast.classList.remove('is-visible');
-  }, 3000);
+  }, 3200);
 }
 
 // ---- Time & Period Detection ----
@@ -164,11 +189,42 @@ function updateClockAndPeriod(scene) {
   }
 }
 
+// ---- Active Chalkboard Event ----
+function getActiveEvent() {
+  return STORE_EVENTS[state.activeEventIndex % STORE_EVENTS.length];
+}
+
+function renderChalkboardEvent() {
+  const ev = getActiveEvent();
+  dom.eventTitle.textContent = ev.title;
+  dom.eventDesc.textContent = ev.desc;
+}
+
+function rotateStoreEvent() {
+  state.activeEventIndex = (state.activeEventIndex + 1) % STORE_EVENTS.length;
+  renderChalkboardEvent();
+}
+
+// ---- Sync Unlockable Storefront Decorations & Audio ----
+function syncStoreDecorations() {
+  dom.decorLanterns.classList.toggle('is-hidden', !hasUpgrade(storeData, 'lanterns'));
+  dom.decorManeki.classList.toggle('is-hidden', !hasUpgrade(storeData, 'maneki_neko'));
+
+  const hasJukebox = hasUpgrade(storeData, 'jukebox');
+  dom.volMusic.disabled = !hasJukebox;
+  dom.volMusicLabel.textContent = hasJukebox ? '深夜电台和弦' : '深夜电台 (需点唱机)';
+  if (hasJukebox && Number(dom.volMusic.value) === 0) {
+    dom.volMusic.value = '45';
+    audioEngine.setVolume('music', 0.45);
+  }
+}
+
 // ---- Header & Ledger Stats ----
 function updateHeaderAndLedger() {
   const metCount = Object.keys(storeData.metCustomers).length;
   const todayRev = getTodayRevenue(storeData);
   const totalRev = storeData.totalRevenue || 0;
+  const balance = storeData.balance || 0;
   const levelInfo = getStoreLevelInfo(totalRev);
 
   dom.storeLevelTag.textContent = `Lv.${levelInfo.current.level} ${levelInfo.current.title}`;
@@ -178,6 +234,7 @@ function updateHeaderAndLedger() {
 
   dom.todayRevenueVal.textContent = `¥${todayRev}`;
   dom.totalRevenueVal.textContent = `¥${totalRev}`;
+  dom.balanceVal.textContent = `¥${balance}`;
   dom.levelBarFill.style.width = `${levelInfo.progress}%`;
 
   if (levelInfo.next) {
@@ -186,6 +243,8 @@ function updateHeaderAndLedger() {
   } else {
     dom.levelProgressText.textContent = `已达最高等级 · ${levelInfo.current.perk}`;
   }
+
+  syncStoreDecorations();
 }
 
 function triggerRevenuePop(amount) {
@@ -197,8 +256,11 @@ function triggerRevenuePop(amount) {
 }
 
 // ---- Mode Switching ----
-function switchMode(mode) {
+function switchMode(mode, optionalAlmanacTab) {
   state.mode = mode;
+  if (optionalAlmanacTab) {
+    state.almanacTab = optionalAlmanacTab;
+  }
 
   dom.modeTabs.forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.mode === mode);
@@ -216,6 +278,7 @@ function switchMode(mode) {
 
     dom.counterStage.classList.toggle('is-hidden', mode !== 'counter');
     dom.focusStage.classList.toggle('is-hidden', mode !== 'focus');
+    renderShelf();
     renderTray();
   }
 }
@@ -237,7 +300,8 @@ function renderShelf() {
     const unlocked = isItemUnlocked(item);
     const isSelected = state.trayItemIds.includes(item.id);
     const special = isDailySpecial(item.id);
-    const priceLabel = item.price === 0 ? '故事交换' : `¥${item.price}`;
+    const effPrice = getEffectiveItemPrice(item, storeData);
+    const priceLabel = effPrice === 0 ? '故事交换' : `¥${effPrice}`;
 
     if (!unlocked) {
       return `
@@ -324,18 +388,21 @@ function renderTray() {
     return;
   }
 
-  const subtotal = items.reduce((sum, it) => sum + it.price, 0);
+  const subtotal = items.reduce((sum, it) => sum + getEffectiveItemPrice(it, storeData), 0);
   dom.trayPrice.textContent = `¥${subtotal.toFixed(2)}`;
-  dom.traySlot.innerHTML = items.map((it) => `
-    <div class="tray-item-row">
-      <div class="item-icon">${it.icon}</div>
-      <div class="tray-item-meta">
-        <p class="tray-item-name">${it.name}</p>
+  dom.traySlot.innerHTML = items.map((it) => {
+    const effPrice = getEffectiveItemPrice(it, storeData);
+    return `
+      <div class="tray-item-row">
+        <div class="item-icon">${it.icon}</div>
+        <div class="tray-item-meta">
+          <p class="tray-item-name">${it.name}</p>
+        </div>
+        <span class="tray-item-price">${effPrice === 0 ? '奇物' : `¥${effPrice}`}</span>
+        <button class="tray-remove-btn" type="button" data-remove-id="${it.id}" aria-label="移出托盘">×</button>
       </div>
-      <span class="tray-item-price">${it.price === 0 ? '奇物' : `¥${it.price}`}</span>
-      <button class="tray-remove-btn" type="button" data-remove-id="${it.id}" aria-label="移出托盘">×</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   dom.traySlot.querySelectorAll('.tray-remove-btn').forEach((btn) => {
     btn.addEventListener('click', () => removeTrayItem(btn.dataset.removeId));
@@ -422,6 +489,7 @@ function handleCheckout() {
   const customer = state.currentCustomer;
   const prevLevel = getStoreLevelInfo(storeData.totalRevenue || 0).current.level;
   const prevVisit = storeData.metCustomers[customer.id];
+  const wasAlreadyPerfect = prevVisit?.bestMatch === 'perfect';
 
   const { matchType, perfectHits, warmHits } = evaluateComboMatch(customer, items);
   const matchLabels = {
@@ -430,8 +498,8 @@ function handleCheckout() {
     curious: '★☆☆ 意外惊喜'
   };
 
-  // Calculate base revenue + bonuses (Daily Special + Combo/Tip)
-  const baseSubtotal = items.reduce((sum, it) => sum + it.price, 0);
+  // Base subtotal with facility upgrades
+  const baseSubtotal = items.reduce((sum, it) => sum + getEffectiveItemPrice(it, storeData), 0);
   let tipBonus = 0;
   const bonusReasons = [];
 
@@ -443,12 +511,28 @@ function handleCheckout() {
     bonusReasons.push('合意小费');
   }
 
-  // Daily special +20% bonus
-  const hasSpecial = items.some((it) => isDailySpecial(it.id));
-  if (hasSpecial && baseSubtotal > 0) {
-    const specialExtra = Math.max(2, Math.round(baseSubtotal * 0.2));
-    tipBonus += specialExtra;
-    bonusReasons.push('今日推荐+20%');
+  // Daily special +20%
+  if (items.some((it) => isDailySpecial(it.id)) && baseSubtotal > 0) {
+    tipBonus += Math.max(2, Math.round(baseSubtotal * 0.2));
+    bonusReasons.push('今日推荐');
+  }
+
+  // Active Chalkboard Store Event bonus
+  const ev = getActiveEvent();
+  const hitsEvent = items.some((it) => it.shelf === ev.bonusShelf || (ev.bonusItem && it.id === ev.bonusItem));
+  if (hitsEvent) {
+    tipBonus += ev.bonusAmount;
+    bonusReasons.push('黑板报加成');
+  }
+
+  // Upgrade bonuses
+  if (hasUpgrade(storeData, 'lanterns')) {
+    tipBonus += 1;
+    bonusReasons.push('红灯笼');
+  }
+  if (hasUpgrade(storeData, 'maneki_neko') && Math.random() < 0.3) {
+    tipBonus += 5;
+    bonusReasons.push('招财猫+¥5');
   }
 
   // Returning familiar customer bonus
@@ -473,11 +557,12 @@ function handleCheckout() {
   `;
   dom.afterCheckoutActions.classList.remove('is-hidden');
 
-  // Persist stats & revenue ledger
+  // Persist stats & ledger
   const today = todayKey();
   storeData.servedCount += 1;
   storeData.receiptCounter += 1;
   storeData.totalRevenue = (storeData.totalRevenue || 0) + orderTotal;
+  storeData.balance = (storeData.balance || 0) + orderTotal;
   storeData.totalTips = (storeData.totalTips || 0) + tipBonus;
   storeData.dailyRevenue[today] = (storeData.dailyRevenue[today] || 0) + orderTotal;
   storeData.dailyServed[today] = (storeData.dailyServed[today] || 0) + 1;
@@ -500,29 +585,61 @@ function handleCheckout() {
     weatherLabel: WEATHERS[state.weather].label,
     customerName: customer.name,
     itemName: namesJoined,
-    lineItems: items.map((it) => ({
-      name: it.name,
-      priceText: it.price === 0 ? '故事交换' : `¥${it.price.toFixed(2)}`
-    })),
+    lineItems: items.map((it) => {
+      const p = getEffectiveItemPrice(it, storeData);
+      return {
+        name: it.name,
+        priceText: p === 0 ? '故事交换' : `¥${p.toFixed(2)}`
+      };
+    }),
     bonusText: tipBonus > 0 ? `+¥${tipBonus.toFixed(2)} (${bonusReasons.slice(0, 2).join('·')})` : '',
     priceText: `¥${orderTotal.toFixed(2)}`,
-    matchLabel: matchLabels[matchType]
+    matchLabel: matchLabels[matchType],
+    goldStamp: hasUpgrade(storeData, 'gold_stamp')
   });
 
   storeData.receipts.unshift(receipt);
   if (storeData.receipts.length > 40) storeData.receipts.pop();
   saveStoreData(storeData);
 
+  audioEngine.playCashRegister();
   triggerRevenuePop(orderTotal);
   displayReceipt(receipt);
   updateHeaderAndLedger();
   clearTray();
 
+  // Rotate chalkboard event every 3 orders
+  if (storeData.servedCount % 3 === 0) {
+    rotateStoreEvent();
+  }
+
   if (newLevelInfo.current.level > prevLevel) {
     showToast(`恭喜升级为「Lv.${newLevelInfo.current.level} ${newLevelInfo.current.title}」！`);
   } else if (newlyUnlocked.length > 0) {
     showToast(`神秘特调架解锁新奇物：${newlyUnlocked.join('、')}`);
+  } else if (matchType === 'perfect' && !wasAlreadyPerfect) {
+    showToast(`${customer.name} 在「留言便签墙」留下了手写便签！`);
   }
+}
+
+// ---- Purchase Store Upgrade ----
+function buyUpgrade(upgradeId) {
+  const up = UPGRADES.find((u) => u.id === upgradeId);
+  if (!up || hasUpgrade(storeData, upgradeId)) return;
+
+  if ((storeData.balance || 0) < up.price) {
+    showToast(`可用零钱不足（需要 ¥${up.price}，当前 ¥${storeData.balance || 0}）`);
+    return;
+  }
+
+  storeData.balance -= up.price;
+  storeData.ownedUpgrades.push(upgradeId);
+  saveStoreData(storeData);
+
+  audioEngine.playCashRegister();
+  updateHeaderAndLedger();
+  renderAlmanac();
+  showToast(`已购置「${up.name}」！效果立即生效`);
 }
 
 // ---- Thermal Receipt Display ----
@@ -543,7 +660,7 @@ function tearReceipt() {
   state.currentReceipt = null;
   dom.receiptPaperWrap.classList.add('is-hidden');
   dom.receiptPlaceholder.classList.remove('is-hidden');
-  showToast('小票已收进「奇物图鉴 · 历史小票夹」');
+  showToast('小票已收进「装潢与图鉴 · 历史小票夹」');
 }
 
 // ---- Focus Pomodoro Mode ----
@@ -615,7 +732,8 @@ function completeFocusSession(minutesCompleted) {
     customerName: '店长本人',
     itemName: taskNote,
     priceText: `${mins} 分钟`,
-    matchLabel: '★ 值班打卡完成'
+    matchLabel: '★ 值班打卡完成',
+    goldStamp: hasUpgrade(storeData, 'gold_stamp')
   });
 
   storeData.receipts.unshift(receipt);
@@ -630,11 +748,12 @@ function completeFocusSession(minutesCompleted) {
   updateFocusDisplay();
 }
 
-// ---- Almanac View ----
+// ---- Almanac, Upgrades, Notes & Achievements View ----
 function renderAlmanac() {
   const metCount = Object.keys(storeData.metCustomers).length;
   const totalCurios = ITEMS.filter((it) => it.isCurio).length;
 
+  dom.almanacBalance.textContent = `¥${storeData.balance || 0}`;
   dom.almanacTotalRevenue.textContent = `¥${storeData.totalRevenue || 0}`;
   dom.almanacTodayRevenue.textContent = `¥${getTodayRevenue(storeData)}`;
   dom.almanacServed.textContent = String(storeData.servedCount);
@@ -646,7 +765,34 @@ function renderAlmanac() {
     b.classList.toggle('is-active', b.dataset.almanacTab === state.almanacTab);
   });
 
-  if (state.almanacTab === 'customers') {
+  if (state.almanacTab === 'upgrades') {
+    dom.almanacContent.innerHTML = UPGRADES.map((up) => {
+      const owned = hasUpgrade(storeData, up.id);
+      const canAfford = (storeData.balance || 0) >= up.price;
+      return `
+        <article class="almanac-card ${owned ? 'is-owned' : ''}">
+          <div class="almanac-card-head">
+            <div class="almanac-avatar">${up.icon}</div>
+            <div>
+              <h3 class="almanac-title">${up.name}</h3>
+              <p class="almanac-sub">${up.effect}</p>
+            </div>
+          </div>
+          <p class="almanac-story">${up.desc}</p>
+          <div class="almanac-meta-row">
+            <span>${owned ? '已安装生效' : `装潢费用 ¥${up.price}`}</span>
+            ${owned
+              ? '<span class="badge-pill-owned">✓ 已拥有</span>'
+              : `<button class="btn-primary btn-sm" data-buy-upgrade="${up.id}" ${canAfford ? '' : 'disabled'}>${canAfford ? `购买 ¥${up.price}` : `还差 ¥${up.price - (storeData.balance || 0)}`}</button>`}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    dom.almanacContent.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
+      btn.addEventListener('click', () => buyUpgrade(btn.dataset.buyUpgrade));
+    });
+  } else if (state.almanacTab === 'customers') {
     dom.almanacContent.innerHTML = CUSTOMERS.map((c) => {
       const record = storeData.metCustomers[c.id];
       const periodNames = c.periods.map((p) => PERIODS[p].label).join(' / ');
@@ -699,19 +845,57 @@ function renderAlmanac() {
           </article>
         `;
       }
+      const effPrice = getEffectiveItemPrice(it, storeData);
       return `
         <article class="almanac-card">
           <div class="almanac-card-head">
             <div class="almanac-avatar">${it.icon}</div>
             <div>
               <h3 class="almanac-title">${it.name}</h3>
-              <p class="almanac-sub">${it.price === 0 ? '神秘奇物 · 故事交换' : `定价 ¥${it.price}`}${isDailySpecial(it.id) ? ' · 今日推荐' : ''}</p>
+              <p class="almanac-sub">${effPrice === 0 ? '神秘奇物 · 故事交换' : `当前售价 ¥${effPrice}`}${isDailySpecial(it.id) ? ' · 今日推荐' : ''}</p>
             </div>
           </div>
           <p class="almanac-story">${it.desc}</p>
           <div class="almanac-meta-row">
             <span>${it.tags.map((t) => `#${t}`).join(' ')}</span>
           </div>
+        </article>
+      `;
+    }).join('');
+  } else if (state.almanacTab === 'notes') {
+    const perfectCustomers = CUSTOMERS.filter((c) => storeData.metCustomers[c.id]?.bestMatch === 'perfect');
+    if (perfectCustomers.length === 0) {
+      dom.almanacContent.innerHTML = `
+        <article class="almanac-card">
+          <h3 class="almanac-title">便签墙还在等待第一张留言</h3>
+          <p class="almanac-story">在柜台接待客人并达成「★★★ 正中下怀」后，对方会在柜台旁留下一张手写便签。</p>
+        </article>
+      `;
+      return;
+    }
+
+    dom.almanacContent.innerHTML = perfectCustomers.map((c) => `
+      <article class="sticky-note-card">
+        <p class="sticky-note-text">${GUEST_NOTES[c.id] || ''}</p>
+        <div class="sticky-note-footer">
+          <span>${c.role}</span>
+          <span>★★★ 珍藏便签</span>
+        </div>
+      </article>
+    `).join('');
+  } else if (state.almanacTab === 'achievements') {
+    dom.almanacContent.innerHTML = ACHIEVEMENTS.map((ach) => {
+      const done = ach.check(storeData);
+      return `
+        <article class="almanac-card ${done ? 'is-owned' : 'is-undiscovered'}">
+          <div class="almanac-card-head">
+            <div class="almanac-avatar">${done ? '★' : '☆'}</div>
+            <div>
+              <h3 class="almanac-title">${ach.name}</h3>
+              <p class="almanac-sub">${done ? '已达成徽章' : '尚未达成'}</p>
+            </div>
+          </div>
+          <p class="almanac-story">${ach.desc}</p>
         </article>
       `;
     }).join('');
@@ -774,6 +958,7 @@ function init() {
   updateClockAndPeriod(scene);
   setInterval(() => updateClockAndPeriod(scene), 15000);
 
+  renderChalkboardEvent();
   updateHeaderAndLedger();
   renderShelf();
   renderTray();
@@ -784,6 +969,8 @@ function init() {
   dom.modeTabs.forEach((btn) => {
     btn.addEventListener('click', () => switchMode(btn.dataset.mode));
   });
+
+  dom.openShopShortcutBtn.addEventListener('click', () => switchMode('almanac', 'upgrades'));
 
   // Environment controls
   dom.periodSelect.addEventListener('change', (e) => {
@@ -867,6 +1054,7 @@ function init() {
   bindSlider(dom.volRain, 'rain');
   bindSlider(dom.volFridge, 'fridge');
   bindSlider(dom.volWarm, 'warm');
+  bindSlider(dom.volMusic, 'music');
 
   // Almanac subtabs
   dom.subtabBtns.forEach((btn) => {
@@ -876,7 +1064,7 @@ function init() {
     });
   });
 
-  // Subtle keyboard shortcuts (Space = next customer, Enter = checkout)
+  // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;

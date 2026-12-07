@@ -1,5 +1,5 @@
 // ============================================================================
-// LocalStorage Persistence & Revenue Ledger for Midnight Konbini v2
+// LocalStorage Persistence, Revenue Ledger & Upgrades for Midnight Konbini v3
 // ============================================================================
 
 import { ITEMS, STORE_LEVELS } from './data.js';
@@ -24,11 +24,13 @@ function defaultState() {
     visitDays: [today],
     servedCount: 0,
     totalRevenue: 0,
+    balance: 0,           // Spendable store cash (does not lower totalRevenue)
     totalTips: 0,
     dailyRevenue: {},     // { [YYYY-MM-DD]: number }
     dailyServed: {},      // { [YYYY-MM-DD]: number }
     dailySpecialDate: today,
     dailySpecialIds: pickDailySpecials(),
+    ownedUpgrades: [],    // e.g. ['lanterns', 'jukebox', ...]
     focusMinutes: 0,
     receiptCounter: 1001,
     metCustomers: {},     // { [customerId]: { count, bestMatch } }
@@ -49,6 +51,13 @@ export function loadStoreData() {
     const merged = { ...defaultState(), ...parsed };
     const today = todayKey();
 
+    // Migrate older saves that didn't track spendable balance separately
+    if (typeof parsed.balance !== 'number') {
+      merged.balance = merged.totalRevenue || 0;
+    }
+    if (!Array.isArray(merged.ownedUpgrades)) {
+      merged.ownedUpgrades = [];
+    }
     if (!Array.isArray(merged.visitDays)) merged.visitDays = [today];
     if (!merged.visitDays.includes(today)) {
       merged.visitDays.push(today);
@@ -77,6 +86,18 @@ export function saveStoreData(data) {
   } catch (_) {
     // Ignore quota errors gracefully
   }
+}
+
+export function hasUpgrade(data, upgradeId) {
+  return Array.isArray(data.ownedUpgrades) && data.ownedUpgrades.includes(upgradeId);
+}
+
+export function getEffectiveItemPrice(item, data) {
+  if (item.price <= 0) return 0;
+  let price = item.price;
+  if (item.shelf === 'hot' && hasUpgrade(data, 'copper_pot')) price += 2;
+  if (item.shelf === 'bakery' && hasUpgrade(data, 'pastry_case')) price += 2;
+  return price;
 }
 
 export function getTodayRevenue(data) {

@@ -681,8 +681,8 @@ input {
 
 .mixer-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
   padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
 }
@@ -1534,6 +1534,177 @@ input {
 }
 
 /* ==========================================================================
+   v3 Decorations, Chalkboard Events, Certified Stamp & Guestbook Notes
+   ========================================================================== */
+
+.btn-xs {
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  border-radius: 7px;
+}
+
+/* Unlockable swaying lanterns in storefront */
+.decor-lanterns {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  z-index: 2;
+  display: flex;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.red-lantern {
+  width: 34px;
+  height: 46px;
+  border-radius: 17px / 22px;
+  background: radial-gradient(circle at 40% 35%, #e86b4a 0%, #b93d26 75%, #822515 100%);
+  border: 1.5px solid rgba(255, 224, 174, 0.45);
+  box-shadow: 0 6px 22px rgba(232, 107, 74, 0.5);
+  color: #fcefd9;
+  font-family: var(--font-serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.08em;
+  transform-origin: top center;
+  animation: lanternSway 4.2s ease-in-out infinite;
+}
+
+.red-lantern:nth-child(2) {
+  animation-delay: -1.6s;
+}
+
+@keyframes lanternSway {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Unlockable Maneki-Neko Lucky Cat sitting on wooden counter */
+.decor-maneki {
+  position: absolute;
+  right: 22px;
+  bottom: 34px;
+  width: 48px;
+  height: 52px;
+  z-index: 4;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
+}
+
+.decor-maneki .maneki-paw {
+  transform-origin: 35px 28px;
+  animation: pawWave 2.4s ease-in-out infinite;
+}
+
+@keyframes pawWave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+/* Store Chalkboard Event Banner */
+.chalkboard-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1d2b24 0%, #17211c 100%);
+  border: 1px solid rgba(155, 226, 173, 0.2);
+}
+
+.chalkboard-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.chalkboard-title {
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #f3d58d;
+}
+
+.chalkboard-desc {
+  font-size: 0.78rem;
+  color: #c8dcd0;
+}
+
+/* Certified Gold Stamp on Thermal Receipt */
+.receipt-stamp {
+  margin: 8px auto 4px;
+  width: fit-content;
+  padding: 3px 10px;
+  border: 1.5px solid #c94e35;
+  border-radius: 4px;
+  color: #c94e35;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transform: rotate(-2deg);
+}
+
+/* Guestbook Sticky Note Card */
+.sticky-note-card {
+  background: linear-gradient(180deg, #f6eccf 0%, #efe2bc 100%);
+  color: #2d241d;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+  border-top: 4px solid rgba(201, 78, 53, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sticky-note-text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: #2c221b;
+}
+
+.sticky-note-footer {
+  margin-top: auto;
+  font-size: 0.74rem;
+  color: #705f50;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Upgrade & Achievement Accent Cards */
+.almanac-card.is-owned {
+  border-color: rgba(94, 143, 107, 0.45);
+  background: linear-gradient(180deg, #252b25 0%, #202420 100%);
+}
+
+.badge-pill-owned {
+  font-size: 0.72rem;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(94, 143, 107, 0.2);
+  color: #9be2ad;
+  font-weight: 600;
+}
+
+/* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
 
@@ -1543,6 +1714,10 @@ input {
   }
 
   .almanac-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mixer-strip {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -1581,3 +1756,4 @@ input {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+

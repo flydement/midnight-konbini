@@ -1,16 +1,26 @@
 // ============================================================================
-// Pure Web Audio API Sound Engine (Chimes, Scanner, Printer, Ambient Mixer)
+// Pure Web Audio API Sound Engine (Chimes, Cash Register, Ambient + Lo-Fi Chords)
 // ============================================================================
+
+const LOFI_CHORDS = [
+  [261.63, 329.63, 392.0, 493.88], // Cmaj7
+  [220.0, 261.63, 329.63, 392.0],  // Am7
+  [174.61, 220.0, 261.63, 329.63], // Fmaj7
+  [196.0, 246.94, 293.66, 329.63]  // G6
+];
 
 class KonbiniAudio {
   constructor() {
     this.ctx = null;
     this.ambientEnabled = false;
     this.ambientNodes = null;
+    this.chordTimer = null;
+    this.chordIndex = 0;
     this.volumes = {
       rain: 0.55,
       fridge: 0.35,
-      warm: 0.25
+      warm: 0.25,
+      music: 0.0
     };
   }
 
@@ -66,6 +76,12 @@ class KonbiniAudio {
     this.playTone(1760, 0, 0.08, 'sine', 0.055);
   }
 
+  // Warm cash register / coin chime
+  playCashRegister() {
+    this.playTone(1046.5, 0, 0.12, 'triangle', 0.06);
+    this.playTone(1567.98, 0.09, 0.32, 'sine', 0.07);
+  }
+
   // Soft thermal receipt printer feed ticks
   playPrinterSound() {
     const ctx = this.ensureContext();
@@ -80,6 +96,37 @@ class KonbiniAudio {
     this.playTone(659.25, 0, 0.45, 'sine', 0.09);
     this.playTone(987.77, 0.16, 0.7, 'sine', 0.08);
     this.playTone(1318.51, 0.34, 0.9, 'triangle', 0.06);
+  }
+
+  playSoftChord() {
+    if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;
+    const chord = LOFI_CHORDS[this.chordIndex % LOFI_CHORDS.length];
+    this.chordIndex++;
+    const now = this.ctx.currentTime;
+    const vol = this.volumes.music * 0.022;
+
+    chord.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.07);
+
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+
+      gain.gain.setValueAtTime(0.0001, now + i * 0.07);
+      gain.gain.linearRampToValueAtTime(vol, now + i * 0.07 + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 3.8);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now + i * 0.07);
+      osc.stop(now + i * 0.07 + 3.9);
+    });
   }
 
   createNoiseBuffer(ctx, type = 'pink') {
@@ -119,7 +166,7 @@ class KonbiniAudio {
     masterGain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.6);
     masterGain.connect(ctx.destination);
 
-    // 1. Window Rain (filtered pink noise)
+    // 1. Window Rain
     const rainSrc = ctx.createBufferSource();
     rainSrc.buffer = this.createNoiseBuffer(ctx, 'pink');
     rainSrc.loop = true;
@@ -174,9 +221,19 @@ class KonbiniAudio {
       warmGain,
       sources: [rainSrc, fridgeOsc, fridgeOsc2, warmSrc]
     };
+
+    // 4. Periodic soft Lo-Fi radio chords
+    if (!this.chordTimer) {
+      this.playSoftChord();
+      this.chordTimer = setInterval(() => this.playSoftChord(), 4200);
+    }
   }
 
   stopAmbient() {
+    if (this.chordTimer) {
+      clearInterval(this.chordTimer);
+      this.chordTimer = null;
+    }
     if (!this.ambientNodes || !this.ctx) return;
     const { masterGain, sources } = this.ambientNodes;
     const now = this.ctx.currentTime;

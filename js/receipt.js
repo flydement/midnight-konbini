@@ -20,6 +20,7 @@ export function createReceiptRecord({
   bonusText,   // Optional e.g. "+¥4 (暖心小费)"
   priceText,
   matchLabel,
+  goldStamp,
   note
 }) {
   const quote = RECEIPT_QUOTES[Math.floor(Math.random() * RECEIPT_QUOTES.length)];
@@ -37,6 +38,7 @@ export function createReceiptRecord({
     bonusText: bonusText || '',
     priceText,
     matchLabel,
+    goldStamp: Boolean(goldStamp),
     note: note || '',
     quote
   };
@@ -109,6 +111,8 @@ export function renderReceiptHTML(receipt) {
 
     <div class="receipt-quote">${escapeHtml(receipt.quote)}</div>
 
+    ${receipt.goldStamp ? '<div class="receipt-stamp">★ 街角名店认证 ★</div>' : ''}
+
     <div class="receipt-barcode">
       <div class="barcode-bars" aria-hidden="true"></div>
       <div class="barcode-code">${escapeHtml(receipt.id)}</div>
@@ -161,7 +165,7 @@ export function downloadReceiptPNG(receipt) {
     rows.push([isFocus ? '值班状态' : '契合评价', receipt.matchLabel]);
   }
 
-  const height = 365 + rows.length * 24 + quoteLines.length * 24;
+  const height = 365 + rows.length * 24 + quoteLines.length * 24 + (receipt.goldStamp ? 26 : 0);
   const canvas = document.createElement('canvas');
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -262,6 +266,19 @@ export function downloadReceiptPNG(receipt) {
     ctx.fillText(line, width / 2, y);
     y += 23;
   });
+
+  if (receipt.goldStamp) {
+    y += 4;
+    ctx.save();
+    ctx.strokeStyle = '#c94e35';
+    ctx.fillStyle = '#c94e35';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(width / 2 - 74, y - 14, 148, 22);
+    ctx.font = '600 11px "Noto Sans SC", sans-serif';
+    ctx.fillText('★ 街角名店认证 ★', width / 2, y + 1);
+    ctx.restore();
+    y += 18;
+  }
 
   y += 12;
   const barX = paddingX + 26;
