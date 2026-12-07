@@ -20,9 +20,9 @@ import {
   STORY_ARCS,
   SPECIAL_WISHES,
   DAILY_TASKS
-} from './data.js?v=7';
-import { audioEngine } from './audio.js?v=7';
-import { WindowScene } from './scene.js?v=7';
+} from './data.js?v=8';
+import { audioEngine } from './audio.js?v=8';
+import { WindowScene } from './scene.js?v=8';
 import {
   todayKey,
   loadStoreData,
@@ -37,8 +37,8 @@ import {
   checkAndUnlockSpecials,
   exportSaveJSON,
   importSaveJSON
-} from './storage.js?v=7';
-import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js?v=7';
+} from './storage.js?v=8';
+import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js?v=8';
 
 const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();

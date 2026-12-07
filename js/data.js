@@ -500,6 +500,61 @@ export const ITEMS = [
     desc: '放进老式随身听没有歌词，只有那年傍晚吹过街角天台的温柔晚风。',
     tags: ['奇物', '回忆', '晚风'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="7" y="12" width="26" height="17" rx="3" fill="#3a302b" stroke="#f6efe2" stroke-width="1.5"/><circle cx="15" cy="20" r="3.2" stroke="#e6a84f" stroke-width="1.5"/><circle cx="25" cy="20" r="3.2" stroke="#e6a84f" stroke-width="1.5"/><path d="M13 29l2-3h10l2 3" stroke="#f6efe2" stroke-width="1.2"/></svg>`
+  },
+  // ---- v8 全新扩充货品 (6 件：总计 50 件) ----
+  {
+    id: 'ramen_cup',
+    shelf: 'hot',
+    name: '深夜豚骨拉面杯',
+    price: 15,
+    desc: '浇满滚烫奶白豚骨高汤，配上两片溏心叉烧与葱花，吸溜一口整个人都活了。',
+    tags: ['热食', '夜宵', '浓郁'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M8 19h24l-2.5 12.5a2 2 0 0 1-2 1.5h-15a2 2 0 0 1-2-1.5L8 19Z" fill="#c94e35" stroke="#f6efe2" stroke-width="1.5"/><ellipse cx="20" cy="19" rx="12" ry="4" fill="#f3dfb6" stroke="#f6efe2" stroke-width="1.4"/><circle cx="16.5" cy="18.5" r="2.8" fill="#d97a4a"/><circle cx="23.5" cy="19" r="2.2" fill="#f2b84b"/><path d="M14 10c0-2 2-2 2-4M20 9c0-2 2-2 2-4M26 10c0-2 2-2 2-4" stroke="#f6efe2" stroke-width="1.4" stroke-linecap="round" opacity=".75"/></svg>`
+  },
+  {
+    id: 'takoyaki',
+    shelf: 'hot',
+    name: '柴鱼花章鱼小丸子',
+    price: 13,
+    desc: '滚烫丸子顶着会跳舞的木鱼花，咬开是脆嫩章鱼粒与微甜照烧酱。',
+    tags: ['热食', '香气', '解馋'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M7 24h26l-3 7H10l-3-7Z" fill="#4f3b2e" stroke="#f6efe2" stroke-width="1.4"/><circle cx="14.5" cy="20" r="5" fill="#d48341" stroke="#f6efe2" stroke-width="1.3"/><circle cx="25.5" cy="20" r="5" fill="#d48341" stroke="#f6efe2" stroke-width="1.3"/><circle cx="20" cy="16.5" r="5" fill="#dd8e49" stroke="#f6efe2" stroke-width="1.3"/><path d="M17 14c2-1.5 4 1.5 6 0" stroke="#5e8f6b" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'egg_tart',
+    shelf: 'bakery',
+    name: '焦糖酥皮葡式蛋挞',
+    price: 11,
+    desc: '现烤千层酥壳咬下去咔嚓作响，蛋奶布丁芯还带着焦糖斑点与微温。',
+    tags: ['烘焙', '酥香', '暖甜'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M9 19h22l-3 11H12l-3-11Z" fill="#c9853b" stroke="#f6efe2" stroke-width="1.5"/><ellipse cx="20" cy="19" rx="11" ry="5" fill="#f5cf67" stroke="#f6efe2" stroke-width="1.4"/><ellipse cx="17.5" cy="18.5" rx="2.5" ry="1.2" fill="#7c411d" opacity=".75"/><ellipse cx="23.5" cy="19.5" rx="2" ry="1" fill="#7c411d" opacity=".65"/></svg>`
+  },
+  {
+    id: 'melon_soda',
+    shelf: 'cold',
+    name: '复古蜜瓜冰淇淋苏打',
+    price: 11,
+    desc: '翡翠绿色气泡里漂着一颗香草冰球，像昭和老电影里发光的夏夜。',
+    tags: ['冰爽', '复古', '甜蜜'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M12 14h16l-2 18H14l-2-18Z" fill="#52b878" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="14" r="5.5" fill="#faf3e3" stroke="#f6efe2" stroke-width="1.2"/><circle cx="22.5" cy="9.5" r="2.3" fill="#d94e45"/><path d="M24 6l-1.5 5" stroke="#e6a84f" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'oat_latte',
+    shelf: 'cold',
+    name: '冰镇燕麦焦糖拿铁',
+    price: 14,
+    desc: '顺滑燕麦奶包裹微苦意式浓缩，不刺激肠胃也能稳稳赶走困意。',
+    tags: ['提神', '轻盈', '丝滑'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M12 11h16l-2 21H14l-2-21Z" fill="#e5d1b5" stroke="#f6efe2" stroke-width="1.5"/><path d="M13 21h14l-1 11H14l-1-11Z" fill="#7d5238"/><path d="M13 17c4-2 10 2 14 0" stroke="#c9853b" stroke-width="1.8" stroke-linecap="round"/><path d="M23 6l-2 5" stroke="#f6efe2" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'mini_lantern',
+    shelf: 'sundries',
+    name: '掌心暖光钥匙扣小灯',
+    price: 12,
+    desc: '按一下就能亮起柔柔的琥珀光，照亮夜归人找钥匙孔的最后三米路。',
+    tags: ['微光', '实用', '夜归'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="10" r="3.5" stroke="#f6efe2" stroke-width="1.5"/><rect x="13" y="15" width="14" height="17" rx="5" fill="#3a3028" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="23.5" r="4.5" fill="#f7c865"/><path d="M20 19v-1.5M20 29.5V28M15.5 23.5H14M26 23.5h-1.5" stroke="#ffe7a3" stroke-width="1.3" stroke-linecap="round"/></svg>`
   }
 ];
 
@@ -515,8 +570,8 @@ export const CUSTOMERS = [
     periods: ['night', 'predawn'],
     request: '“呼……终于把最后一个线上 bug 修完了。胃里空得发慌，眼睛也酸得发干，想来点热乎饱腹或能放松一下的东西。”',
     hints: ['胃里发空', '用眼过度', '热乎慰藉'],
-    perfectItems: ['oden', 'sweet_potato', 'onigiri', 'eye_mask'],
-    warmItems: ['ginger_cola', 'hot_milk', 'corn_dog', 'pause_hourglass'],
+    perfectItems: ['oden', 'sweet_potato', 'onigiri', 'eye_mask', 'ramen_cup'],
+    warmItems: ['ginger_cola', 'hot_milk', 'corn_dog', 'pause_hourglass', 'takoyaki'],
     responses: {
       perfect: '“哇，这口热乎的下去整个人都活过来了！谢谢你，今晚的便利店比任何会议室都温柔。”',
       warm: '“唔，虽然不是我想象的宵夜，但这股暖意刚好够我走回地铁站。辛苦值班啦！”',
@@ -533,7 +588,7 @@ export const CUSTOMERS = [
     request: '“喵呜……（它把毛茸茸的前爪搭在木柜台边缘，认真地盯着冷柜最下层，尾巴一甩一甩，似乎在抗议家里晚饭少了小鱼干。）”',
     hints: ['毛茸茸顾客', '盯着冷柜', '鲜香小零食'],
     perfectItems: ['fish_snack', 'hot_milk'],
-    warmItems: ['hand_warmer', 'cloud_candy', 'daifuku'],
+    warmItems: ['hand_warmer', 'cloud_candy', 'daifuku', 'takoyaki'],
     responses: {
       perfect: '“呼噜呼噜——！（团子满足地蹭了蹭你的手背，叼起包装袋，留下了一枚小小的肉垫印。）”',
       warm: '“喵~（它闻了闻，歪着脑袋把耳朵贴在暖和的地方眯起了眼，决定原谅铲屎官半小时。）”',
@@ -550,7 +605,7 @@ export const CUSTOMERS = [
     request: '“抱歉打扰，我的怀表停在 1998 年的夏夜了。有没有什么能让旧机器重新走起来，或者干脆带我回一趟旧夏天的小东西？”',
     hints: ['旧怀表没电', '怀念旧夏天', '时间奇物'],
     perfectItems: ['battery', 'old_summer', 'time_ticket', 'pause_hourglass'],
-    warmItems: ['plum_wine', 'postcard', 'black_coffee', 'starlight_jar'],
+    warmItems: ['plum_wine', 'postcard', 'black_coffee', 'starlight_jar', 'melon_soda'],
     responses: {
       perfect: '“就是这个！听——怀表重新滴答响起来了。下次路过这个世纪，我一定还来光顾。”',
       warm: '“嗯，味道很像我出发那天的风。虽然还没找到车票，但在这里多待一晚也不错。”',
@@ -566,8 +621,8 @@ export const CUSTOMERS = [
     periods: ['dawn', 'predawn'],
     request: '“终于交完班啦……站了一整夜，脚后跟磨得有点疼，脑袋也嗡嗡的。能给我一样舒服点、能让我回去好好睡一觉的东西吗？”',
     hints: ['脚后跟磨破', '需要安神', '温和照料'],
-    perfectItems: ['hot_milk', 'bandaid', 'cloud_candy', 'eye_mask'],
-    warmItems: ['oden', 'sweet_potato', 'hand_warmer', 'daifuku'],
+    perfectItems: ['hot_milk', 'bandaid', 'cloud_candy', 'eye_mask', 'mini_lantern'],
+    warmItems: ['oden', 'sweet_potato', 'hand_warmer', 'daifuku', 'oat_latte'],
     responses: {
       perfect: '“你真的好细心……手里暖暖的，感觉紧绷了一整晚的肩膀终于落下来了。晚安，早班加油！”',
       warm: '“谢谢你，光是走进来听见那声门铃，就觉得今天被好好接住了。”',
@@ -584,7 +639,7 @@ export const CUSTOMERS = [
     request: '“刚收起琴盒就下起雨了，头发全淋湿，手指冻得按不住和弦。帮我挑点能挡雨或者驱寒的吧，不然明天嗓子要哑了。”',
     hints: ['淋了雨', '手指发冷', '驱寒润喉'],
     perfectItems: ['umbrella', 'ginger_cola', 'hand_warmer', 'yuzu_tea'],
-    warmItems: ['oden', 'battery', 'sweet_potato', 'corn_dog'],
+    warmItems: ['oden', 'battery', 'sweet_potato', 'corn_dog', 'ramen_cup', 'takoyaki'],
     responses: {
       perfect: '“太救命了！等雨停了，我把刚写完的新歌起名叫《街角24H》，第一个弹给你听。”',
       warm: '“谢啦老板，有这个垫着，我一路小跑回出租屋肯定没问题。”',
@@ -600,7 +655,7 @@ export const CUSTOMERS = [
     periods: ['afternoon', 'dusk'],
     request: '“那个……明天就要毕业典礼了，我有句话憋了整整两年一直不敢说。店里有没有能让人鼓起一点点勇气，或者帮我写下来的东西？”',
     hints: ['毕业告白', '需要勇气', '甜蜜心意'],
-    perfectItems: ['courage_can', 'postcard', 'peach_soda', 'strawberry_sando'],
+    perfectItems: ['courage_can', 'postcard', 'peach_soda', 'strawberry_sando', 'melon_soda'],
     warmItems: ['plum_wine', 'old_summer', 'lucky_coin', 'pudding'],
     responses: {
       perfect: '“嗯！握在手里突然不那么紧张了……明天我一定会好好说出口的，谢谢你！”',
@@ -618,7 +673,7 @@ export const CUSTOMERS = [
     request: '“早啊小老板！还有二十分钟发首班车，路上风大，给我拿份顶饱又能提提神的早饭吧。”',
     hints: ['清晨早班', '顶饱扎实', '提神醒脑'],
     perfectItems: ['onigiri', 'black_coffee', 'croissant', 'oden'],
-    warmItems: ['hot_milk', 'sweet_potato', 'hand_warmer', 'corn_dog'],
+    warmItems: ['hot_milk', 'sweet_potato', 'hand_warmer', 'corn_dog', 'ramen_cup', 'egg_tart'],
     responses: {
       perfect: '“地道！吃了这口，今天沿路二十八个站台都能开得稳稳当当。明天见！”',
       warm: '“哈哈，暖和着呢，够撑到中午换班了。谢啦！”',
@@ -634,7 +689,7 @@ export const CUSTOMERS = [
     periods: ['afternoon', 'dusk'],
     request: '“脑子彻底打结了，第三章的密室怎么也推不下去……需要一点清爽带气泡、微苦提神或者茶香的东西把思绪冲开。”',
     hints: ['灵感枯竭', '清爽提神', '咖啡或抹茶'],
-    perfectItems: ['black_coffee', 'mint_water', 'matcha_latte', 'dorayaki'],
+    perfectItems: ['black_coffee', 'mint_water', 'matcha_latte', 'dorayaki', 'oat_latte'],
     warmItems: ['peach_soda', 'plum_wine', 'pause_hourglass', 'lucky_coin'],
     responses: {
       perfect: '“咕嘟——啊，有了！凶手根本没离开过便利店！我先冲回去写完这一章！”',
@@ -651,7 +706,7 @@ export const CUSTOMERS = [
     periods: ['dusk', 'night'],
     request: '“刚把画箱拆完，新家还有点空荡荡的。想买点甜甜的烘焙小物，或者能寄给老朋友报平安的东西。”',
     hints: ['初来乍到', '微甜治愈', '思念老友'],
-    perfectItems: ['postcard', 'strawberry_sando', 'pudding', 'peach_soda'],
+    perfectItems: ['postcard', 'strawberry_sando', 'pudding', 'peach_soda', 'egg_tart'],
     warmItems: ['cheesecake', 'hot_milk', 'sweet_potato', 'old_summer'],
     responses: {
       perfect: '“真好呀，感觉自己和这条街一下子熟起来了。等我画完这附近，送你一张水彩小卡！”',
@@ -669,7 +724,7 @@ export const CUSTOMERS = [
     request: '“年纪大了，凌晨三点就醒，翻来覆去睡不踏实。给老头子找点温和安神、软糯不折腾肠胃的小东西吧。”',
     hints: ['凌晨失眠', '温和软糯', '怀旧安静'],
     perfectItems: ['hot_milk', 'cloud_candy', 'daifuku', 'pause_hourglass'],
-    warmItems: ['sweet_potato', 'yuzu_tea', 'oden', 'old_summer'],
+    warmItems: ['sweet_potato', 'yuzu_tea', 'oden', 'old_summer', 'mini_lantern'],
     responses: {
       perfect: '“嗯，温和顺口，心里一下子静下来了。年轻人，今晚谢谢你陪老头子说说话。”',
       warm: '“热乎乎的，拿回去慢慢享用。白天路过巷口记得来我书店喝茶。”',
@@ -687,8 +742,8 @@ export const CUSTOMERS = [
     periods: ['night', 'predawn'],
     request: '“今晚预报两点半有英仙座流星雨！楼顶风可真大，帮我备点暖手的热饮或贴片，要是有星空相关的奇物就更棒了！”',
     hints: ['天台风大', '保暖驱寒', '浪漫星空'],
-    perfectItems: ['hand_warmer', 'starlight_jar', 'ginger_cola', 'sweet_potato'],
-    warmItems: ['yuzu_tea', 'hot_milk', 'oden', 'black_coffee'],
+    perfectItems: ['hand_warmer', 'starlight_jar', 'ginger_cola', 'sweet_potato', 'mini_lantern'],
+    warmItems: ['yuzu_tea', 'hot_milk', 'oden', 'black_coffee', 'ramen_cup'],
     responses: {
       perfect: '“太棒了！捧着这个上天台，就算云层挡住一颗流星，今晚也绝对不虚此行！”',
       warm: '“谢啦老板，等我拍到清晰的流星轨迹，洗一张明信片贴你收银台旁边。”',
@@ -722,7 +777,7 @@ export const CUSTOMERS = [
     request: '“呼，终于逃出来了！新鞋把脚后跟磨得好痛，还想喝点酸酸甜甜冰冰凉的解解腻，或者来块巴斯克蛋糕补偿自己。”',
     hints: ['新鞋磨脚', '微酸解腻', '犒劳甜点'],
     perfectItems: ['bandaid', 'plum_wine', 'cheesecake', 'pudding'],
-    warmItems: ['mint_water', 'peach_soda', 'courage_can', 'strawberry_sando'],
+    warmItems: ['mint_water', 'peach_soda', 'courage_can', 'strawberry_sando', 'oat_latte'],
     responses: {
       perfect: '“太懂我了！贴好创可贴再吃一口甜的，今晚瞬间从灾难片变成文艺片了。”',
       warm: '“谢谢你，在便利店站这两分钟，比刚才聊两小时还让人松弛。”',
@@ -739,7 +794,7 @@ export const CUSTOMERS = [
     request: '“今天巷口的栀子和洋桔梗全卖完啦！就是沾了一手冷花露，指尖凉丝丝的，帮婆婆拿点暖手又清甜的吧。”',
     hints: ['指尖微凉', '暖手温润', '清甜软糯'],
     perfectItems: ['sweet_potato', 'yuzu_tea', 'hand_warmer', 'daifuku'],
-    warmItems: ['hot_milk', 'dorayaki', 'oden', 'postcard'],
+    warmItems: ['hot_milk', 'dorayaki', 'oden', 'postcard', 'egg_tart'],
     responses: {
       perfect: '“哎哟真暖和！这支最后剩下的小雏菊送你插在收银台边，祝你今晚生意红火！”',
       warm: '“谢谢小老板，手心里热乎起来了，婆婆慢慢推车回家去咯。”',
@@ -755,8 +810,8 @@ export const CUSTOMERS = [
     periods: ['predawn', 'night'],
     request: '“救命！明天上午九点终期评图，模型还差一半！给我最提神的咖啡、能一边单手吃的热食，或者能让时间暂停一下的法宝！”',
     hints: ['通宵赶图', '双倍提神', '单手能量'],
-    perfectItems: ['black_coffee', 'corn_dog', 'onigiri', 'pause_hourglass'],
-    warmItems: ['matcha_latte', 'croissant', 'eye_mask', 'battery'],
+    perfectItems: ['black_coffee', 'corn_dog', 'onigiri', 'pause_hourglass', 'ramen_cup'],
+    warmItems: ['matcha_latte', 'croissant', 'eye_mask', 'battery', 'oat_latte'],
     responses: {
       perfect: '“神仙补给！我感觉自己还能再切三十块椴木板！评图通过了请你吃大餐！”',
       warm: '“谢了兄弟，有这口续命，今晚图纸肯定能顺利出图！”',
@@ -790,7 +845,7 @@ export const CUSTOMERS = [
     request: '“哔哔——检测到低电量警告。急需五号电池续命，或者一罐能帮主板降温的冰饮。谢谢人类店长。^_^”',
     hints: ['电量告急', '五号电池', '冰爽降温'],
     perfectItems: ['battery', 'mint_water', 'black_coffee', 'time_ticket'],
-    warmItems: ['peach_soda', 'matcha_latte', 'starlight_jar', 'lucky_coin'],
+    warmItems: ['peach_soda', 'matcha_latte', 'starlight_jar', 'lucky_coin', 'mini_lantern', 'oat_latte'],
     responses: {
       perfect: '“叮咚！电量回升至 84%！已将本便利店标记为【全城五星级友好充电站】！”',
       warm: '“主板温度已下降 4.2°C，运行顺畅。祝人类店长今日营业额节节攀升。”',
@@ -806,8 +861,8 @@ export const CUSTOMERS = [
     periods: ['afternoon', 'dusk'],
     request: '“嘿嘿，人生第一笔工资刚到账！我想买点有仪式感的小蛋糕、布丁或者好看的冰饮，好好犒劳一下努力了一个月的自己！”',
     hints: ['人生第一薪', '甜点仪式感', '精致饮品'],
-    perfectItems: ['cheesecake', 'strawberry_sando', 'pudding', 'matcha_latte'],
-    warmItems: ['croissant', 'dorayaki', 'peach_soda', 'lucky_coin'],
+    perfectItems: ['cheesecake', 'strawberry_sando', 'pudding', 'matcha_latte', 'egg_tart'],
+    warmItems: ['croissant', 'dorayaki', 'peach_soda', 'lucky_coin', 'oat_latte'],
     responses: {
       perfect: '“太有仪式感啦！我要拍照发朋友圈纪念，谢谢老板，祝你生意兴隆！”',
       warm: '“真开心！原来自己挣钱在便利店实现零食自由，是这么爽的感觉！”',
@@ -827,7 +882,7 @@ export const CUSTOMERS = [
     periods: ['night', 'predawn', 'dusk'],
     request: '“叮铃~ 抱歉打扰，今晚要送完三封迷路的旧信。车筐还空着一角，能帮我配张明信片、温热饮品或时间系奇物吗？”',
     hints: ['✨ 稀有访客', '旧信明信片', '热饮或奇物'],
-    perfectItems: ['postcard', 'yuzu_tea', 'time_ticket', 'starlight_jar', 'rain_chime'],
+    perfectItems: ['postcard', 'yuzu_tea', 'time_ticket', 'starlight_jar', 'rain_chime', 'mini_lantern'],
     warmItems: ['hot_milk', 'hand_warmer', 'old_summer', 'pudding_latte'],
     responses: {
       perfect: '“正是我需要的补给！这枚带着月光邮戳的谢礼请收下，愿你们家门铃总迎来好消息。”',
@@ -847,8 +902,8 @@ export const CUSTOMERS = [
     periods: ['dusk', 'night', 'afternoon'],
     request: '“咔嚓！听说这家 24H 便利店藏着超治愈的隐藏吃法！快给我来一份招牌甜点/热食——如果帮我「♨ 微波加热」或配出「黄金套餐」，我直接给你发爆款推荐！”',
     hints: ['✨ 探店考验', '招牌或热食', '加热/套餐加倍奖'],
-    perfectItems: ['oden_rice', 'pudding_latte', 'berry_sundae', 'oden', 'cheesecake', 'strawberry_sando'],
-    warmItems: ['sweet_potato', 'pudding', 'croissant', 'matcha_latte'],
+    perfectItems: ['oden_rice', 'pudding_latte', 'berry_sundae', 'oden', 'cheesecake', 'strawberry_sando', 'takoyaki', 'egg_tart'],
+    warmItems: ['sweet_potato', 'pudding', 'croissant', 'matcha_latte', 'ramen_cup', 'melon_soda'],
     responses: {
       perfect: '“天哪太出片了！！香气和卖相全满分！我已经写好标题《整座城市最温暖的街角24H》，明天客人肯定排长队！”',
       warm: '“味道真不错，很有深夜治愈感！我先拍两张胶片放进合集里！”',
@@ -867,7 +922,7 @@ export const CUSTOMERS = [
     request: '“呼哇……外面的风把我的云边吹得湿漉漉的。店长能给我一点软绵绵、甜甜的，或者像星光与雨声一样轻盈的小东西吗？”',
     hints: ['✨ 稀有精灵', '软绵甜意', '云朵或风铃'],
     perfectItems: ['cloud_candy', 'hot_milk', 'peach_soda', 'starlight_jar', 'rain_chime', 'daifuku'],
-    warmItems: ['strawberry_sando', 'berry_sundae', 'pudding', 'old_summer'],
+    warmItems: ['strawberry_sando', 'berry_sundae', 'pudding', 'old_summer', 'melon_soda'],
     responses: {
       perfect: '“哇呀——我整朵云都重新蓬松起来啦！送你一缕暖晴光，祝小店今天风和日丽！”',
       warm: '“暖呼呼的好舒服，等我飘回天上时，一定悄悄帮你挡住淋湿门口的大雨！”',
@@ -885,8 +940,8 @@ export const CUSTOMERS = [
     periods: ['night', 'predawn', 'dusk'],
     request: '“嘿，小店里的灯色和我的旧唱机很搭嘛。刚盘完一批八十年代黑胶，给我拿点微苦提神、带点怀旧微酸或者能给唱机续航的小玩意儿吧。”',
     hints: ['✨ 稀有访客', '微苦或怀旧', '电池与旧夏天'],
-    perfectItems: ['black_coffee', 'plum_wine', 'battery', 'old_summer', 'pudding_latte'],
-    warmItems: ['oden', 'oden_rice', 'yuzu_tea', 'lucky_coin'],
+    perfectItems: ['black_coffee', 'plum_wine', 'battery', 'old_summer', 'pudding_latte', 'melon_soda'],
+    warmItems: ['oden', 'oden_rice', 'yuzu_tea', 'lucky_coin', 'oat_latte'],
     responses: {
       perfect: '“漂亮！这味道简直像一张音色温润的头版爵士黑胶！小费拿好，以后常来串门！”',
       warm: '“唔，余韵很不错，够我抱着唱片箱慢悠悠走回巷尾啦。”',
@@ -905,7 +960,7 @@ export const CUSTOMERS = [
     request: '“呼——今天配速破纪录啦！现在浑身冒热汗，急需冰爽解渴的果味气泡饮，再配份扎实顶饱的便当或饭团补补能量！”',
     hints: ['跑完十公里', '冰爽解渴', '补充能量'],
     perfectItems: ['lychee_soda', 'mint_water', 'bento', 'onigiri'],
-    warmItems: ['peach_soda', 'corn_cup', 'bandaid', 'oden_rice'],
+    warmItems: ['peach_soda', 'corn_cup', 'bandaid', 'oden_rice', 'ramen_cup'],
     responses: {
       perfect: '“咕嘟咕嘟——爽透了！这口海盐荔枝配热饭简直是跑者天堂，明天晨跑再见！”',
       warm: '“谢啦老板，能量条瞬间拉满，感觉我还能慢跑回家！”',
@@ -922,7 +977,7 @@ export const CUSTOMERS = [
     request: '“晚安呀店长，今晚的《城市夜归人》刚播完。连读了两个小时听众来信，嗓子有点干，给我来盒润喉糖、热柚子茶，或者藏着晚风和雨声的奇物吧。”',
     hints: ['电台刚下播', '润喉护嗓', '晚风与雨声'],
     perfectItems: ['lozenge', 'yuzu_tea', 'wind_tape', 'rain_chime'],
-    warmItems: ['hot_milk', 'apple_pie', 'cloud_candy', 'eye_mask'],
+    warmItems: ['hot_milk', 'apple_pie', 'cloud_candy', 'eye_mask', 'mini_lantern'],
     responses: {
       perfect: '“真温柔呀，喉咙一下子舒展了。明晚节目开场白，我想把你这家亮灯的便利店讲给全城听众听。”',
       warm: '“谢谢你，每次下播走进来，总觉得自己从倾听者变回了被照料的人。”',
@@ -938,8 +993,8 @@ export const CUSTOMERS = [
     periods: ['afternoon', 'dusk'],
     request: '“老板姐姐/哥哥好！我今天数学考了满分，妈妈奖励我十块钱！我想买亮晶晶的贴纸、芒果雪媚娘、布丁或者烤玉米杯！”',
     hints: ['考了满分', '可爱贴纸', '甜甜小零食'],
-    perfectItems: ['stickers', 'mochi', 'pudding', 'corn_cup'],
-    warmItems: ['peach_soda', 'strawberry_sando', 'berry_sundae', 'apple_pie'],
+    perfectItems: ['stickers', 'mochi', 'pudding', 'corn_cup', 'egg_tart'],
+    warmItems: ['peach_soda', 'strawberry_sando', 'berry_sundae', 'apple_pie', 'takoyaki', 'melon_soda'],
     responses: {
       perfect: '“哇——太好啦！！我要把最亮的那颗星星贴纸贴在试卷一百分旁边，谢谢老板！”',
       warm: '“嘿嘿好甜呀！下次期中考试我还考满分再来找你玩！”',
@@ -1223,15 +1278,18 @@ export const HEATABLE_IDS = [
   'corn_dog',
   'corn_cup',
   'bento',
+  'ramen_cup',
+  'takoyaki',
   'croissant',
   'dorayaki',
   'cheesecake',
   'apple_pie',
+  'egg_tart',
   'old_summer'
 ];
 
 // ============================================================================
-// 8 组隐藏「街角黄金套餐」(托盘同时放入指定组合即触发 +¥5 ~ +¥6)
+// 10 组隐藏「街角黄金套餐」(托盘同时放入指定组合即触发 +¥5 ~ +¥6)
 // ============================================================================
 
 export const COMBOS = [
@@ -1309,6 +1367,26 @@ export const COMBOS = [
     desc: '深夜电台主播与吉他乐手私藏的护嗓黄金搭档，唱到天亮都不怕哑。',
     match: (ids) =>
       ids.includes('lozenge') && (ids.includes('yuzu_tea') || ids.includes('hot_milk'))
+  },
+  {
+    id: 'ramen_midnight_feast',
+    name: '深夜屋台拉面双拼',
+    bonus: 6,
+    hint: '深夜豚骨拉面杯 + 柴鱼花章鱼小丸子（或复古蜜瓜苏打 / 午夜黑咖啡）',
+    desc: '像把整座热气腾腾的街角深夜屋台，直接端到了收银台前。',
+    match: (ids) =>
+      ids.includes('ramen_cup') &&
+      (ids.includes('takoyaki') || ids.includes('melon_soda') || ids.includes('black_coffee'))
+  },
+  {
+    id: 'retro_cafe_glow',
+    name: '街角暖灯甜品盒',
+    bonus: 5,
+    hint: '焦糖酥皮葡式蛋挞 + 冰镇燕麦焦糖拿铁（或复古蜜瓜苏打 / 掌心暖光小灯）',
+    desc: '刚出炉的蛋挞配冰拿铁或掌心小灯，夜归的每一步都甜丝丝亮堂堂。',
+    match: (ids) =>
+      ids.includes('egg_tart') &&
+      (ids.includes('oat_latte') || ids.includes('melon_soda') || ids.includes('mini_lantern'))
   }
 ];
 

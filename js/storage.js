@@ -2,7 +2,7 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS } from './data.js?v=7';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS } from './data.js?v=8';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu'];
