@@ -1,5 +1,5 @@
 // ============================================================================
-// 24H 街角微光便利店 · 内容与图鉴数据
+// 24H 街角微光便利店 · v2 内容、货品、顾客与店铺等级数据
 // ============================================================================
 
 export const PERIODS = {
@@ -7,7 +7,7 @@ export const PERIODS = {
     id: 'dawn',
     label: '清晨',
     sampleTime: '06:30',
-    whisper: '清晨六点半，刚蒸好的关东煮锅盖上凝着细密水珠。'
+    whisper: '清晨六点半，刚蒸好的关东煮锅盖上凝着细密水珠，现烤可颂正飘出黄油香。'
   },
   afternoon: {
     id: 'afternoon',
@@ -19,7 +19,7 @@ export const PERIODS = {
     id: 'dusk',
     label: '黄昏',
     sampleTime: '18:15',
-    whisper: '晚霞把街角染成柿子色，收银机旁的小灯刚好亮起。'
+    whisper: '晚霞把街角染成柿子色，收银机旁的小灯刚好亮起，下班的人潮开始路过。'
   },
   night: {
     id: 'night',
@@ -42,8 +42,24 @@ export const WEATHERS = {
   snow: { id: 'snow', label: '静谧微雪' }
 };
 
+export const STORE_LEVELS = [
+  { level: 1, title: '街角新店', minRevenue: 0, perk: '刚挂上 24H 暖灯的小店' },
+  { level: 2, title: '暖光小铺', minRevenue: 80, perk: '熟客开始互相推荐这里' },
+  { level: 3, title: '深夜食堂', minRevenue: 200, perk: '热食柜与甜点区人气大涨' },
+  { level: 4, title: '城市灯塔', minRevenue: 400, perk: '整条街最安心的歇脚处' },
+  { level: 5, title: '传奇 24H', minRevenue: 700, perk: '时间旅人也会专程来打卡' }
+];
+
+export const SHELVES = [
+  { id: 'hot', label: '热食柜' },
+  { id: 'bakery', label: '甜点烘焙' },
+  { id: 'cold', label: '冷饮柜' },
+  { id: 'sundries', label: '杂货架' },
+  { id: 'special', label: '神秘特调' }
+];
+
 export const ITEMS = [
-  // ---- 热食柜 (hot) ----
+  // ---- 热食柜 (hot: 7) ----
   {
     id: 'oden',
     shelf: 'hot',
@@ -89,8 +105,82 @@ export const ITEMS = [
     tags: ['热饮', '安神', '温和'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M12 13h16l-1.5 19h-13L12 13Z" fill="#f6efe2"/><path d="M12 18h16" stroke="#c9b8a3" stroke-width="1.4"/><path d="M16 9c0-2 1.8-2 1.8-4M22 9c0-2 1.8-2 1.8-4" stroke="#f6efe2" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>`
   },
+  {
+    id: 'yuzu_tea',
+    shelf: 'hot',
+    name: '热蜂蜜柚子茶',
+    price: 11,
+    desc: '杯底沉着晶莹的柚子皮果肉，温润清甜，专治用嗓过度。',
+    tags: ['热饮', '润喉', '清甜'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="11" y="14" width="16" height="18" rx="4" fill="#e5b34c" stroke="#f6efe2" stroke-width="1.5"/><path d="M27 18h3a3 3 0 0 1 0 6h-3" stroke="#f6efe2" stroke-width="1.5"/><circle cx="17" cy="25" r="2.2" fill="#f6efe2" opacity=".7"/><circle cx="22" cy="27" r="1.8" fill="#f6efe2" opacity=".7"/></svg>`
+  },
+  {
+    id: 'corn_dog',
+    shelf: 'hot',
+    name: '芝士拉丝热狗棒',
+    price: 10,
+    desc: '外皮酥脆、内里能拉出长长芝士丝，夜宵幸福感直线上升。',
+    tags: ['热食', '酥脆', '能量'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="14" y="8" width="12" height="19" rx="6" fill="#d98b44" stroke="#f6efe2" stroke-width="1.5"/><path d="M15 15c3-2 7 2 10 0M15 20c3-2 7 2 10 0" stroke="#c94e35" stroke-width="1.8" stroke-linecap="round"/><path d="M20 27v7" stroke="#e7c6a0" stroke-width="2.4" stroke-linecap="round"/></svg>`
+  },
 
-  // ---- 冷饮柜 (cold) ----
+  // ---- 甜点烘焙 (bakery: 6) ----
+  {
+    id: 'dorayaki',
+    shelf: 'bakery',
+    name: '抹茶红豆铜锣烧',
+    price: 10,
+    desc: '蜂蜜饼皮松软微弹，夹着细腻绵密的宇治抹茶奶油与红豆。',
+    tags: ['甜点', '治愈', '日式'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><ellipse cx="20" cy="23" rx="13" ry="7" fill="#a86434" stroke="#f6efe2" stroke-width="1.4"/><ellipse cx="20" cy="20" rx="12" ry="4.5" fill="#6b945e"/><ellipse cx="20" cy="17" rx="13" ry="6.5" fill="#c77d42" stroke="#f6efe2" stroke-width="1.4"/></svg>`
+  },
+  {
+    id: 'pudding',
+    shelf: 'bakery',
+    name: '海盐焦糖布丁',
+    price: 12,
+    desc: '晃一晃会轻轻颤动，挖到底部是微苦回甘的手工琥珀焦糖。',
+    tags: ['甜点', '仪式感', '丝滑'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M13 15h14l3 14H10l3-14Z" fill="#f3d689" stroke="#f6efe2" stroke-width="1.5"/><path d="M13 15h14l1 5c-4 2-12 2-16 0l1-5Z" fill="#7d4327"/><path d="M8 31h24" stroke="#f6efe2" stroke-width="1.6" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'strawberry_sando',
+    shelf: 'bakery',
+    name: '草莓鲜奶油三明治',
+    price: 14,
+    desc: '切面像一朵红白相间的小花，一口咬下去是轻盈的动物奶油香。',
+    tags: ['甜点', '颜值', '轻盈'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M8 29L20 9l12 20H8Z" fill="#f6efe2" stroke="#d9c6b0" stroke-width="1.5"/><circle cx="20" cy="21" r="4.5" fill="#d95248"/><path d="M18 16l2 2 2-2" stroke="#5e8f6b" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'croissant',
+    shelf: 'bakery',
+    name: '现烤黄油可颂',
+    price: 11,
+    desc: '十六层酥皮在清晨烤炉里鼓起金黄弧度，配黑咖啡堪称绝配。',
+    tags: ['烘焙', '酥香', '早餐'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M8 24c2-8 22-8 24 0-4 4-20 4-24 0Z" fill="#d89242" stroke="#f6efe2" stroke-width="1.5"/><path d="M15 19v6M20 18v7M25 19v6" stroke="#8a5220" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'daifuku',
+    shelf: 'bakery',
+    name: '黑芝麻糯米大福',
+    price: 9,
+    desc: '软糯到能捏出小酒窝，咬开是现磨黑芝麻的醇厚香气。',
+    tags: ['甜点', '软糯', '温和'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><ellipse cx="20" cy="23" rx="12" ry="9" fill="#f6efe2" stroke="#cfc3b4" stroke-width="1.5"/><circle cx="17" cy="22" r="1.2" fill="#3a332e"/><circle cx="22" cy="20" r="1.2" fill="#3a332e"/><circle cx="23" cy="25" r="1.2" fill="#3a332e"/></svg>`
+  },
+  {
+    id: 'cheesecake',
+    shelf: 'bakery',
+    name: '半熟巴斯克小蛋糕',
+    price: 15,
+    desc: '表层微焦、中心绵密如云，适合用来奖励认真过完今天的自己。',
+    tags: ['甜点', '奖励', '浓郁'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M10 17h20v12a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V17Z" fill="#f0d38c" stroke="#f6efe2" stroke-width="1.5"/><ellipse cx="20" cy="17" rx="10" ry="4" fill="#6b3e24" stroke="#f6efe2" stroke-width="1.3"/></svg>`
+  },
+
+  // ---- 冷饮柜 (cold: 6) ----
   {
     id: 'peach_soda',
     shelf: 'cold',
@@ -124,7 +214,7 @@ export const ITEMS = [
     name: '低温柴鱼小鱼干',
     price: 10,
     desc: '摆在冷柜最下层的小包装，偶尔会有四条腿的客人专门来找。',
-    tags: ['鲜香', '小零食', '猫咪最爱'],
+    tags: ['鲜香', '小零食', '毛孩最爱'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M9 21c5-6 13-6 18 0-5 6-13 6-18 0Z" fill="#d8a26a" stroke="#f6efe2" stroke-width="1.5"/><path d="M27 21l5-5v10l-5-5Z" fill="#d8a26a" stroke="#f6efe2" stroke-width="1.5"/><circle cx="14.5" cy="20.5" r="1.2" fill="#231c17"/></svg>`
   },
   {
@@ -136,8 +226,17 @@ export const ITEMS = [
     tags: ['微酸', '怀旧', '解乏'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M16 7h8v5l4 6v14H12V18l4-6V7Z" fill="#89a868" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="24" r="3.5" fill="#d4e4a5"/></svg>`
   },
+  {
+    id: 'matcha_latte',
+    shelf: 'cold',
+    name: '冰摇宇治抹茶拿铁',
+    price: 14,
+    desc: '鲜奶与微苦抹茶在杯里划出渐变云纹，下午三点的续命良方。',
+    tags: ['冰爽', '茶香', '提神'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M12 12h16l-2 20H14l-2-20Z" fill="#f6efe2" stroke="#f6efe2" stroke-width="1.5"/><path d="M13 19h14l-1.2 13H14.2L13 19Z" fill="#6b945e"/><path d="M23 6l-2 6" stroke="#f6efe2" stroke-width="1.8" stroke-linecap="round"/></svg>`
+  },
 
-  // ---- 杂货架 (sundries) ----
+  // ---- 杂货架 (sundries: 6) ----
   {
     id: 'umbrella',
     shelf: 'sundries',
@@ -179,12 +278,21 @@ export const ITEMS = [
     shelf: 'sundries',
     name: '两节备用五号电池',
     price: 9,
-    desc: '给快没电的旧随身听、吉他调音器，或者偶尔卡顿的怀表。',
+    desc: '给快没电的旧随身听、吉他调音器，或者偶尔卡顿的怀表与机器人。',
     tags: ['续航', '复古', '应急'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="12" y="11" width="16" height="21" rx="2.5" fill="#4f6d5c" stroke="#f6efe2" stroke-width="1.5"/><rect x="17" y="8" width="6" height="3" rx="1" fill="#f6efe2"/><path d="M20 17v6M17 20h6" stroke="#e6a84f" stroke-width="1.8" stroke-linecap="round"/></svg>`
   },
+  {
+    id: 'eye_mask',
+    shelf: 'sundries',
+    name: '洋甘菊蒸汽热敷眼罩',
+    price: 9,
+    desc: '戴上十分钟，把盯着屏幕一整天的酸胀悄悄蒸散。',
+    tags: ['放松', '护眼', '助眠'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M7 18c0-3 4-5 13-5s13 2 13 5c0 5-3 9-8 9-2.5 0-3.5-2-5-2s-2.5 2-5 2c-5 0-8-4-8-9Z" fill="#d9c6b0" stroke="#f6efe2" stroke-width="1.5"/><path d="M13 20c1.5 1.2 3.5 1.2 5 0M22 20c1.5 1.2 3.5 1.2 5 0" stroke="#6c594c" stroke-width="1.5" stroke-linecap="round"/></svg>`
+  },
 
-  // ---- 神秘特调 (special / 5 curios, 2 unlocked initially + 3 unlockable) ----
+  // ---- 神秘特调 (special: 7 curios, 2 unlocked initially + 5 unlockable) ----
   {
     id: 'courage_can',
     shelf: 'special',
@@ -242,11 +350,35 @@ export const ITEMS = [
     desc: '没有印目的地，但检票员会带你去最想重来一遍的那个傍晚。',
     tags: ['奇物', '旅程', '重逢'],
     icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="7" y="13" width="26" height="14" rx="2.5" fill="#e6a84f" stroke="#f6efe2" stroke-width="1.5"/><path d="M14 13v14M26 13v14" stroke="#2a211a" stroke-width="1.5" stroke-dasharray="2 2"/></svg>`
+  },
+  {
+    id: 'starlight_jar',
+    shelf: 'special',
+    name: '一小瓶流星余温',
+    price: 0,
+    isCurio: true,
+    unlockedByDefault: false,
+    unlockHint: '累计营业额达到 ¥100 后在天台拾得',
+    desc: '暗处会泛起极轻的琥珀光，摇晃时像听见远方夜空的低语。',
+    tags: ['奇物', '星空', '浪漫'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><rect x="14" y="13" width="12" height="18" rx="4" fill="rgba(230,168,79,0.28)" stroke="#f6efe2" stroke-width="1.5"/><rect x="16" y="9" width="8" height="4" rx="1" fill="#c79563"/><circle cx="20" cy="21" r="2.2" fill="#ffe194"/><circle cx="17" cy="26" r="1.2" fill="#ffe194"/><circle cx="23" cy="25" r="1.3" fill="#ffe194"/></svg>`
+  },
+  {
+    id: 'lucky_coin',
+    shelf: 'special',
+    name: '正面朝上的幸运硬币',
+    price: 0,
+    isCurio: true,
+    unlockedByDefault: false,
+    unlockHint: '累计营业额达到 ¥220 后在找零盒里发现',
+    desc: '犹豫不决时抛向空中，它总会稳稳指向你心里早就选好的答案。',
+    tags: ['奇物', '抉择', '好运'],
+    icon: `<svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="11" fill="#e6a84f" stroke="#f6efe2" stroke-width="1.6"/><circle cx="20" cy="20" r="7" stroke="#99641f" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M20 15v10M16 20h8" stroke="#f6efe2" stroke-width="1.6" stroke-linecap="round"/></svg>`
   }
 ];
 
 // ============================================================================
-// 10 位奇妙顾客档案
+// 18 位奇妙顾客档案
 // ============================================================================
 
 export const CUSTOMERS = [
@@ -255,12 +387,12 @@ export const CUSTOMERS = [
     name: '林川',
     role: '凌晨刚发完版本的前端工程师',
     periods: ['night', 'predawn'],
-    request: '“呼……终于把最后一个线上 bug 修完了。胃里空得发慌，又有点冷，想吃点热乎、能捧在手里喘口气的东西。”',
-    hints: ['胃里发空', '有点冷', '热乎慰藉'],
-    perfectItems: ['oden', 'sweet_potato', 'onigiri'],
-    warmItems: ['ginger_cola', 'hot_milk', 'hand_warmer', 'pause_hourglass'],
+    request: '“呼……终于把最后一个线上 bug 修完了。胃里空得发慌，眼睛也酸得发干，想来点热乎饱腹或能放松一下的东西。”',
+    hints: ['胃里发空', '用眼过度', '热乎慰藉'],
+    perfectItems: ['oden', 'sweet_potato', 'onigiri', 'eye_mask'],
+    warmItems: ['ginger_cola', 'hot_milk', 'corn_dog', 'pause_hourglass'],
     responses: {
-      perfect: '“哇，这口热汤下去整个人都活过来了！谢谢你，今晚的便利店比任何会议室都温柔。”',
+      perfect: '“哇，这口热乎的下去整个人都活过来了！谢谢你，今晚的便利店比任何会议室都温柔。”',
       warm: '“唔，虽然不是我想象的宵夜，但这股暖意刚好够我走回地铁站。辛苦值班啦！”',
       curious: '“哈哈，半夜递给我这个也太跳脱了——不过莫名让我清醒了不少，谢谢！”'
     },
@@ -275,7 +407,7 @@ export const CUSTOMERS = [
     request: '“喵呜……（它把毛茸茸的前爪搭在木柜台边缘，认真地盯着冷柜最下层，尾巴一甩一甩，似乎在抗议家里晚饭少了小鱼干。）”',
     hints: ['毛茸茸顾客', '盯着冷柜', '鲜香小零食'],
     perfectItems: ['fish_snack', 'hot_milk'],
-    warmItems: ['hand_warmer', 'cloud_candy'],
+    warmItems: ['hand_warmer', 'cloud_candy', 'daifuku'],
     responses: {
       perfect: '“呼噜呼噜——！（团子满足地蹭了蹭你的手背，叼起包装袋，留下了一枚小小的肉垫印。）”',
       warm: '“喵~（它闻了闻，歪着脑袋把耳朵贴在暖和的地方眯起了眼，决定原谅铲屎官半小时。）”',
@@ -292,7 +424,7 @@ export const CUSTOMERS = [
     request: '“抱歉打扰，我的怀表停在 1998 年的夏夜了。有没有什么能让旧机器重新走起来，或者干脆带我回一趟旧夏天的小东西？”',
     hints: ['旧怀表没电', '怀念旧夏天', '时间奇物'],
     perfectItems: ['battery', 'old_summer', 'time_ticket', 'pause_hourglass'],
-    warmItems: ['plum_wine', 'postcard', 'black_coffee'],
+    warmItems: ['plum_wine', 'postcard', 'black_coffee', 'starlight_jar'],
     responses: {
       perfect: '“就是这个！听——怀表重新滴答响起来了。下次路过这个世纪，我一定还来光顾。”',
       warm: '“嗯，味道很像我出发那天的风。虽然还没找到车票，但在这里多待一晚也不错。”',
@@ -308,8 +440,8 @@ export const CUSTOMERS = [
     periods: ['dawn', 'predawn'],
     request: '“终于交完班啦……站了一整夜，脚后跟磨得有点疼，脑袋也嗡嗡的。能给我一样舒服点、能让我回去好好睡一觉的东西吗？”',
     hints: ['脚后跟磨破', '需要安神', '温和照料'],
-    perfectItems: ['hot_milk', 'bandaid', 'cloud_candy'],
-    warmItems: ['oden', 'sweet_potato', 'hand_warmer'],
+    perfectItems: ['hot_milk', 'bandaid', 'cloud_candy', 'eye_mask'],
+    warmItems: ['oden', 'sweet_potato', 'hand_warmer', 'daifuku'],
     responses: {
       perfect: '“你真的好细心……手里暖暖的，感觉紧绷了一整晚的肩膀终于落下来了。晚安，早班加油！”',
       warm: '“谢谢你，光是走进来听见那声门铃，就觉得今天被好好接住了。”',
@@ -324,9 +456,9 @@ export const CUSTOMERS = [
     role: '在天桥下弹吉他的雨夜乐手',
     periods: ['night', 'dusk'],
     request: '“刚收起琴盒就下起雨了，头发全淋湿，手指冻得按不住和弦。帮我挑点能挡雨或者驱寒的吧，不然明天嗓子要哑了。”',
-    hints: ['淋了雨', '手指发冷', '驱寒挡雨'],
-    perfectItems: ['umbrella', 'ginger_cola', 'hand_warmer'],
-    warmItems: ['oden', 'battery', 'sweet_potato'],
+    hints: ['淋了雨', '手指发冷', '驱寒润喉'],
+    perfectItems: ['umbrella', 'ginger_cola', 'hand_warmer', 'yuzu_tea'],
+    warmItems: ['oden', 'battery', 'sweet_potato', 'corn_dog'],
     responses: {
       perfect: '“太救命了！等雨停了，我把刚写完的新歌起名叫《街角24H》，第一个弹给你听。”',
       warm: '“谢啦老板，有这个垫着，我一路小跑回出租屋肯定没问题。”',
@@ -341,12 +473,12 @@ export const CUSTOMERS = [
     role: '把毕业情书折了七遍的高中生',
     periods: ['afternoon', 'dusk'],
     request: '“那个……明天就要毕业典礼了，我有句话憋了整整两年一直不敢说。店里有没有能让人鼓起一点点勇气，或者帮我写下来的东西？”',
-    hints: ['毕业告白', '需要勇气', '纸笔心意'],
-    perfectItems: ['courage_can', 'postcard', 'peach_soda'],
-    warmItems: ['plum_wine', 'old_summer', 'mint_water'],
+    hints: ['毕业告白', '需要勇气', '甜蜜心意'],
+    perfectItems: ['courage_can', 'postcard', 'peach_soda', 'strawberry_sando'],
+    warmItems: ['plum_wine', 'old_summer', 'lucky_coin', 'pudding'],
     responses: {
       perfect: '“嗯！握在手里突然不那么紧张了……明天我一定会好好说出口的，谢谢你！”',
-      warm: '“喝一口好像心里亮堂了一点。就算明天结巴了，应该也没关系吧？”',
+      warm: '“尝一口好像心里亮堂了一点。就算明天结巴了，应该也没关系吧？”',
       curious: '“虽然有点出乎意料，但老板你这么淡定，我也跟着放松下来了。”'
     },
     bio: '书包挂着一只褪色的蓝鲸挂件。每次放学路过都会在玻璃窗外张望两秒。',
@@ -359,8 +491,8 @@ export const CUSTOMERS = [
     periods: ['dawn'],
     request: '“早啊小老板！还有二十分钟发首班车，路上风大，给我拿份顶饱又能提提神的早饭吧。”',
     hints: ['清晨早班', '顶饱扎实', '提神醒脑'],
-    perfectItems: ['onigiri', 'black_coffee', 'oden'],
-    warmItems: ['hot_milk', 'sweet_potato', 'hand_warmer'],
+    perfectItems: ['onigiri', 'black_coffee', 'croissant', 'oden'],
+    warmItems: ['hot_milk', 'sweet_potato', 'hand_warmer', 'corn_dog'],
     responses: {
       perfect: '“地道！吃了这口，今天沿路二十八个站台都能开得稳稳当当。明天见！”',
       warm: '“哈哈，暖和着呢，够撑到中午换班了。谢啦！”',
@@ -374,16 +506,16 @@ export const CUSTOMERS = [
     name: '陈默',
     role: '总在午后卡文的悬疑小说家',
     periods: ['afternoon', 'dusk'],
-    request: '“脑子彻底打结了，第三章的密室怎么也推不下去……需要一点清爽、带气泡或者微苦的东西把思绪冲开。”',
-    hints: ['灵感枯竭', '清爽提神', '气泡或黑咖'],
-    perfectItems: ['black_coffee', 'mint_water', 'peach_soda'],
-    warmItems: ['plum_wine', 'pause_hourglass', 'postcard'],
+    request: '“脑子彻底打结了，第三章的密室怎么也推不下去……需要一点清爽带气泡、微苦提神或者茶香的东西把思绪冲开。”',
+    hints: ['灵感枯竭', '清爽提神', '咖啡或抹茶'],
+    perfectItems: ['black_coffee', 'mint_water', 'matcha_latte', 'dorayaki'],
+    warmItems: ['peach_soda', 'plum_wine', 'pause_hourglass', 'lucky_coin'],
     responses: {
       perfect: '“咕嘟——啊，有了！凶手根本没离开过便利店！我先冲回去写完这一章！”',
       warm: '“嗯，稍微慢下来喘口气，反而想通了一个细节。谢谢你的招待。”',
       curious: '“有意思，或许我可以把这件东西写进下一章的伏笔里。”'
     },
-    bio: '随身带一支墨水快用完的钢笔。每当写到转折点，就会来买一瓶冰镇气泡水。',
+    bio: '随身带一支墨水快用完的钢笔。每当写到转折点，就会来买一瓶冰镇饮品。',
     portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#4f5646"/><circle cx="70" cy="76" r="32" fill="#eed6be"/><path d="M36 78c0-28 15-43 34-43 18 0 34 15 34 43-8-14-18-20-34-20s-26 6-34 20Z" fill="#352d28"/><circle cx="57" cy="77" r="7" stroke="#2c241e" stroke-width="1.8"/><circle cx="83" cy="77" r="7" stroke="#2c241e" stroke-width="1.8"/><path d="M64 77h12" stroke="#2c241e" stroke-width="1.8"/><circle cx="57" cy="77" r="2" fill="#2c241e"/><circle cx="83" cy="77" r="2" fill="#2c241e"/><path d="M65 92h10" stroke="#7a5646" stroke-width="2" stroke-linecap="round"/></svg>`
   },
   {
@@ -391,10 +523,10 @@ export const CUSTOMERS = [
     name: '晚晚',
     role: '刚搬到这座城市第一周的插画师',
     periods: ['dusk', 'night'],
-    request: '“刚把画箱拆完，新家还有点空荡荡的。想买点甜甜的、或者能寄给老朋友报平安的小物件。”',
-    hints: ['初来乍到', '微甜陪伴', '思念老友'],
-    perfectItems: ['postcard', 'peach_soda', 'sweet_potato'],
-    warmItems: ['hot_milk', 'plum_wine', 'old_summer'],
+    request: '“刚把画箱拆完，新家还有点空荡荡的。想买点甜甜的烘焙小物，或者能寄给老朋友报平安的东西。”',
+    hints: ['初来乍到', '微甜治愈', '思念老友'],
+    perfectItems: ['postcard', 'strawberry_sando', 'pudding', 'peach_soda'],
+    warmItems: ['cheesecake', 'hot_milk', 'sweet_potato', 'old_summer'],
     responses: {
       perfect: '“真好呀，感觉自己和这条街一下子熟起来了。等我画完这附近，送你一张水彩小卡！”',
       warm: '“谢谢你，搬家的第一周能遇见一家亮着暖灯的便利店，真是幸运。”',
@@ -408,10 +540,10 @@ export const CUSTOMERS = [
     name: '沈爷爷',
     role: '睡不着出来散步的旧书店老板',
     periods: ['predawn', 'dawn'],
-    request: '“年纪大了，凌晨三点就醒，翻来覆去睡不踏实。给老头子找点温和安神、不折腾肠胃的小东西吧。”',
-    hints: ['凌晨失眠', '温和安神', '怀旧安静'],
-    perfectItems: ['hot_milk', 'cloud_candy', 'pause_hourglass'],
-    warmItems: ['sweet_potato', 'oden', 'old_summer'],
+    request: '“年纪大了，凌晨三点就醒，翻来覆去睡不踏实。给老头子找点温和安神、软糯不折腾肠胃的小东西吧。”',
+    hints: ['凌晨失眠', '温和软糯', '怀旧安静'],
+    perfectItems: ['hot_milk', 'cloud_candy', 'daifuku', 'pause_hourglass'],
+    warmItems: ['sweet_potato', 'yuzu_tea', 'oden', 'old_summer'],
     responses: {
       perfect: '“嗯，温和顺口，心里一下子静下来了。年轻人，今晚谢谢你陪老头子说说话。”',
       warm: '“热乎乎的，拿回去慢慢享用。白天路过巷口记得来我书店喝茶。”',
@@ -419,6 +551,144 @@ export const CUSTOMERS = [
     },
     bio: '巷子深处旧书店的掌柜，总能从蒙尘的书页里翻出夹了三十年的银杏叶。',
     portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#524a44"/><circle cx="70" cy="77" r="33" fill="#ebd2ba"/><path d="M38 68c4-20 16-32 32-32s28 12 32 32c-8-10-18-14-32-14s-24 4-32 14Z" fill="#d9d4ce"/><circle cx="58" cy="78" r="2.5" fill="#2e2722"/><circle cx="82" cy="78" r="2.5" fill="#2e2722"/><path d="M60 91c5 3 15 3 20 0" stroke="#7c5d4c" stroke-width="2" stroke-linecap="round"/><path d="M56 100c8 6 20 6 28 0" stroke="#d9d4ce" stroke-width="5" stroke-linecap="round"/></svg>`
+  },
+
+  // ---- 8 位全新顾客 ----
+  {
+    id: 'xinghe',
+    name: '陆星河',
+    role: '在天台守流星雨的业余天文迷',
+    periods: ['night', 'predawn'],
+    request: '“今晚预报两点半有英仙座流星雨！楼顶风可真大，帮我备点暖手的热饮或贴片，要是有星空相关的奇物就更棒了！”',
+    hints: ['天台风大', '保暖驱寒', '浪漫星空'],
+    perfectItems: ['hand_warmer', 'starlight_jar', 'ginger_cola', 'sweet_potato'],
+    warmItems: ['yuzu_tea', 'hot_milk', 'oden', 'black_coffee'],
+    responses: {
+      perfect: '“太棒了！捧着这个上天台，就算云层挡住一颗流星，今晚也绝对不虚此行！”',
+      warm: '“谢啦老板，等我拍到清晰的流星轨迹，洗一张明信片贴你收银台旁边。”',
+      curious: '“哈哈，带这个去观星听起来像什么科幻小说开头，我喜欢！”'
+    },
+    bio: '背着比自己还高的三脚架。每次晴朗的深夜都会来买两贴暖宝宝上天台。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#26354d"/><path d="M46 124h48v10H46z" fill="#e6a84f"/><circle cx="70" cy="76" r="32" fill="#f0d5bc"/><path d="M36 68c4-22 18-34 34-34s30 12 34 34H36Z" fill="#233044"/><circle cx="70" cy="33" r="6" fill="#e6a84f"/><circle cx="58" cy="78" r="2.6" fill="#1f1b18"/><circle cx="82" cy="78" r="2.6" fill="#1f1b18"/><path d="M62 90c5 3.5 11 3.5 16 0" stroke="#7a5140" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'huajuan',
+    name: '花卷',
+    role: '脖子上挂着零钱袋的晨跑柴犬',
+    periods: ['dawn', 'afternoon'],
+    request: '“汪！（它摇着卷成一团的尾巴，用鼻尖顶了顶脖子上的帆布小钱包，眼睛亮晶晶地看着小鱼干和温牛奶。）”',
+    hints: ['摇尾柴犬', '晨跑口渴', '鲜香或奶香'],
+    perfectItems: ['fish_snack', 'hot_milk'],
+    warmItems: ['croissant', 'daifuku', 'sweet_potato'],
+    responses: {
+      perfect: '“汪汪！（花卷开心地原地转了一圈，乖乖让你从零钱袋里取出硬币，叼着袋子跑向门外的主人。）”',
+      warm: '“呜~（它凑近闻了闻，满足地舔了舔嘴角，尾巴摇成了小风扇。）”',
+      curious: '“汪？（它歪头把耳朵竖得笔直，虽然没看懂，但还是礼貌地叼起来带回去给主人看。）”'
+    },
+    bio: '住在街尾的面包店。每天清晨陪主人跑完五公里，都会自己进来「独立消费」。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="145" rx="42" ry="25" fill="#d9974c"/><path d="M42 58L48 26l20 20M98 58L92 26 72 46" fill="#d9974c"/><circle cx="70" cy="82" r="35" fill="#e5a75e"/><path d="M40 86c8-10 22-8 30 0 8-8 22-10 30 0 0 18-14 31-30 31S40 104 40 86Z" fill="#faf2e4"/><circle cx="56" cy="78" r="3.2" fill="#261f1a"/><circle cx="84" cy="78" r="3.2" fill="#261f1a"/><ellipse cx="70" cy="87" rx="4.5" ry="3.2" fill="#261f1a"/><path d="M64 94c3 2.5 9 2.5 12 0" stroke="#5c3c29" stroke-width="2" stroke-linecap="round"/><rect x="54" y="120" width="32" height="10" rx="5" fill="#c94e35"/></svg>`
+  },
+  {
+    id: 'bailu',
+    name: '白露',
+    role: '刚从尴尬相亲局溜出来的策展人',
+    periods: ['dusk', 'night'],
+    request: '“呼，终于逃出来了！新鞋把脚后跟磨得好痛，还想喝点酸酸甜甜冰冰凉的解解腻，或者来块巴斯克蛋糕补偿自己。”',
+    hints: ['新鞋磨脚', '微酸解腻', '犒劳甜点'],
+    perfectItems: ['bandaid', 'plum_wine', 'cheesecake', 'pudding'],
+    warmItems: ['mint_water', 'peach_soda', 'courage_can', 'strawberry_sando'],
+    responses: {
+      perfect: '“太懂我了！贴好创可贴再吃一口甜的，今晚瞬间从灾难片变成文艺片了。”',
+      warm: '“谢谢你，在便利店站这两分钟，比刚才聊两小时还让人松弛。”',
+      curious: '“噗，这件小物虽然不在计划内，但莫名很合我今晚的叛逆心情。”'
+    },
+    bio: '美术馆青年策展人，擅长在任何高跟鞋阵亡的夜晚精准找到最近一家便利店。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#7a3e38"/><circle cx="70" cy="76" r="32" fill="#f7e1cc"/><path d="M34 86c0-30 16-48 36-48s36 18 36 48c-8-18-16-26-36-26S42 68 34 86Z" fill="#231d1a"/><circle cx="58" cy="78" r="2.6" fill="#231d1a"/><circle cx="82" cy="78" r="2.6" fill="#231d1a"/><path d="M63 91c4 2.5 10 2.5 14 0" stroke="#b84a42" stroke-width="2.2" stroke-linecap="round"/><circle cx="38" cy="88" r="3" fill="#e6a84f"/><circle cx="102" cy="88" r="3" fill="#e6a84f"/></svg>`
+  },
+  {
+    id: 'aman',
+    name: '阿满婆婆',
+    role: '刚收完花摊的街角卖花老人',
+    periods: ['dusk', 'dawn'],
+    request: '“今天巷口的栀子和洋桔梗全卖完啦！就是沾了一手冷花露，指尖凉丝丝的，帮婆婆拿点暖手又清甜的吧。”',
+    hints: ['指尖微凉', '暖手温润', '清甜软糯'],
+    perfectItems: ['sweet_potato', 'yuzu_tea', 'hand_warmer', 'daifuku'],
+    warmItems: ['hot_milk', 'dorayaki', 'oden', 'postcard'],
+    responses: {
+      perfect: '“哎哟真暖和！这支最后剩下的小雏菊送你插在收银台边，祝你今晚生意红火！”',
+      warm: '“谢谢小老板，手心里热乎起来了，婆婆慢慢推车回家去咯。”',
+      curious: '“呵呵，好新鲜的玩意儿，我带回去给小孙女瞧瞧。”'
+    },
+    bio: '在地铁口摆了十五年花摊，每天收摊总会留一枝最好看的花送给值夜班的店员。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#5b6e58"/><circle cx="70" cy="78" r="32" fill="#eed4bc"/><circle cx="70" cy="38" r="11" fill="#c9c4be"/><path d="M38 72c3-22 16-34 32-34s29 12 32 34c-8-12-18-16-32-16s-24 4-32 16Z" fill="#c9c4be"/><circle cx="58" cy="79" r="2.4" fill="#2c241f"/><circle cx="82" cy="79" r="2.4" fill="#2c241f"/><path d="M61 91c5 3.5 13 3.5 18 0" stroke="#855a4a" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'qiyuan',
+    name: '齐远',
+    role: '通宵赶模型评图的建筑系研究生',
+    periods: ['predawn', 'night'],
+    request: '“救命！明天上午九点终期评图，模型还差一半！给我最提神的咖啡、能一边单手吃的热食，或者能让时间暂停一下的法宝！”',
+    hints: ['通宵赶图', '双倍提神', '单手能量'],
+    perfectItems: ['black_coffee', 'corn_dog', 'onigiri', 'pause_hourglass'],
+    warmItems: ['matcha_latte', 'croissant', 'eye_mask', 'battery'],
+    responses: {
+      perfect: '“神仙补给！我感觉自己还能再切三十块椴木板！评图通过了请你吃大餐！”',
+      warm: '“谢了兄弟，有这口续命，今晚图纸肯定能顺利出图！”',
+      curious: '“虽然不太确定这怎么帮我做模型，但先放桌角当护身符吧！”'
+    },
+    bio: '手指上常贴着防美工刀划伤的胶布，是凌晨三点便利店冷萃咖啡的头号大客户。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#2d2d2d"/><circle cx="70" cy="76" r="32" fill="#edd3b9"/><path d="M35 72c2-24 16-38 35-38 20 0 34 12 35 38-9-10-18-14-35-14-16 0-26 4-35 14Z" fill="#1e1a18"/><path d="M52 82h11M77 82h11" stroke="#8c7a6b" stroke-width="2" opacity=".6"/><circle cx="57" cy="76" r="2.6" fill="#1e1a18"/><circle cx="83" cy="76" r="2.6" fill="#1e1a18"/><path d="M64 92c4 1.5 8 1.5 12 0" stroke="#7a5443" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'xiaoli',
+    name: '莫小梨',
+    role: '刚谢完幕还没卸妆的话剧演员',
+    periods: ['night', 'dusk'],
+    request: '“今晚连演了两场独白，嗓子干得冒烟，心里却还沉浸在戏里出不来。想喝点润喉热饮，配一块软绵绵的小甜点。”',
+    hints: ['用嗓过度', '润喉热饮', '松软甜点'],
+    perfectItems: ['yuzu_tea', 'hot_milk', 'dorayaki', 'pudding'],
+    warmItems: ['cheesecake', 'strawberry_sando', 'cloud_candy', 'eye_mask'],
+    responses: {
+      perfect: '“啊，嗓子瞬间舒服多了……感觉自己终于从角色里轻轻走回现实世界啦，谢谢！”',
+      warm: '“谢谢你，便利店的暖光比舞台追光灯还要让人安心。”',
+      curious: '“哈哈，如果下一场戏需要即兴道具，我一定借用你的灵感！”'
+    },
+    bio: '眼角总留着一两颗卸妆没擦干净的小亮片。演完悲剧会买布丁，演完喜剧会买柚子茶。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#3b3146"/><circle cx="70" cy="76" r="32" fill="#f7e2ce"/><path d="M36 80c0-26 15-42 34-42s34 16 34 42c-7-14-16-20-34-20s-27 6-34 20Z" fill="#2c2220"/><circle cx="58" cy="78" r="2.7" fill="#231c1a"/><circle cx="82" cy="78" r="2.7" fill="#231c1a"/><circle cx="50" cy="82" r="1.5" fill="#f3d689"/><circle cx="90" cy="82" r="1.5" fill="#f3d689"/><path d="M63 90c4 3 10 3 14 0" stroke="#b5524c" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'k09',
+    name: 'K-09',
+    role: '电量仅剩 7% 的老式街区机器人',
+    periods: ['predawn', 'afternoon'],
+    request: '“哔哔——检测到低电量警告。急需五号电池续命，或者一罐能帮主板降温的冰饮。谢谢人类店长。^_^”',
+    hints: ['电量告急', '五号电池', '冰爽降温'],
+    perfectItems: ['battery', 'mint_water', 'black_coffee', 'time_ticket'],
+    warmItems: ['peach_soda', 'matcha_latte', 'starlight_jar', 'lucky_coin'],
+    responses: {
+      perfect: '“叮咚！电量回升至 84%！已将本便利店标记为【全城五星级友好充电站】！”',
+      warm: '“主板温度已下降 4.2°C，运行顺畅。祝人类店长今日营业额节节攀升。”',
+      curious: '“哔？未在数据库中检索到该配件，但已妥善存入胸口储物格作为纪念。”'
+    },
+    bio: '原本负责给写字楼送文件，退休后喜欢在街角漫无目的地散步、听便利店的门铃声。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><rect x="34" y="122" width="72" height="38" rx="14" fill="#6d7c82"/><rect x="38" y="48" width="64" height="58" rx="14" fill="#8fa0a6" stroke="#d9e2e6" stroke-width="2"/><path d="M70 48V34" stroke="#d9e2e6" stroke-width="3"/><circle cx="70" cy="30" r="5" fill="#e6a84f"/><rect x="48" y="60" width="44" height="28" rx="6" fill="#1b2622"/><path d="M56 73l4-4 4 4M76 73l4-4 4 4" stroke="#9be2ad" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M63 81c3 2.5 11 2.5 14 0" stroke="#9be2ad" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'gucheng',
+    name: '顾澄',
+    role: '刚拿到第一笔实习工资的应届生',
+    periods: ['afternoon', 'dusk'],
+    request: '“嘿嘿，人生第一笔工资刚到账！我想买点有仪式感的小蛋糕、布丁或者好看的冰饮，好好犒劳一下努力了一个月的自己！”',
+    hints: ['人生第一薪', '甜点仪式感', '精致饮品'],
+    perfectItems: ['cheesecake', 'strawberry_sando', 'pudding', 'matcha_latte'],
+    warmItems: ['croissant', 'dorayaki', 'peach_soda', 'lucky_coin'],
+    responses: {
+      perfect: '“太有仪式感啦！我要拍照发朋友圈纪念，谢谢老板，祝你生意兴隆！”',
+      warm: '“真开心！原来自己挣钱在便利店实现零食自由，是这么爽的感觉！”',
+      curious: '“哈哈，这份意外的小确幸也很棒，记入我的成长纪念册！”'
+    },
+    bio: '把第一笔工资里的一张便利店小票夹在了透明手机壳背面。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="46" ry="26" fill="#4f745e"/><path d="M55 124h30v24H55z" fill="#f6efe2"/><circle cx="70" cy="76" r="32" fill="#f5dcc5"/><path d="M36 74c2-24 16-38 34-38 19 0 32 14 34 38-8-12-18-16-34-16s-26 4-34 16Z" fill="#3a2d25"/><circle cx="58" cy="78" r="2.7" fill="#261f1b"/><circle cx="82" cy="78" r="2.7" fill="#261f1b"/><path d="M61 89c5 4.5 13 4.5 18 0" stroke="#8c5542" stroke-width="2.2" stroke-linecap="round"/></svg>`
   }
 ];
 
@@ -430,5 +700,7 @@ export const RECEIPT_QUOTES = [
   '“愿你口袋里有零钱，心里有余温，明天有好天气。”',
   '“你已经做得很棒了，今天允许自己多放空十分钟。”',
   '“门铃叮咚响起时，新的好故事也跟着推门进来了。”',
-  '“哪怕只是微小的一步，也值得打印一张小票纪念。”'
+  '“哪怕只是微小的一步，也值得打印一张小票纪念。”',
+  '“每一笔小小的营业额，都是有人曾在这里被温柔接住的证明。”',
+  '“热气腾腾的夜晚，连加班回家的路都变短了一点。”'
 ];

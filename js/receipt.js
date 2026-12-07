@@ -1,5 +1,5 @@
 // ============================================================================
-// Thermal Receipt Renderer & High-DPI PNG Exporter
+// Thermal Receipt Renderer & High-DPI PNG Exporter (Multi-item + Tips)
 // ============================================================================
 
 import { RECEIPT_QUOTES } from './data.js';
@@ -16,6 +16,8 @@ export function createReceiptRecord({
   weatherLabel,
   customerName,
   itemName,
+  lineItems,   // Optional array of { name, priceText }
+  bonusText,   // Optional e.g. "+¥4 (暖心小费)"
   priceText,
   matchLabel,
   note
@@ -31,6 +33,8 @@ export function createReceiptRecord({
     weatherLabel,
     customerName,
     itemName,
+    lineItems: lineItems || null,
+    bonusText: bonusText || '',
     priceText,
     matchLabel,
     note: note || '',
@@ -48,6 +52,24 @@ function escapeHtml(str) {
 
 export function renderReceiptHTML(receipt) {
   const isFocus = receipt.type === 'focus';
+  const hasLines = Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0;
+
+  const itemsBlock = hasLines
+    ? receipt.lineItems
+        .map(
+          (li) => `
+          <div class="receipt-row">
+            <span>${escapeHtml(li.name)}</span>
+            <span>${escapeHtml(li.priceText)}</span>
+          </div>`
+        )
+        .join('')
+    : `
+      <div class="receipt-row">
+        <span>${isFocus ? '专注内容' : '选购小物'}</span>
+        <span>${escapeHtml(receipt.itemName)}</span>
+      </div>`;
+
   return `
     <div class="receipt-header">
       <div class="receipt-shop-name">24H 街角微光便利店</div>
@@ -59,10 +81,17 @@ export function renderReceiptHTML(receipt) {
       <span>${isFocus ? '值班记录' : '来访顾客'}</span>
       <span>${escapeHtml(receipt.customerName)}</span>
     </div>
-    <div class="receipt-row">
-      <span>${isFocus ? '专注内容' : '选购小物'}</span>
-      <span>${escapeHtml(receipt.itemName)}</span>
-    </div>
+
+    <hr class="receipt-divider" />
+
+    ${itemsBlock}
+
+    ${receipt.bonusText ? `
+    <div class="receipt-row" style="color:#7c4a1e;">
+      <span>暖心加成 / 小费</span>
+      <span>${escapeHtml(receipt.bonusText)}</span>
+    </div>` : ''}
+
     ${receipt.matchLabel ? `
     <div class="receipt-row">
       <span>${isFocus ? '值班状态' : '契合评价'}</span>
@@ -72,7 +101,7 @@ export function renderReceiptHTML(receipt) {
     <hr class="receipt-divider" />
 
     <div class="receipt-row" style="font-weight:600;font-size:0.84rem;">
-      <span>${isFocus ? '专注计次' : '合计 TOTAL'}</span>
+      <span>${isFocus ? '专注计次' : '实收 TOTAL'}</span>
       <span>${escapeHtml(receipt.priceText)}</span>
     </div>
 
@@ -87,7 +116,6 @@ export function renderReceiptHTML(receipt) {
   `;
 }
 
-// Wrap Chinese/English text onto multiple lines for Canvas export
 function wrapText(ctx, text, maxWidth) {
   const chars = Array.from(text);
   const lines = [];
@@ -111,24 +139,40 @@ export function downloadReceiptPNG(receipt) {
   const paddingX = 28;
   const contentW = width - paddingX * 2;
 
-  // Pre-measure quote lines
   const measureCanvas = document.createElement('canvas');
   const mctx = measureCanvas.getContext('2d');
   mctx.font = '15px "Noto Serif SC", Georgia, serif';
   const quoteLines = wrapText(mctx, receipt.quote, contentW - 12);
 
-  const height = 435 + quoteLines.length * 24;
+  const isFocus = receipt.type === 'focus';
+  const rows = [
+    [isFocus ? '值班记录' : '来访顾客', receipt.customerName]
+  ];
+
+  if (Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0) {
+    receipt.lineItems.forEach((li) => rows.push([li.name, li.priceText]));
+  } else {
+    rows.push([isFocus ? '专注内容' : '选购小物', receipt.itemName]);
+  }
+  if (receipt.bonusText) {
+    rows.push(['暖心加成 / 小费', receipt.bonusText]);
+  }
+  if (receipt.matchLabel) {
+    rows.push([isFocus ? '值班状态' : '契合评价', receipt.matchLabel]);
+  }
+
+  const height = 365 + rows.length * 24 + quoteLines.length * 24;
   const canvas = document.createElement('canvas');
   canvas.width = width * scale;
   canvas.height = height * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
 
-  // Dark subtle frame background
+  // Dark frame
   ctx.fillStyle = '#1b1613';
   ctx.fillRect(0, 0, width, height);
 
-  // Paper body with serrated bottom edge
+  // Paper body with serrated bottom
   const paperX = 14;
   const paperY = 14;
   const paperW = width - 28;
@@ -140,7 +184,6 @@ export function downloadReceiptPNG(receipt) {
   ctx.lineTo(paperX + paperW, paperY);
   ctx.lineTo(paperX + paperW, paperY + paperH);
 
-  // Jagged bottom teeth
   const toothW = 11;
   const teeth = Math.floor(paperW / toothW);
   for (let i = teeth; i >= 0; i--) {
@@ -151,19 +194,14 @@ export function downloadReceiptPNG(receipt) {
   ctx.closePath();
   ctx.fill();
 
-  // Subtle paper grain dots
   ctx.fillStyle = 'rgba(42, 34, 28, 0.035)';
   for (let y = paperY + 8; y < paperY + paperH; y += 8) {
     for (let x = paperX + 8; x < paperX + paperW; x += 8) {
-      if ((x + y) % 16 === 0) {
-        ctx.fillRect(x, y, 1, 1);
-      }
+      if ((x + y) % 16 === 0) ctx.fillRect(x, y, 1, 1);
     }
   }
 
   let y = paperY + 34;
-
-  // Header
   ctx.textAlign = 'center';
   ctx.fillStyle = '#1f1a16';
   ctx.font = '700 18px "Noto Serif SC", Georgia, serif';
@@ -177,7 +215,6 @@ export function downloadReceiptPNG(receipt) {
   y += 16;
   ctx.fillText(`${receipt.timestamp} · ${receipt.periodLabel} / ${receipt.weatherLabel}`, width / 2, y);
 
-  // Dashed divider
   const drawDivider = (posY) => {
     ctx.save();
     ctx.strokeStyle = '#bcb1a2';
@@ -191,13 +228,6 @@ export function downloadReceiptPNG(receipt) {
 
   y += 16;
   drawDivider(y);
-
-  const isFocus = receipt.type === 'focus';
-  const rows = [
-    [isFocus ? '值班记录' : '来访顾客', receipt.customerName],
-    [isFocus ? '专注内容' : '选购小物', receipt.itemName],
-    ...(receipt.matchLabel ? [[isFocus ? '值班状态' : '契合评价', receipt.matchLabel]] : [])
-  ];
 
   y += 24;
   ctx.font = '13px "Noto Sans SC", sans-serif';
@@ -214,18 +244,16 @@ export function downloadReceiptPNG(receipt) {
   drawDivider(y - 4);
   y += 22;
 
-  // Total Row
   ctx.font = '600 14px "JetBrains Mono", "Noto Sans SC", monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#241e1a';
-  ctx.fillText(isFocus ? '专注计次' : '合计 TOTAL', paddingX, y);
+  ctx.fillText(isFocus ? '专注计次' : '实收 TOTAL', paddingX, y);
   ctx.textAlign = 'right';
   ctx.fillText(receipt.priceText, width - paddingX, y);
 
   y += 18;
   drawDivider(y);
 
-  // Quote
   y += 28;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#3b312a';
@@ -235,7 +263,6 @@ export function downloadReceiptPNG(receipt) {
     y += 23;
   });
 
-  // Barcode
   y += 12;
   const barX = paddingX + 26;
   const barW = contentW - 52;
@@ -255,7 +282,6 @@ export function downloadReceiptPNG(receipt) {
   ctx.font = '10px "JetBrains Mono", monospace';
   ctx.fillText(receipt.id, width / 2, y);
 
-  // Download PNG
   const link = document.createElement('a');
   link.download = `midnight-konbini-${receipt.id}.png`;
   link.href = canvas.toDataURL('image/png');

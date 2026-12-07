@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待不同时段的奇妙路人，打印复古热敏纸小票，或在暖黄灯光与雨声中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待18位不同时段的奇妙路人，经营你的暖光小店、累计营业额与打印复古热敏纸小票，或在雨声中安静专注。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -18,7 +18,9 @@
         <div class="neon-sign" aria-hidden="true">24H</div>
         <div class="brand-text">
           <h1 class="store-title">街角微光便利店</h1>
-          <p class="store-subtitle">MIDNIGHT KONBINI · 营业第 <span id="statDays">1</span> 天</p>
+          <p class="store-subtitle">
+            <span id="storeLevelTag">Lv.1 街角新店</span> · 营业第 <span id="statDays">1</span> 天
+          </p>
         </div>
       </div>
 
@@ -31,7 +33,7 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">奇物图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/10</span>
+          <span class="tab-badge" id="almanacBadge">0/18</span>
         </button>
       </nav>
 
@@ -41,7 +43,7 @@
           <span class="clock-period" id="periodLabel">深夜</span>
         </div>
 
-        <div class="control-group" role="group" aria-label="时段选择">
+        <div class="control-group" role="group" aria-label="时段与天气选择">
           <select id="periodSelect" class="env-select" aria-label="切换时段">
             <option value="auto">自动时段</option>
             <option value="dawn">清晨 · 06:30</option>
@@ -67,14 +69,14 @@
 
     <!-- Main Content Area -->
     <main class="store-main">
-      <!-- Storefront Window Stage (Shared across Counter & Focus modes) -->
+      <!-- Storefront Window Stage -->
       <section class="window-stage" id="windowStage" aria-label="便利店橱窗与柜台">
         <canvas id="sceneCanvas" class="scene-canvas" aria-hidden="true"></canvas>
 
         <!-- Awning & Warm Lamps overlay -->
         <div class="store-awning" aria-hidden="true">
           <div class="awning-stripe"></div>
-          <div class="awning-sign">OPEN 24 HOURS · 关东煮 · 热饮 · 深夜奇物</div>
+          <div class="awning-sign">OPEN 24 HOURS · 关东煮 · 现烤烘焙 · 深夜奇物</div>
         </div>
 
         <div class="hanging-lamps" aria-hidden="true">
@@ -90,7 +92,7 @@
             <div class="idle-card">
               <p class="idle-kicker" id="ambientWhisper">窗外的路灯正把雨丝照成暖金色。</p>
               <h2 class="idle-heading">柜台正亮着暖灯，等待下一声门铃</h2>
-              <p class="idle-desc">不同时段会有不同的路人推门进来。听听他们的心事，从货架上递出最合心意的小物。</p>
+              <p class="idle-desc">听听路人的心事，从 5 大货架挑选 1~3 件合意小物结账，赚取营业额与暖心小费。</p>
               <button class="btn-primary" id="ringBellBtn">摇响门铃 · 迎接客人</button>
             </div>
           </div>
@@ -101,8 +103,8 @@
             <div class="dialogue-box">
               <div class="dialogue-meta">
                 <span class="customer-name" id="customerName">林川</span>
-                <span class="customer-role" id="customerRole">凌晨两点下班的前端工程师</span>
-                <span class="customer-visit-tag" id="customerVisitTag">初访</span>
+                <span class="customer-role" id="customerRole">凌晨刚发完版本的前端工程师</span>
+                <span class="customer-visit-tag" id="customerVisitTag">初访客人</span>
               </div>
               <p class="dialogue-text" id="dialogueText"></p>
               <div class="dialogue-hints" id="dialogueHints"></div>
@@ -164,10 +166,16 @@
           </div>
         </div>
 
-        <!-- Wooden Counter Edge -->
-        <div class="wooden-counter-bar" aria-hidden="true">
-          <span class="counter-note">COUNTER NO.01</span>
-          <span class="counter-note">欢迎光临 · いらっしゃいませ</span>
+        <!-- Wooden Counter Bar with Live Revenue Ticker -->
+        <div class="wooden-counter-bar">
+          <div class="counter-ledger">
+            <span class="ledger-pill">今日营业额 <strong id="todayRevenueVal">¥0</strong></span>
+            <span class="ledger-pill">累计营收 <strong id="totalRevenueVal">¥0</strong></span>
+            <span class="ledger-pill ledger-level" id="levelProgressText">距下一等级还差 ¥80</span>
+          </div>
+          <div class="level-bar-wrap" title="店铺等级升级进度">
+            <div class="level-bar-fill" id="levelBarFill" style="width: 0%"></div>
+          </div>
         </div>
       </section>
 
@@ -178,11 +186,12 @@
           <div class="shelves-header">
             <div class="shelf-tabs" role="tablist" aria-label="货架分类">
               <button class="shelf-tab is-active" role="tab" aria-selected="true" data-shelf="hot">热食柜</button>
+              <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="bakery">甜点烘焙</button>
               <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="cold">冷饮柜</button>
               <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="sundries">杂货架</button>
               <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="special">神秘特调</button>
             </div>
-            <p class="shelf-tip" id="shelfTip">挑选 1 件最契合客人心事的商品放到结账托盘</p>
+            <p class="shelf-tip" id="shelfTip">可组合挑选 1~3 件商品；带「今日推荐」标签享 +20% 营收加成</p>
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
@@ -192,15 +201,16 @@
         <aside class="register-panel" aria-label="收银台与热敏纸小票打印机">
           <div class="register-top">
             <div class="register-screen">
-              <span class="register-label">REGISTER · 托盘</span>
+              <span class="register-label">REGISTER · 托盘 (<span id="trayCount">0</span>/3)</span>
               <span class="register-price" id="trayPrice">¥0.00</span>
+              <span class="revenue-pop" id="revenuePop" aria-hidden="true"></span>
             </div>
             <div class="tray-slot" id="traySlot">
-              <p class="tray-empty">点击左侧货架商品，放入结账托盘</p>
+              <p class="tray-empty">点击左侧货架商品放入托盘（最多 3 件组合）</p>
             </div>
             <div class="register-actions">
               <button class="btn-primary btn-full" id="checkoutBtn" disabled>扫码结账 · 递给客人</button>
-              <button class="btn-ghost btn-sm" id="clearTrayBtn" disabled>放回货架</button>
+              <button class="btn-ghost btn-sm" id="clearTrayBtn" disabled>清空托盘</button>
             </div>
           </div>
 
@@ -227,30 +237,30 @@
         </aside>
       </section>
 
-      <!-- Almanac View (Customers + Curios + Receipt Archive) -->
-      <section class="almanac-view is-hidden" id="almanacView" aria-label="奇物与顾客图鉴">
+      <!-- Almanac View (Revenue Ledger + Customers + Curios + Receipt Archive) -->
+      <section class="almanac-view is-hidden" id="almanacView" aria-label="营业账本与奇物图鉴">
         <div class="almanac-summary">
           <div class="summary-stat">
-            <span class="stat-num" id="almanacServed">0</span>
-            <span class="stat-label">累计接待</span>
+            <span class="stat-num" id="almanacTotalRevenue">¥0</span>
+            <span class="stat-label">累计总营业额（含小费）</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 10</span>
-            <span class="stat-label">邂逅顾客</span>
+            <span class="stat-num" id="almanacTodayRevenue">¥0</span>
+            <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">0 / 5</span>
-            <span class="stat-label">隐藏奇物</span>
+            <span class="stat-num" id="almanacCustomers">0 / 18</span>
+            <span class="stat-label">邂逅顾客档案</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacFocus">0 min</span>
-            <span class="stat-label">专注值班</span>
+            <span class="stat-num" id="almanacCurios">2 / 7</span>
+            <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="customers">顾客档案</button>
-          <button class="subtab-btn" data-almanac-tab="items">货架与奇物</button>
+          <button class="subtab-btn is-active" data-almanac-tab="customers">顾客档案 (18)</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (32)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
         </div>
 

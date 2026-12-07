@@ -64,6 +64,10 @@ export class WindowScene {
     this.stars = [];
     this.particles = [];
     this.mistBands = [];
+    this.cars = [
+      { x: -80, speed: 2.2, dir: 1, color: 'rgba(255, 226, 170, 0.35)' },
+      { x: 900, speed: 1.7, dir: -1, color: 'rgba(225, 92, 74, 0.32)' }
+    ];
     this.rafId = null;
     this.time = 0;
 
@@ -201,7 +205,7 @@ export class WindowScene {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Stars
+    // 2. Stars & Celestial body (moon / sun)
     if (pal.stars > 0) {
       this.stars.forEach((s) => {
         const twinkle = 0.55 + 0.45 * Math.sin(this.time * 1.6 + s.phase);
@@ -210,6 +214,33 @@ export class WindowScene {
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       });
+    }
+
+    if (this.period === 'night' || this.period === 'predawn') {
+      const mx = w * 0.84;
+      const my = h * 0.24;
+      const halo = ctx.createRadialGradient(mx, my, 6, mx, my, 48);
+      halo.addColorStop(0, 'rgba(255, 244, 214, 0.32)');
+      halo.addColorStop(1, 'rgba(255, 244, 214, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, 48, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 246, 222, 0.85)';
+      ctx.beginPath();
+      ctx.arc(mx, my, 12, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (this.period === 'dusk' || this.period === 'dawn') {
+      const sx = w * 0.78;
+      const sy = h * 0.52;
+      const sunHalo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 90);
+      sunHalo.addColorStop(0, 'rgba(255, 215, 152, 0.45)');
+      sunHalo.addColorStop(1, 'rgba(255, 160, 100, 0)');
+      ctx.fillStyle = sunHalo;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 90, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // 3. Distant silhouettes & warm windows
@@ -224,6 +255,24 @@ export class WindowScene {
         ctx.fillRect(win.x, win.y, win.w, win.h);
       });
     });
+
+    // 3b. Subtle passing distant street car bokeh at dusk/night/predawn
+    if (pal.lampAlpha > 0.4) {
+      this.cars.forEach((car) => {
+        car.x += car.speed * car.dir;
+        if (car.dir === 1 && car.x > w + 260) car.x = -220;
+        if (car.dir === -1 && car.x < -260) car.x = w + 240;
+
+        const cy = h - 38;
+        const grad = ctx.createRadialGradient(car.x, cy, 2, car.x, cy, 32);
+        grad.addColorStop(0, car.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(car.x, cy, 36, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
 
     // 4. Streetlamp on the left side
     const lampX = w * 0.14;

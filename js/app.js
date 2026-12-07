@@ -1,14 +1,21 @@
 // ============================================================================
-// 24H 街角微光便利店 · Main Application Controller
+// 24H 街角微光便利店 · v2 Main Application Controller
 // ============================================================================
 
 import { PERIODS, WEATHERS, ITEMS, CUSTOMERS } from './data.js';
 import { audioEngine } from './audio.js';
 import { WindowScene } from './scene.js';
-import { loadStoreData, saveStoreData, checkAndUnlockCurios } from './storage.js';
+import {
+  todayKey,
+  loadStoreData,
+  saveStoreData,
+  getTodayRevenue,
+  getStoreLevelInfo,
+  checkAndUnlockCurios
+} from './storage.js';
 import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js';
 
-// ---- Application State ----
+const MAX_TRAY_ITEMS = 3;
 const storeData = loadStoreData();
 
 const state = {
@@ -17,7 +24,7 @@ const state = {
   currentPeriod: 'night',
   weather: 'rain',
   activeShelf: 'hot',
-  selectedItemId: null,
+  trayItemIds: [],          // Up to 3 item IDs
   currentCustomer: null,
   customerServed: false,
   currentReceipt: null,
@@ -33,6 +40,7 @@ const state = {
 // ---- DOM References ----
 const dom = {
   appShell: document.getElementById('appShell'),
+  storeLevelTag: document.getElementById('storeLevelTag'),
   statDays: document.getElementById('statDays'),
   almanacBadge: document.getElementById('almanacBadge'),
   liveClock: document.getElementById('liveClock'),
@@ -49,6 +57,12 @@ const dom = {
   focusStage: document.getElementById('focusStage'),
   counterWorkspace: document.getElementById('counterWorkspace'),
   almanacView: document.getElementById('almanacView'),
+
+  // Ledger bar
+  todayRevenueVal: document.getElementById('todayRevenueVal'),
+  totalRevenueVal: document.getElementById('totalRevenueVal'),
+  levelProgressText: document.getElementById('levelProgressText'),
+  levelBarFill: document.getElementById('levelBarFill'),
 
   // Counter
   idleCounter: document.getElementById('idleCounter'),
@@ -68,7 +82,9 @@ const dom = {
   shelfTabs: document.querySelectorAll('.shelf-tab'),
   shelfTip: document.getElementById('shelfTip'),
   goodsGrid: document.getElementById('goodsGrid'),
+  trayCount: document.getElementById('trayCount'),
   trayPrice: document.getElementById('trayPrice'),
+  revenuePop: document.getElementById('revenuePop'),
   traySlot: document.getElementById('traySlot'),
   checkoutBtn: document.getElementById('checkoutBtn'),
   clearTrayBtn: document.getElementById('clearTrayBtn'),
@@ -93,6 +109,8 @@ const dom = {
   volWarm: document.getElementById('volWarm'),
 
   // Almanac
+  almanacTotalRevenue: document.getElementById('almanacTotalRevenue'),
+  almanacTodayRevenue: document.getElementById('almanacTodayRevenue'),
   almanacServed: document.getElementById('almanacServed'),
   almanacCustomers: document.getElementById('almanacCustomers'),
   almanacCurios: document.getElementById('almanacCurios'),
@@ -111,7 +129,7 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     dom.toast.classList.remove('is-visible');
-  }, 2800);
+  }, 3000);
 }
 
 // ---- Time & Period Detection ----
@@ -146,12 +164,36 @@ function updateClockAndPeriod(scene) {
   }
 }
 
-// ---- Header Stats ----
-function updateHeaderStats() {
+// ---- Header & Ledger Stats ----
+function updateHeaderAndLedger() {
   const metCount = Object.keys(storeData.metCustomers).length;
+  const todayRev = getTodayRevenue(storeData);
+  const totalRev = storeData.totalRevenue || 0;
+  const levelInfo = getStoreLevelInfo(totalRev);
+
+  dom.storeLevelTag.textContent = `Lv.${levelInfo.current.level} ${levelInfo.current.title}`;
   dom.statDays.textContent = String(storeData.visitDays.length);
   dom.almanacBadge.textContent = `${metCount}/${CUSTOMERS.length}`;
   dom.focusTotalLabel.textContent = `累计值班 ${storeData.focusMinutes} 分钟`;
+
+  dom.todayRevenueVal.textContent = `¥${todayRev}`;
+  dom.totalRevenueVal.textContent = `¥${totalRev}`;
+  dom.levelBarFill.style.width = `${levelInfo.progress}%`;
+
+  if (levelInfo.next) {
+    const remain = Math.max(0, levelInfo.next.minRevenue - totalRev);
+    dom.levelProgressText.textContent = `距「${levelInfo.next.title}」还差 ¥${remain}`;
+  } else {
+    dom.levelProgressText.textContent = `已达最高等级 · ${levelInfo.current.perk}`;
+  }
+}
+
+function triggerRevenuePop(amount) {
+  if (amount <= 0) return;
+  dom.revenuePop.textContent = `+¥${amount}`;
+  dom.revenuePop.classList.remove('is-popping');
+  void dom.revenuePop.offsetWidth;
+  dom.revenuePop.classList.add('is-popping');
 }
 
 // ---- Mode Switching ----
@@ -174,6 +216,7 @@ function switchMode(mode) {
 
     dom.counterStage.classList.toggle('is-hidden', mode !== 'counter');
     dom.focusStage.classList.toggle('is-hidden', mode !== 'focus');
+    renderTray();
   }
 }
 
@@ -183,12 +226,17 @@ function isItemUnlocked(item) {
   return item.unlockedByDefault || storeData.unlockedCurios.includes(item.id);
 }
 
+function isDailySpecial(itemId) {
+  return Array.isArray(storeData.dailySpecialIds) && storeData.dailySpecialIds.includes(itemId);
+}
+
 function renderShelf() {
   const shelfItems = ITEMS.filter((it) => it.shelf === state.activeShelf);
 
   dom.goodsGrid.innerHTML = shelfItems.map((item) => {
     const unlocked = isItemUnlocked(item);
-    const isSelected = state.selectedItemId === item.id;
+    const isSelected = state.trayItemIds.includes(item.id);
+    const special = isDailySpecial(item.id);
     const priceLabel = item.price === 0 ? '故事交换' : `¥${item.price}`;
 
     if (!unlocked) {
@@ -201,13 +249,14 @@ function renderShelf() {
             <span class="item-price">未解锁</span>
           </div>
           <h3 class="item-name">神秘奇物</h3>
-          <p class="item-desc">${item.unlockHint || '继续招待客人即可发现'}</p>
+          <p class="item-desc">${item.unlockHint || '继续营业即可发现'}</p>
         </button>
       `;
     }
 
     return `
       <button class="item-card ${isSelected ? 'is-selected' : ''}" type="button" data-item-id="${item.id}">
+        ${special ? '<span class="item-special-badge">今日推荐 +20%</span>' : ''}
         <div class="item-top">
           <div class="item-icon" aria-hidden="true">${item.icon}</div>
           <span class="item-price">${priceLabel}</span>
@@ -222,48 +271,80 @@ function renderShelf() {
   }).join('');
 
   dom.goodsGrid.querySelectorAll('.item-card:not(.is-locked)').forEach((card) => {
-    card.addEventListener('click', () => selectItem(card.dataset.itemId));
+    card.addEventListener('click', () => toggleTrayItem(card.dataset.itemId));
   });
 }
 
-function selectItem(itemId) {
-  state.selectedItemId = itemId;
-  audioEngine.playScanBeep();
+function toggleTrayItem(itemId) {
+  const existingIdx = state.trayItemIds.indexOf(itemId);
+  if (existingIdx !== -1) {
+    state.trayItemIds.splice(existingIdx, 1);
+  } else {
+    if (state.trayItemIds.length >= MAX_TRAY_ITEMS) {
+      showToast(`托盘最多放 ${MAX_TRAY_ITEMS} 件商品，可先移除一件`);
+      return;
+    }
+    state.trayItemIds.push(itemId);
+    audioEngine.playScanBeep();
+  }
+  renderShelf();
+  renderTray();
+}
+
+function removeTrayItem(itemId) {
+  state.trayItemIds = state.trayItemIds.filter((id) => id !== itemId);
   renderShelf();
   renderTray();
 }
 
 function clearTray() {
-  state.selectedItemId = null;
+  state.trayItemIds = [];
   renderShelf();
   renderTray();
 }
 
+function getTrayItems() {
+  return state.trayItemIds
+    .map((id) => ITEMS.find((it) => it.id === id))
+    .filter(Boolean);
+}
+
 function renderTray() {
-  const item = ITEMS.find((it) => it.id === state.selectedItemId);
-  if (!item) {
+  const items = getTrayItems();
+  dom.trayCount.textContent = String(items.length);
+
+  if (items.length === 0) {
     dom.trayPrice.textContent = '¥0.00';
-    dom.traySlot.innerHTML = `<p class="tray-empty">点击左侧货架商品，放入结账托盘</p>`;
+    dom.traySlot.innerHTML = `<p class="tray-empty">点击左侧货架商品放入托盘（最多 3 件组合）</p>`;
     dom.checkoutBtn.disabled = true;
+    dom.checkoutBtn.textContent = state.currentCustomer
+      ? (state.customerServed ? '本次已结账' : `请选择递给${state.currentCustomer.name}的小物`)
+      : '请先摇响门铃迎接客人';
     dom.clearTrayBtn.disabled = true;
     return;
   }
 
-  dom.trayPrice.textContent = item.price === 0 ? '¥0.00' : `¥${item.price.toFixed(2)}`;
-  dom.traySlot.innerHTML = `
-    <div class="tray-item-preview">
-      <div class="item-icon">${item.icon}</div>
+  const subtotal = items.reduce((sum, it) => sum + it.price, 0);
+  dom.trayPrice.textContent = `¥${subtotal.toFixed(2)}`;
+  dom.traySlot.innerHTML = items.map((it) => `
+    <div class="tray-item-row">
+      <div class="item-icon">${it.icon}</div>
       <div class="tray-item-meta">
-        <p class="tray-item-name">${item.name}</p>
-        <p class="tray-item-sub">${item.desc}</p>
+        <p class="tray-item-name">${it.name}</p>
       </div>
+      <span class="tray-item-price">${it.price === 0 ? '奇物' : `¥${it.price}`}</span>
+      <button class="tray-remove-btn" type="button" data-remove-id="${it.id}" aria-label="移出托盘">×</button>
     </div>
-  `;
+  `).join('');
+
+  dom.traySlot.querySelectorAll('.tray-remove-btn').forEach((btn) => {
+    btn.addEventListener('click', () => removeTrayItem(btn.dataset.removeId));
+  });
 
   const canCheckout = Boolean(state.currentCustomer && !state.customerServed && state.mode === 'counter');
   dom.checkoutBtn.disabled = !canCheckout;
   dom.checkoutBtn.textContent = state.currentCustomer
-    ? (state.customerServed ? '本次已结账' : `扫码结账 · 递给${state.currentCustomer.name}`)
+    ? (state.customerServed ? '本次已结账' : `扫码结账 (${items.length}件) · 递给${state.currentCustomer.name}`)
     : '请先摇响门铃迎接客人';
   dom.clearTrayBtn.disabled = false;
 }
@@ -273,7 +354,6 @@ function pickNextCustomer() {
   const currentId = state.currentCustomer ? state.currentCustomer.id : null;
   const pool = CUSTOMERS.filter((c) => c.id !== currentId);
 
-  // Prefer customers matching current period, and prioritize unmet ones
   const periodMatches = pool.filter((c) => c.periods.includes(state.currentPeriod));
   const unmetInPeriod = periodMatches.filter((c) => !storeData.metCustomers[c.id]);
   const unmetAny = pool.filter((c) => !storeData.metCustomers[c.id]);
@@ -281,13 +361,20 @@ function pickNextCustomer() {
   let candidates = periodMatches;
   if (unmetInPeriod.length > 0) {
     candidates = unmetInPeriod;
-  } else if (unmetAny.length > 0 && Math.random() < 0.55) {
+  } else if (unmetAny.length > 0 && Math.random() < 0.6) {
     candidates = unmetAny;
   } else if (candidates.length === 0) {
     candidates = pool;
   }
 
   return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function getFamiliarityLabel(count) {
+  if (!count) return '初访客人';
+  if (count === 1) return '二次回访';
+  if (count < 4) return `熟客 · 第 ${count + 1} 次`;
+  return `老朋友 · 第 ${count + 1} 次`;
 }
 
 function inviteCustomer() {
@@ -305,7 +392,7 @@ function inviteCustomer() {
   dom.customerPortraitWrap.innerHTML = customer.portrait;
   dom.customerName.textContent = customer.name;
   dom.customerRole.textContent = customer.role;
-  dom.customerVisitTag.textContent = visitInfo ? `第 ${visitInfo.count + 1} 次光顾` : '初访客人';
+  dom.customerVisitTag.textContent = getFamiliarityLabel(visitInfo ? visitInfo.count : 0);
 
   dom.dialogueText.textContent = customer.request;
   dom.dialogueHints.innerHTML = customer.hints
@@ -315,34 +402,86 @@ function inviteCustomer() {
   renderTray();
 }
 
-function evaluateMatch(customer, itemId) {
-  if (customer.perfectItems.includes(itemId)) return 'perfect';
-  if (customer.warmItems.includes(itemId)) return 'warm';
-  return 'curious';
+function evaluateComboMatch(customer, items) {
+  let perfectHits = 0;
+  let warmHits = 0;
+  items.forEach((it) => {
+    if (customer.perfectItems.includes(it.id)) perfectHits++;
+    else if (customer.warmItems.includes(it.id)) warmHits++;
+  });
+
+  if (perfectHits > 0) return { matchType: 'perfect', perfectHits, warmHits };
+  if (warmHits > 0) return { matchType: 'warm', perfectHits, warmHits };
+  return { matchType: 'curious', perfectHits, warmHits };
 }
 
 function handleCheckout() {
-  if (!state.currentCustomer || state.customerServed || !state.selectedItemId) return;
+  const items = getTrayItems();
+  if (!state.currentCustomer || state.customerServed || items.length === 0) return;
 
   const customer = state.currentCustomer;
-  const item = ITEMS.find((it) => it.id === state.selectedItemId);
-  if (!item) return;
+  const prevLevel = getStoreLevelInfo(storeData.totalRevenue || 0).current.level;
+  const prevVisit = storeData.metCustomers[customer.id];
 
-  const matchType = evaluateMatch(customer, item.id);
+  const { matchType, perfectHits, warmHits } = evaluateComboMatch(customer, items);
   const matchLabels = {
     perfect: '★★★ 正中下怀',
     warm: '★★☆ 暖心合意',
     curious: '★☆☆ 意外惊喜'
   };
 
+  // Calculate base revenue + bonuses (Daily Special + Combo/Tip)
+  const baseSubtotal = items.reduce((sum, it) => sum + it.price, 0);
+  let tipBonus = 0;
+  const bonusReasons = [];
+
+  if (matchType === 'perfect') {
+    tipBonus += perfectHits >= 2 ? 6 : 4;
+    bonusReasons.push(perfectHits >= 2 ? '双倍绝配小费' : '暖心小费');
+  } else if (matchType === 'warm') {
+    tipBonus += warmHits >= 2 ? 3 : 2;
+    bonusReasons.push('合意小费');
+  }
+
+  // Daily special +20% bonus
+  const hasSpecial = items.some((it) => isDailySpecial(it.id));
+  if (hasSpecial && baseSubtotal > 0) {
+    const specialExtra = Math.max(2, Math.round(baseSubtotal * 0.2));
+    tipBonus += specialExtra;
+    bonusReasons.push('今日推荐+20%');
+  }
+
+  // Returning familiar customer bonus
+  if (prevVisit && prevVisit.count >= 2 && matchType !== 'curious') {
+    tipBonus += 2;
+    bonusReasons.push('熟客回馈');
+  }
+
+  // Story curio gratitude
+  if (baseSubtotal === 0 && matchType === 'perfect') {
+    tipBonus = Math.max(tipBonus, 5);
+  }
+
+  const orderTotal = baseSubtotal + tipBonus;
+
   state.customerServed = true;
+  const namesJoined = items.map((it) => it.name).join(' + ');
   dom.dialogueText.textContent = customer.responses[matchType];
-  dom.dialogueHints.innerHTML = `<span class="hint-chip">${matchLabels[matchType]} · 递出「${item.name}」</span>`;
+  dom.dialogueHints.innerHTML = `
+    <span class="hint-chip">${matchLabels[matchType]}</span>
+    <span class="hint-chip">实收 ¥${orderTotal}${tipBonus > 0 ? `（含 +¥${tipBonus} 加成）` : ''}</span>
+  `;
   dom.afterCheckoutActions.classList.remove('is-hidden');
 
-  // Update persistent stats
+  // Persist stats & revenue ledger
+  const today = todayKey();
   storeData.servedCount += 1;
   storeData.receiptCounter += 1;
+  storeData.totalRevenue = (storeData.totalRevenue || 0) + orderTotal;
+  storeData.totalTips = (storeData.totalTips || 0) + tipBonus;
+  storeData.dailyRevenue[today] = (storeData.dailyRevenue[today] || 0) + orderTotal;
+  storeData.dailyServed[today] = (storeData.dailyServed[today] || 0) + 1;
+
   const prev = storeData.metCustomers[customer.id] || { count: 0, bestMatch: 'curious' };
   const rank = { curious: 1, warm: 2, perfect: 3 };
   storeData.metCustomers[customer.id] = {
@@ -351,28 +490,37 @@ function handleCheckout() {
   };
 
   const newlyUnlocked = checkAndUnlockCurios(storeData);
+  const newLevelInfo = getStoreLevelInfo(storeData.totalRevenue);
 
-  // Create & print receipt
+  // Build multi-item receipt
   const receipt = createReceiptRecord({
     receiptNo: storeData.receiptCounter,
     type: 'sale',
     periodLabel: PERIODS[state.currentPeriod].label,
     weatherLabel: WEATHERS[state.weather].label,
     customerName: customer.name,
-    itemName: item.name,
-    priceText: item.price === 0 ? '¥0.00 (故事交换)' : `¥${item.price.toFixed(2)}`,
+    itemName: namesJoined,
+    lineItems: items.map((it) => ({
+      name: it.name,
+      priceText: it.price === 0 ? '故事交换' : `¥${it.price.toFixed(2)}`
+    })),
+    bonusText: tipBonus > 0 ? `+¥${tipBonus.toFixed(2)} (${bonusReasons.slice(0, 2).join('·')})` : '',
+    priceText: `¥${orderTotal.toFixed(2)}`,
     matchLabel: matchLabels[matchType]
   });
 
   storeData.receipts.unshift(receipt);
-  if (storeData.receipts.length > 30) storeData.receipts.pop();
+  if (storeData.receipts.length > 40) storeData.receipts.pop();
   saveStoreData(storeData);
 
+  triggerRevenuePop(orderTotal);
   displayReceipt(receipt);
-  updateHeaderStats();
+  updateHeaderAndLedger();
   clearTray();
 
-  if (newlyUnlocked.length > 0) {
+  if (newLevelInfo.current.level > prevLevel) {
+    showToast(`恭喜升级为「Lv.${newLevelInfo.current.level} ${newLevelInfo.current.title}」！`);
+  } else if (newlyUnlocked.length > 0) {
     showToast(`神秘特调架解锁新奇物：${newlyUnlocked.join('、')}`);
   }
 }
@@ -385,7 +533,6 @@ function displayReceipt(receipt) {
   dom.receiptPlaceholder.classList.add('is-hidden');
   dom.receiptPaperWrap.classList.remove('is-hidden');
 
-  // Re-trigger print animation
   dom.receiptPaper.style.animation = 'none';
   void dom.receiptPaper.offsetHeight;
   dom.receiptPaper.style.animation = '';
@@ -412,9 +559,7 @@ function updateFocusDisplay() {
 }
 
 function setFocusPreset(minutes) {
-  if (state.focusRunning) {
-    stopFocusTimer();
-  }
+  if (state.focusRunning) stopFocusTimer();
   state.focusPresetMinutes = minutes;
   state.focusSecondsLeft = minutes * 60;
   dom.presetBtns.forEach((b) => {
@@ -474,14 +619,13 @@ function completeFocusSession(minutesCompleted) {
   });
 
   storeData.receipts.unshift(receipt);
-  if (storeData.receipts.length > 30) storeData.receipts.pop();
+  if (storeData.receipts.length > 40) storeData.receipts.pop();
   saveStoreData(storeData);
 
   displayReceipt(receipt);
-  updateHeaderStats();
+  updateHeaderAndLedger();
   showToast(`完成 ${mins} 分钟专注值班，已打印打卡小票！`);
 
-  // Reset clock to preset for next round
   state.focusSecondsLeft = state.focusPresetMinutes * 60;
   updateFocusDisplay();
 }
@@ -489,9 +633,13 @@ function completeFocusSession(minutesCompleted) {
 // ---- Almanac View ----
 function renderAlmanac() {
   const metCount = Object.keys(storeData.metCustomers).length;
+  const totalCurios = ITEMS.filter((it) => it.isCurio).length;
+
+  dom.almanacTotalRevenue.textContent = `¥${storeData.totalRevenue || 0}`;
+  dom.almanacTodayRevenue.textContent = `¥${getTodayRevenue(storeData)}`;
   dom.almanacServed.textContent = String(storeData.servedCount);
   dom.almanacCustomers.textContent = `${metCount} / ${CUSTOMERS.length}`;
-  dom.almanacCurios.textContent = `${storeData.unlockedCurios.length} / 5`;
+  dom.almanacCurios.textContent = `${storeData.unlockedCurios.length} / ${totalCurios}`;
   dom.almanacFocus.textContent = `${storeData.focusMinutes} min`;
 
   dom.subtabBtns.forEach((b) => {
@@ -557,7 +705,7 @@ function renderAlmanac() {
             <div class="almanac-avatar">${it.icon}</div>
             <div>
               <h3 class="almanac-title">${it.name}</h3>
-              <p class="almanac-sub">${it.price === 0 ? '神秘奇物 · 故事交换' : `定价 ¥${it.price}`}</p>
+              <p class="almanac-sub">${it.price === 0 ? '神秘奇物 · 故事交换' : `定价 ¥${it.price}`}${isDailySpecial(it.id) ? ' · 今日推荐' : ''}</p>
             </div>
           </div>
           <p class="almanac-story">${it.desc}</p>
@@ -568,7 +716,6 @@ function renderAlmanac() {
       `;
     }).join('');
   } else {
-    // Receipt archive
     if (storeData.receipts.length === 0) {
       dom.almanacContent.innerHTML = `
         <article class="almanac-card">
@@ -627,7 +774,7 @@ function init() {
   updateClockAndPeriod(scene);
   setInterval(() => updateClockAndPeriod(scene), 15000);
 
-  updateHeaderStats();
+  updateHeaderAndLedger();
   renderShelf();
   renderTray();
   updateFocusDisplay();
@@ -727,6 +874,21 @@ function init() {
       state.almanacTab = btn.dataset.almanacTab;
       renderAlmanac();
     });
+  });
+
+  // Subtle keyboard shortcuts (Space = next customer, Enter = checkout)
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (state.mode !== 'counter') return;
+
+    if (e.code === 'Space' && (!state.currentCustomer || state.customerServed)) {
+      e.preventDefault();
+      inviteCustomer();
+    } else if (e.code === 'Enter' && state.currentCustomer && !state.customerServed && state.trayItemIds.length > 0) {
+      e.preventDefault();
+      handleCheckout();
+    }
   });
 }
 
