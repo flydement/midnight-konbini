@@ -1556,11 +1556,11 @@ input {
 /* Unlockable swaying lanterns in storefront */
 .decor-lanterns {
   position: absolute;
-  top: 20px;
-  left: 24px;
-  z-index: 2;
+  top: 16px;
+  left: 20px;
+  z-index: 1;
   display: flex;
-  gap: 16px;
+  gap: 14px;
   pointer-events: none;
 }
 
@@ -1974,6 +1974,131 @@ input {
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
+/* v6 Rare VIP Visitor, Customer Chatter & Active Supply Buffs */
+.dialogue-box.is-rare {
+  background: linear-gradient(180deg, #fcf5e1 0%, #f5e6c5 100%);
+  border: 1.5px solid #e6a84f;
+  box-shadow: 0 14px 36px rgba(230, 168, 79, 0.24), 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.dialogue-box.is-rare .customer-visit-tag {
+  background: rgba(217, 134, 24, 0.18);
+  color: #9e5307;
+}
+
+.chatter-note {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-left: 3px solid var(--amber-lamp);
+  background: rgba(230, 168, 79, 0.12);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #4b3a2b;
+  animation: fadeSlideUp 0.28s var(--ease-out);
+}
+
+.dialogue-hints-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.dialogue-hints-row .dialogue-hints {
+  margin-top: 0;
+}
+
+.btn-chatter {
+  appearance: none;
+  border: 1px solid rgba(42, 36, 32, 0.18);
+  background: rgba(255, 255, 255, 0.55);
+  color: #4c3b2f;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s;
+}
+
+.btn-chatter:hover:not(:disabled) {
+  background: rgba(230, 168, 79, 0.22);
+  border-color: #c98528;
+  color: #2c2017;
+}
+
+.btn-chatter:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.active-buffs-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.buff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(230, 168, 79, 0.18);
+  border: 1px solid rgba(230, 168, 79, 0.45);
+  color: #ffe09e;
+}
+
+.item-signature-badge {
+  position: absolute;
+  top: -7px;
+  left: 10px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #d68d2e 0%, #e8b556 100%);
+  color: #1f1610;
+  font-size: 0.63rem;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.item-card.is-selected .item-signature-badge {
+  left: 32px;
+}
+
+.almanac-section-divider {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 2px 2px;
+  border-bottom: 1px dashed var(--border-subtle);
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  color: var(--amber-lamp);
+}
+
+.almanac-section-divider span:last-child {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.badge-pill-supply {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(230, 168, 79, 0.16);
+  color: var(--amber-lamp);
+  font-weight: 600;
+}
+
 /* Mobile Floating Checkout Dock (Hidden on Desktop) */
 .mobile-dock {
   display: none;
@@ -2248,26 +2373,33 @@ input {
   }
 
   .decor-lanterns {
-    top: 14px;
-    left: 10px;
+    top: 12px;
+    left: 12px;
     gap: 8px;
+    z-index: 1;
   }
 
   .red-lantern {
-    width: 26px;
-    height: 36px;
-    font-size: 0.58rem;
+    width: 24px;
+    height: 32px;
+    font-size: 0.54rem;
   }
 
   .decor-maneki {
-    right: 10px;
-    bottom: 42px;
-    width: 40px;
-    height: 44px;
+    top: 10px;
+    right: 12px;
+    bottom: auto;
+    width: 34px;
+    height: 38px;
+    z-index: 4;
   }
 
   .stage-overlay {
     padding: 12px 12px 10px;
+  }
+
+  .window-stage.has-top-decor .stage-overlay {
+    padding-top: 50px;
   }
 
   .idle-counter {

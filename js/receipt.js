@@ -20,6 +20,7 @@ export function createReceiptRecord({
   lineItems,
   comboName,
   heated,
+  giftBag,
   bonusText,
   priceText,
   matchLabel,
@@ -41,6 +42,7 @@ export function createReceiptRecord({
     lineItems: lineItems || null,
     comboName: comboName || '',
     heated: Boolean(heated),
+    giftBag: Boolean(giftBag),
     bonusText: bonusText || '',
     priceText,
     matchLabel,
@@ -103,6 +105,12 @@ export function renderReceiptHTML(receipt) {
     <div class="receipt-row" style="color:#a44425;">
       <span>贴心微波加热服务</span>
       <span>♨ 已加热</span>
+    </div>` : ''}
+
+    ${receipt.giftBag ? `
+    <div class="receipt-row" style="color:#5e7045;">
+      <span>精致包装</span>
+      <span>🎁 暖光手提礼袋</span>
     </div>` : ''}
 
     ${receipt.comboName ? `
@@ -184,6 +192,9 @@ export function downloadReceiptPNG(receipt) {
   }
   if (receipt.heated) {
     rows.push(['贴心微波加热服务', '♨ 已加热']);
+  }
+  if (receipt.giftBag) {
+    rows.push(['精致包装', '🎁 暖光手提礼袋']);
   }
   if (receipt.comboName) {
     rows.push(['黄金套餐', receipt.comboName]);

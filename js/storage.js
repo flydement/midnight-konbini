@@ -1,10 +1,11 @@
 // ============================================================================
-// LocalStorage Persistence, Daily Shifts, Combos & Settings for v4
+// LocalStorage Persistence, Buffs, Signatures & Unlocks for Midnight Konbini v6
 // ============================================================================
 
 import { ITEMS, STORE_LEVELS, DAILY_TASKS } from './data.js';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao'];
 
 export function todayKey() {
   const d = new Date();
@@ -12,7 +13,7 @@ export function todayKey() {
 }
 
 function pickDailySpecials() {
-  const paidItems = ITEMS.filter((it) => it.price > 0);
+  const paidItems = ITEMS.filter((it) => it.price > 0 && !it.isSignature);
   const shuffled = [...paidItems].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, 2).map((it) => it.id);
 }
@@ -28,6 +29,15 @@ function defaultDailyState(today) {
   };
 }
 
+function defaultBuffs() {
+  return {
+    signboard: 0,
+    dashi_pack: 0,
+    gift_bag: 0,
+    viral_double: 0
+  };
+}
+
 function defaultState() {
   const today = todayKey();
   return {
@@ -37,6 +47,7 @@ function defaultState() {
     visitDays: [today],
     servedCount: 0,
     heatedCount: 0,
+    supplyUses: 0,
     totalRevenue: 0,
     balance: 0,
     totalTips: 0,
@@ -45,8 +56,10 @@ function defaultState() {
     dailySpecialDate: today,
     dailySpecialIds: pickDailySpecials(),
     dailyTasksState: defaultDailyState(today),
+    activeBuffs: defaultBuffs(),
     ownedUpgrades: [],
     discoveredCombos: [],
+    unlockedSignatures: [],
     focusMinutes: 0,
     receiptCounter: 1001,
     metCustomers: {},
@@ -67,14 +80,16 @@ export function loadStoreData() {
     const merged = { ...defaultState(), ...parsed };
     const today = todayKey();
 
-    if (typeof parsed.balance !== 'number') {
-      merged.balance = merged.totalRevenue || 0;
-    }
+    if (typeof parsed.balance !== 'number') merged.balance = merged.totalRevenue || 0;
     if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
     if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
+    if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
     if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
+    if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
     if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
     if (!merged.ownerName) merged.ownerName = '值班店长';
+
+    merged.activeBuffs = { ...defaultBuffs(), ...(parsed.activeBuffs || {}) };
 
     if (!Array.isArray(merged.visitDays)) merged.visitDays = [today];
     if (!merged.visitDays.includes(today)) merged.visitDays.push(today);
@@ -95,6 +110,8 @@ export function loadStoreData() {
       merged.dailyTasksState = defaultDailyState(today);
     }
 
+    // Backfill unlocks for returning players who already met thresholds
+    checkAndUnlockSpecials(merged);
     saveStoreData(merged);
     return merged;
   } catch (_) {
@@ -162,20 +179,36 @@ export function checkAndClaimDailyTasks(data) {
   return claimedNow;
 }
 
-export function checkAndUnlockCurios(data) {
+export function checkAndUnlockSpecials(data) {
   const newlyUnlocked = [];
-  const rules = [
+  const metAnyRare = RARE_IDS.some((id) => Boolean(data.metCustomers?.[id]));
+
+  const curioRules = [
     { id: 'old_summer', check: () => data.servedCount >= 2, name: '微波30秒的旧夏天' },
     { id: 'pause_hourglass', check: () => data.servedCount >= 4, name: '暂停三分钟的沙漏' },
     { id: 'time_ticket', check: () => data.servedCount >= 6, name: '单程街角月台车票' },
-    { id: 'starlight_jar', check: () => data.totalRevenue >= 100, name: '一小瓶流星余温' },
-    { id: 'lucky_coin', check: () => data.totalRevenue >= 220, name: '正面朝上的幸运硬币' }
+    { id: 'starlight_jar', check: () => (data.totalRevenue || 0) >= 100, name: '一小瓶流星余温' },
+    { id: 'lucky_coin', check: () => (data.totalRevenue || 0) >= 220, name: '正面朝上的幸运硬币' },
+    { id: 'rain_chime', check: () => metAnyRare, name: '装满雨声的玻璃风铃' }
   ];
 
-  rules.forEach((rule) => {
+  curioRules.forEach((rule) => {
     if (rule.check() && !data.unlockedCurios.includes(rule.id)) {
       data.unlockedCurios.push(rule.id);
-      newlyUnlocked.push(rule.name);
+      newlyUnlocked.push(`奇物·${rule.name}`);
+    }
+  });
+
+  const signatureRules = [
+    { id: 'oden_rice', check: () => (data.heatedCount || 0) >= 2, name: '深夜溏心蛋关东煮拌饭' },
+    { id: 'pudding_latte', check: () => (data.discoveredCombos || []).length >= 1, name: '冰火焦糖布丁拿铁' },
+    { id: 'berry_sundae', check: () => (data.totalRevenue || 0) >= 80, name: '微光草莓巴斯克圣代' }
+  ];
+
+  signatureRules.forEach((rule) => {
+    if (rule.check() && !data.unlockedSignatures.includes(rule.id)) {
+      data.unlockedSignatures.push(rule.id);
+      newlyUnlocked.push(`招牌限定·${rule.name}`);
     }
   });
 

@@ -37,7 +37,7 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">装潢与图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/18</span>
+          <span class="tab-badge" id="almanacBadge">0/22</span>
         </button>
       </nav>
 
@@ -138,7 +138,11 @@
                 <span class="customer-visit-tag" id="customerVisitTag">初访客人</span>
               </div>
               <p class="dialogue-text" id="dialogueText"></p>
-              <div class="dialogue-hints" id="dialogueHints"></div>
+              <p class="chatter-note is-hidden" id="chatterNote"></p>
+              <div class="dialogue-hints-row">
+                <div class="dialogue-hints" id="dialogueHints"></div>
+                <button class="btn-chatter" id="chatterBtn" type="button" title="和客人聊两句，探听更细致的喜好 (+¥1 亲切小费)">💬 聊两句</button>
+              </div>
               <div class="dialogue-actions is-hidden" id="afterCheckoutActions">
                 <button class="btn-primary" id="nextCustomerBtn">目送离开 · 迎接下一位</button>
               </div>
@@ -231,6 +235,7 @@
               </div>
               <button class="btn-ghost btn-xs" id="openShopShortcutBtn" type="button">去装潢小店</button>
             </div>
+            <div class="active-buffs-strip is-hidden" id="activeBuffsStrip" aria-label="生效中的经营补给"></div>
             <div class="daily-tasks-strip" id="dailyTasksStrip" aria-label="今日营业小目标"></div>
           </div>
 
@@ -300,7 +305,7 @@
         </aside>
       </section>
 
-      <!-- Almanac, Upgrades, Combos, Guestbook & Settings View -->
+      <!-- Almanac, Upgrades, Supplies, Combos, Guestbook & Settings View -->
       <section class="almanac-view is-hidden" id="almanacView" aria-label="小店装潢、营业账本与图鉴">
         <div class="almanac-summary">
           <div class="summary-stat">
@@ -312,22 +317,22 @@
             <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 18</span>
+            <span class="stat-num" id="almanacCustomers">0 / 22</span>
             <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/6</span></span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 7</span>
+            <span class="stat-num" id="almanacCurios">2 / 8</span>
             <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">小店装潢 (6)</button>
+          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (9)</button>
           <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (6)</button>
-          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (18)</button>
-          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (32)</button>
+          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (22)</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (36)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (10)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (12)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
