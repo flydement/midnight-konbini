@@ -1589,13 +1589,27 @@ input {
 
 /* Unlockable Maneki-Neko Lucky Cat sitting on wooden counter */
 .decor-maneki {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
   position: absolute;
   right: 22px;
-  bottom: 34px;
+  bottom: 36px;
   width: 48px;
   height: 52px;
   z-index: 4;
+  cursor: pointer;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4));
+  transition: transform 0.2s var(--ease-out);
+}
+
+.decor-maneki:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.decor-maneki:active {
+  transform: scale(0.95);
 }
 
 .decor-maneki .maneki-paw {
@@ -1612,18 +1626,49 @@ input {
   }
 }
 
-/* Store Chalkboard Event Banner */
+/* Wooden Counter Right Controls */
+.counter-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-daily-report {
+  appearance: none;
+  border: 1px solid rgba(255, 224, 178, 0.22);
+  background: rgba(15, 11, 8, 0.42);
+  color: rgba(246, 239, 226, 0.85);
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.btn-daily-report:hover {
+  border-color: var(--amber-lamp);
+  color: var(--amber-lamp);
+  background: rgba(230, 168, 79, 0.12);
+}
+
+/* Store Chalkboard Event Banner + Daily Tasks Strip */
 .chalkboard-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1d2b24 0%, #17211c 100%);
+  border: 1px solid rgba(155, 226, 173, 0.2);
+}
+
+.chalkboard-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 14px;
-  margin-bottom: 14px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #1d2b24 0%, #17211c 100%);
-  border: 1px solid rgba(155, 226, 173, 0.2);
 }
 
 .chalkboard-text {
@@ -1643,6 +1688,119 @@ input {
 .chalkboard-desc {
   font-size: 0.78rem;
   color: #c8dcd0;
+}
+
+.daily-tasks-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(155, 226, 173, 0.16);
+}
+
+.task-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  background: rgba(12, 18, 15, 0.45);
+  border: 1px solid rgba(200, 220, 208, 0.14);
+  color: #b7ccc0;
+}
+
+.task-pill .task-reward {
+  font-family: var(--font-mono);
+  color: #f3d58d;
+  font-weight: 600;
+}
+
+.task-pill.is-done {
+  background: rgba(94, 143, 107, 0.22);
+  border-color: rgba(119, 199, 140, 0.45);
+  color: #b8ecc6;
+}
+
+/* Heatable Steam Tag on Shelf Cards */
+.item-heat-tag {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(201, 78, 53, 0.16);
+  color: #f09e86;
+}
+
+/* Live Golden Combo Banner on Cash Register */
+.combo-preview-banner {
+  padding: 7px 11px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(230, 168, 79, 0.18) 0%, rgba(201, 78, 53, 0.16) 100%);
+  border: 1px solid rgba(230, 168, 79, 0.45);
+  font-size: 0.78rem;
+  color: #f6d490;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  animation: fadeSlideUp 0.25s var(--ease-out);
+}
+
+.combo-preview-banner strong {
+  font-family: var(--font-mono);
+  color: #ffe29e;
+}
+
+/* Register Sub-Actions: Microwave Heat + Clear */
+.register-sub-actions {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 8px;
+}
+
+.btn-warm-heat {
+  appearance: none;
+  border: 1px solid rgba(230, 140, 79, 0.42);
+  background: rgba(230, 126, 62, 0.14);
+  color: #f5b982;
+  border-radius: 9px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.btn-warm-heat:hover:not(:disabled) {
+  background: rgba(230, 126, 62, 0.26);
+  color: #ffe2c4;
+}
+
+.btn-warm-heat:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.btn-warm-heat.is-heating {
+  background: rgba(230, 168, 79, 0.3);
+  border-color: var(--amber-lamp);
+  color: #fff3dc;
+  animation: heatPulse 0.6s ease-in-out infinite alternate;
+}
+
+.btn-warm-heat.is-heated {
+  background: rgba(94, 143, 107, 0.2);
+  border-color: rgba(119, 199, 140, 0.5);
+  color: #a9e5b9;
+  opacity: 0.9;
+}
+
+@keyframes heatPulse {
+  from {
+    box-shadow: 0 0 0 rgba(230, 168, 79, 0.1);
+  }
+  to {
+    box-shadow: 0 0 14px rgba(230, 168, 79, 0.45);
+  }
 }
 
 /* Certified Gold Stamp on Thermal Receipt */
@@ -1702,6 +1860,40 @@ input {
   background: rgba(94, 143, 107, 0.2);
   color: #9be2ad;
   font-weight: 600;
+}
+
+/* Owner Settings Cards inside Almanac */
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-field label {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.settings-input {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(14, 11, 9, 0.55);
+  color: var(--paper-cream);
+  font-size: 0.86rem;
+}
+
+.settings-input:focus {
+  outline: none;
+  border-color: var(--amber-lamp);
+}
+
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
 }
 
 /* ==========================================================================

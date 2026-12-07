@@ -884,6 +884,208 @@ export const ACHIEVEMENTS = [
     name: '静谧守夜人',
     desc: '累计专注值班达到 30 分钟',
     check: (d) => (d.focusMinutes || 0) >= 30
+  },
+  {
+    id: 'combo_3',
+    name: '黄金搭档师',
+    desc: '发现 3 组及以上隐藏黄金套餐',
+    check: (d) => (d.discoveredCombos || []).length >= 3
+  },
+  {
+    id: 'heat_5',
+    name: '微波暖心手',
+    desc: '累计为客人提供 5 次微波加热服务',
+    check: (d) => (d.heatedCount || 0) >= 5
   }
 ];
+
+// ============================================================================
+// 支持微波加热的商品 ID (含彩蛋奇物「微波30秒的旧夏天」)
+// ============================================================================
+
+export const HEATABLE_IDS = [
+  'oden',
+  'onigiri',
+  'sweet_potato',
+  'ginger_cola',
+  'hot_milk',
+  'yuzu_tea',
+  'corn_dog',
+  'croissant',
+  'dorayaki',
+  'cheesecake',
+  'old_summer'
+];
+
+// ============================================================================
+// 6 组隐藏「街角黄金套餐」(托盘同时放入指定组合即触发 +¥5)
+// ============================================================================
+
+export const COMBOS = [
+  {
+    id: 'overtime_fuel',
+    name: '深夜加班续命套餐',
+    bonus: 5,
+    hint: '热食柜的滚烫主食 + 午夜冷萃黑咖啡（或饭团配关东煮）',
+    desc: '打工人深夜里最默契的双向奔赴，胃暖了，思绪也跟着亮堂起来。',
+    match: (ids) =>
+      (ids.includes('oden') && (ids.includes('black_coffee') || ids.includes('onigiri'))) ||
+      (ids.includes('onigiri') && ids.includes('black_coffee'))
+  },
+  {
+    id: 'rainy_shield',
+    name: '雨夜归途暖身组',
+    bonus: 5,
+    hint: '晴雨伞配热姜汁可乐，或暖手贴配烤红薯 / 柚子茶',
+    desc: '就算外头下着瓢泼大雨，揣着这份温暖也敢一头扎进夜风里。',
+    match: (ids) =>
+      (ids.includes('umbrella') && (ids.includes('ginger_cola') || ids.includes('yuzu_tea'))) ||
+      (ids.includes('hand_warmer') && (ids.includes('sweet_potato') || ids.includes('ginger_cola')))
+  },
+  {
+    id: 'morning_bakery',
+    name: '清晨现烤早餐组',
+    bonus: 5,
+    hint: '现烤黄油可颂 + 午夜冷萃黑咖啡（或温热北海道鲜奶）',
+    desc: '黄油酥皮与咖啡奶香在清晨六点半的玻璃门里缓缓交汇。',
+    match: (ids) =>
+      ids.includes('croissant') && (ids.includes('black_coffee') || ids.includes('hot_milk'))
+  },
+  {
+    id: 'sweet_teatime',
+    name: '微光甜点下午茶',
+    bonus: 5,
+    hint: '冰摇抹茶拿铁配铜锣烧，或草莓三明治配白桃气泡苏打',
+    desc: '把一整天的小小疲惫，都轻轻揉进奶油与气泡的脆响里。',
+    match: (ids) =>
+      (ids.includes('matcha_latte') && (ids.includes('dorayaki') || ids.includes('daifuku'))) ||
+      (ids.includes('strawberry_sando') && ids.includes('peach_soda')) ||
+      (ids.includes('cheesecake') && (ids.includes('plum_wine') || ids.includes('peach_soda')))
+  },
+  {
+    id: 'goodnight_kit',
+    name: '好梦安神晚安组',
+    bonus: 5,
+    hint: '温热北海道鲜奶 + 蒸汽热敷眼罩（或失眠者的云朵软糖）',
+    desc: '52°C 的鲜奶配洋甘菊热雾，专治凌晨三点还在翻身的大脑。',
+    match: (ids) =>
+      ids.includes('hot_milk') && (ids.includes('eye_mask') || ids.includes('cloud_candy'))
+  },
+  {
+    id: 'pet_feast',
+    name: '毛孩双倍快乐餐',
+    bonus: 5,
+    hint: '低温柴鱼小鱼干 + 温热北海道鲜奶',
+    desc: '街角所有四条腿小客人一致票选的五星级豪华宵夜。',
+    match: (ids) => ids.includes('fish_snack') && ids.includes('hot_milk')
+  }
+];
+
+// ============================================================================
+// 18 位熟客「二段回访剧情」(光顾第 2 次及以上触发后续故事)
+// ============================================================================
+
+export const REVISIT_STORIES = {
+  linchuan: {
+    request: '“老地方我又来啦！上次那次版本发布零故障，团队今天提前下班。帮我照旧来点热乎的，或者加杯提神的吧，回家想写点自己的小游戏。”',
+    perfectReply: '“热乎乎的真舒服！等我那个独立小游戏做好了，第一个把彩蛋便利店写进去！”'
+  },
+  tuanzi: {
+    request: '“喵呜~（团子脖子上多了个新铃铛，看来已经和主人和好啦！它得意地把一片银杏叶拍在柜台上，眼里依然写满了对小鱼干和温牛奶的渴望。）”',
+    perfectReply: '“呼噜呼噜——！（团子开心地用脑袋蹭了蹭你的掌心，决定把这家店封为街区第二御膳房。）”'
+  },
+  chronos: {
+    request: '“我又顺着时间线绕回来了。怀表走得很稳，临出发去 1998 年之前，想再带一点你们这个年代独有的温暖或时间奇物留作纪念。”',
+    perfectReply: '“谢谢你，店长。哪怕跨越三十年，我依然会记得这里凌晨三点的灯光。”'
+  },
+  suqing: {
+    request: '“早安呀！今天夜班意外地很平静，大家都平平安安的。想挑点温和舒服的小物带回宿舍，睡个安稳的回笼觉。”',
+    perfectReply: '“每次交完班能来你这儿歇两分钟，就觉得整座城市都在温柔运转着。”'
+  },
+  azhe: {
+    request: '“老板！《街角24H》的小样已经录好啦，连路过的猫都在副歌那段停下来听了。嗓子唱得有点干，照旧给我来点润喉或暖身的吧！”',
+    perfectReply: '“太合心意了！等周末出太阳，我在门口玻璃窗外给你现场弹完整版！”'
+  },
+  xiaoyu: {
+    request: '“老板我回来报喜啦！那天鼓起勇气递出了信，她也点头笑了！今天想挑点甜甜的或有纪念意义的，带去和她一起分享。”',
+    perfectReply: '“哇，太合适了！她说下次也要亲自来认识一下这位很厉害的便利店店长呢！”'
+  },
+  laozhou: {
+    request: '“早啊小老板！今天顺风，比平时早到五分钟。老规矩，来份扎实顶饱又提神的早点，开启今天的二十八站！”',
+    perfectReply: '“够劲儿！有你这口热乎早饭垫底，今天一路绿灯！”'
+  },
+  chenmo: {
+    request: '“告诉你个好消息，第三章编辑夸写得极好！不过第四章的雨夜追逐戏又让我有点头疼，来点提神清爽的帮我续续灵感吧。”',
+    perfectReply: '“绝了！一口下去画面感全出来了，等新书出版我一定给你寄签名本！”'
+  },
+  wanwan: {
+    request: '“我已经彻底熟悉这条街啦，还认识了隔壁画廊的朋友。今晚画完一张大稿，想买点好看的小甜点或明信片奖励一下自己！”',
+    perfectReply: '“好幸福呀！等我把这家的速写印成明信片，免费放你货架上卖好不好？”'
+  },
+  shenye: {
+    request: '“小老板精神不错呀！老头子昨晚睡得比平时沉多了，清晨溜达过来转转，帮我拿点软糯温和的带回去配茶喝。”',
+    perfectReply: '“嗯，火候和甜度都刚刚好。有空来我旧书店坐坐，给你留了一本绝版画册。”'
+  },
+  xinghe: {
+    request: '“昨晚真的拍到一颗超亮的火流星！我把照片洗出来塞进包里了。今晚山风还是有点凉，再来补给点保暖或星空系的小物吧！”',
+    perfectReply: '“完美装备！今晚要是有新流星划过，我一定替你的便利店许个愿。”'
+  },
+  huajuan: {
+    request: '“汪汪！（花卷已经轻车熟路了，一进门就自己坐在木柜台前歪头微笑，脖上的帆布袋叮当作响，等着熟客专属的美味。）”',
+    perfectReply: '“汪！（花卷欢快地摇着卷尾巴，叼着战利品像个凯旋的小骑士一样跑向门外。）”'
+  },
+  bailu: {
+    request: '“今天没穿磨脚的高跟鞋，换了最舒服的帆布鞋来逛你家店！刚布完新展，来点微酸气泡饮或精致甜点庆祝开幕！”',
+    perfectReply: '“干杯！顺便送你两张美术馆周末特展门票，打烊休息时记得来逛。”'
+  },
+  aman: {
+    request: '“小老板，今天给你带了一小束刚剪的洋甘菊！收摊前顺路进来暖暖手，照旧拿点温润清甜的小吃吧。”',
+    perfectReply: '“哎哟真贴心！店里被你打理得越来越暖和了，花儿插在这里肯定开得久。”'
+  },
+  qiyuan: {
+    request: '“评图全票通过拿了高分！老师还夸我连模型里的街角小店都做出了暖光细节——其实那就是照着你这儿做的。来份夜宵庆祝一下！”',
+    perfectReply: '“爽！今晚终于不用通宵切木板，可以光明正大地吃顿夜宵再睡个好觉啦！”'
+  },
+  xiaoli: {
+    request: '“今晚谢幕时掌声响了足足两分钟！卸完妆顺着灯光走过来，想来点温润护嗓的热饮和一块绵密甜点收尾。”',
+    perfectReply: '“真好呀，每一场演出的完美落幕，好像都离不开这一口街角甜意。”'
+  },
+  k09: {
+    request: '“哔哔——早安/晚安，人类店长！今日电量 78%，但我专门绕路来听一声门铃，顺便采购备用电池或冰饮维护散热系统。”',
+    perfectReply: '“叮咚！已将今日的温柔数据写入永久只读存储器，谢谢你，最好的人类朋友。”'
+  },
+  gucheng: {
+    request: '“已经顺利转正啦！今天想大方一点，多挑两样有仪式感的烘焙甜点和好喝的饮品，带回去和合租室友一起分享！”',
+    perfectReply: '“太赞了！每次走进来都觉得自己在这座大城市里又多了一个落脚点。”'
+  }
+};
+
+// ============================================================================
+// 每日营业 3 项小目标 (达成自动发放奖金到「可用零钱」)
+// ============================================================================
+
+export const DAILY_TASKS = [
+  {
+    id: 'serve_3',
+    label: '今日接待 3 位客人',
+    reward: 15,
+    target: 3,
+    progress: (daily) => daily.served || 0
+  },
+  {
+    id: 'perfect_2',
+    label: '达成 2 次 ★★★ 正中下怀',
+    reward: 20,
+    target: 2,
+    progress: (daily) => daily.perfects || 0
+  },
+  {
+    id: 'craft_1',
+    label: '使用 1 次微波加热或触发黄金套餐',
+    reward: 15,
+    target: 1,
+    progress: (daily) => (daily.heated || 0) + (daily.combos || 0)
+  }
+];
+
 

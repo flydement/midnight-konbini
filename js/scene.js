@@ -68,6 +68,7 @@ export class WindowScene {
       { x: -80, speed: 2.2, dir: 1, color: 'rgba(255, 226, 170, 0.35)' },
       { x: 900, speed: 1.7, dir: -1, color: 'rgba(225, 92, 74, 0.32)' }
     ];
+    this.ripples = [];
     this.rafId = null;
     this.time = 0;
 
@@ -76,6 +77,24 @@ export class WindowScene {
     this.resize();
     this.seedStaticElements();
     this.seedWeatherParticles();
+  }
+
+  addRipple(x, y) {
+    this.ripples.push({ x, y, r: 4, alpha: 0.65 });
+    for (let i = 0; i < 4; i++) {
+      const ang = (Math.PI * 2 * i) / 4 + Math.random() * 0.6;
+      this.ripples.push({
+        isSpark: true,
+        x,
+        y,
+        vx: Math.cos(ang) * (0.7 + Math.random() * 0.8),
+        vy: Math.sin(ang) * (0.7 + Math.random() * 0.8) - 0.35,
+        alpha: 0.85
+      });
+    }
+    if (this.ripples.length > 40) {
+      this.ripples.splice(0, this.ripples.length - 40);
+    }
   }
 
   setState({ period, weather }) {
@@ -369,5 +388,35 @@ export class WindowScene {
     warmWash.addColorStop(1, 'rgba(230, 168, 79, 0.14)');
     ctx.fillStyle = warmWash;
     ctx.fillRect(0, h * 0.55, w, h * 0.45);
+
+    // 7. Interactive tap ripples & warm sparks
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      if (rp.isSpark) {
+        rp.x += rp.vx;
+        rp.y += rp.vy;
+        rp.alpha -= 0.022;
+        if (rp.alpha <= 0) {
+          this.ripples.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 226, 166, ${rp.alpha})`;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        rp.r += 1.45;
+        rp.alpha -= 0.018;
+        if (rp.alpha <= 0) {
+          this.ripples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(255, 228, 178, ${rp.alpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
   }
 }

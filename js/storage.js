@@ -1,8 +1,8 @@
 // ============================================================================
-// LocalStorage Persistence, Revenue Ledger & Upgrades for Midnight Konbini v3
+// LocalStorage Persistence, Daily Shifts, Combos & Settings for v4
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS } from './data.js';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS } from './data.js';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 
@@ -17,25 +17,41 @@ function pickDailySpecials() {
   return shuffled.slice(0, 2).map((it) => it.id);
 }
 
+function defaultDailyState(today) {
+  return {
+    date: today,
+    served: 0,
+    perfects: 0,
+    heated: 0,
+    combos: 0,
+    claimedIds: []
+  };
+}
+
 function defaultState() {
   const today = todayKey();
   return {
+    shopTitle: '街角微光便利店',
+    ownerName: '值班店长',
     firstVisitDate: today,
     visitDays: [today],
     servedCount: 0,
+    heatedCount: 0,
     totalRevenue: 0,
-    balance: 0,           // Spendable store cash (does not lower totalRevenue)
+    balance: 0,
     totalTips: 0,
-    dailyRevenue: {},     // { [YYYY-MM-DD]: number }
-    dailyServed: {},      // { [YYYY-MM-DD]: number }
+    dailyRevenue: {},
+    dailyServed: {},
     dailySpecialDate: today,
     dailySpecialIds: pickDailySpecials(),
-    ownedUpgrades: [],    // e.g. ['lanterns', 'jukebox', ...]
+    dailyTasksState: defaultDailyState(today),
+    ownedUpgrades: [],
+    discoveredCombos: [],
     focusMinutes: 0,
     receiptCounter: 1001,
-    metCustomers: {},     // { [customerId]: { count, bestMatch } }
+    metCustomers: {},
     unlockedCurios: ['courage_can', 'cloud_candy'],
-    receipts: []          // Recent receipts (up to 40)
+    receipts: []
   };
 }
 
@@ -51,26 +67,32 @@ export function loadStoreData() {
     const merged = { ...defaultState(), ...parsed };
     const today = todayKey();
 
-    // Migrate older saves that didn't track spendable balance separately
     if (typeof parsed.balance !== 'number') {
       merged.balance = merged.totalRevenue || 0;
     }
-    if (!Array.isArray(merged.ownedUpgrades)) {
-      merged.ownedUpgrades = [];
-    }
+    if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
+    if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
+    if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
+    if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
+    if (!merged.ownerName) merged.ownerName = '值班店长';
+
     if (!Array.isArray(merged.visitDays)) merged.visitDays = [today];
-    if (!merged.visitDays.includes(today)) {
-      merged.visitDays.push(today);
-    }
-    if (!merged.dailyRevenue || typeof merged.dailyRevenue !== 'object') {
-      merged.dailyRevenue = {};
-    }
-    if (!merged.dailyServed || typeof merged.dailyServed !== 'object') {
-      merged.dailyServed = {};
-    }
-    if (merged.dailySpecialDate !== today || !Array.isArray(merged.dailySpecialIds) || merged.dailySpecialIds.length < 2) {
+    if (!merged.visitDays.includes(today)) merged.visitDays.push(today);
+
+    if (!merged.dailyRevenue || typeof merged.dailyRevenue !== 'object') merged.dailyRevenue = {};
+    if (!merged.dailyServed || typeof merged.dailyServed !== 'object') merged.dailyServed = {};
+
+    if (
+      merged.dailySpecialDate !== today ||
+      !Array.isArray(merged.dailySpecialIds) ||
+      merged.dailySpecialIds.length < 2
+    ) {
       merged.dailySpecialDate = today;
       merged.dailySpecialIds = pickDailySpecials();
+    }
+
+    if (!merged.dailyTasksState || merged.dailyTasksState.date !== today) {
+      merged.dailyTasksState = defaultDailyState(today);
     }
 
     saveStoreData(merged);
@@ -123,6 +145,23 @@ export function getStoreLevelInfo(totalRevenue) {
   return { current, next, progress };
 }
 
+export function checkAndClaimDailyTasks(data) {
+  const today = todayKey();
+  if (!data.dailyTasksState || data.dailyTasksState.date !== today) {
+    data.dailyTasksState = defaultDailyState(today);
+  }
+  const claimedNow = [];
+  DAILY_TASKS.forEach((task) => {
+    if (data.dailyTasksState.claimedIds.includes(task.id)) return;
+    if (task.progress(data.dailyTasksState) >= task.target) {
+      data.dailyTasksState.claimedIds.push(task.id);
+      data.balance = (data.balance || 0) + task.reward;
+      claimedNow.push(task);
+    }
+  });
+  return claimedNow;
+}
+
 export function checkAndUnlockCurios(data) {
   const newlyUnlocked = [];
   const rules = [
@@ -141,4 +180,25 @@ export function checkAndUnlockCurios(data) {
   });
 
   return newlyUnlocked;
+}
+
+export function exportSaveJSON(data) {
+  const payload = JSON.stringify(data, null, 2);
+  const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `midnight-konbini-save-${todayKey()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function importSaveJSON(rawText) {
+  const parsed = JSON.parse(rawText);
+  if (!parsed || typeof parsed !== 'object' || typeof parsed.servedCount !== 'number') {
+    throw new Error('无效的便利店存档文件');
+  }
+  const merged = { ...defaultState(), ...parsed };
+  saveStoreData(merged);
+  return merged;
 }

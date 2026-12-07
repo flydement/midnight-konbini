@@ -1,5 +1,5 @@
 // ============================================================================
-// 24H 街角微光便利店 · v3 Main Application Controller
+// 24H 街角微光便利店 · v4 Main Application Controller
 // ============================================================================
 
 import {
@@ -10,7 +10,11 @@ import {
   UPGRADES,
   STORE_EVENTS,
   GUEST_NOTES,
-  ACHIEVEMENTS
+  ACHIEVEMENTS,
+  HEATABLE_IDS,
+  COMBOS,
+  REVISIT_STORIES,
+  DAILY_TASKS
 } from './data.js';
 import { audioEngine } from './audio.js';
 import { WindowScene } from './scene.js';
@@ -21,13 +25,17 @@ import {
   hasUpgrade,
   getEffectiveItemPrice,
   getTodayRevenue,
+  getTodayServed,
   getStoreLevelInfo,
-  checkAndUnlockCurios
+  checkAndClaimDailyTasks,
+  checkAndUnlockCurios,
+  exportSaveJSON,
+  importSaveJSON
 } from './storage.js';
 import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js';
 
 const MAX_TRAY_ITEMS = 3;
-const storeData = loadStoreData();
+let storeData = loadStoreData();
 
 const state = {
   mode: 'counter',          // 'counter' | 'focus' | 'almanac'
@@ -37,7 +45,11 @@ const state = {
   activeShelf: 'hot',
   activeEventIndex: Math.floor(Math.random() * STORE_EVENTS.length),
   trayItemIds: [],          // Up to 3 item IDs
+  trayHeated: false,
+  isHeating: false,
+  manekiPettedThisTurn: false,
   currentCustomer: null,
+  isRevisitTurn: false,
   customerServed: false,
   currentReceipt: null,
   almanacTab: 'upgrades',
@@ -52,6 +64,7 @@ const state = {
 // ---- DOM References ----
 const dom = {
   appShell: document.getElementById('appShell'),
+  storeTitleText: document.getElementById('storeTitleText'),
   storeLevelTag: document.getElementById('storeLevelTag'),
   statDays: document.getElementById('statDays'),
   almanacBadge: document.getElementById('almanacBadge'),
@@ -80,11 +93,13 @@ const dom = {
   balanceVal: document.getElementById('balanceVal'),
   levelProgressText: document.getElementById('levelProgressText'),
   levelBarFill: document.getElementById('levelBarFill'),
+  printDailyReportBtn: document.getElementById('printDailyReportBtn'),
 
-  // Chalkboard Event
+  // Chalkboard Event & Daily Tasks
   eventTitle: document.getElementById('eventTitle'),
   eventDesc: document.getElementById('eventDesc'),
   openShopShortcutBtn: document.getElementById('openShopShortcutBtn'),
+  dailyTasksStrip: document.getElementById('dailyTasksStrip'),
 
   // Counter
   idleCounter: document.getElementById('idleCounter'),
@@ -107,8 +122,10 @@ const dom = {
   trayCount: document.getElementById('trayCount'),
   trayPrice: document.getElementById('trayPrice'),
   revenuePop: document.getElementById('revenuePop'),
+  comboPreviewBanner: document.getElementById('comboPreviewBanner'),
   traySlot: document.getElementById('traySlot'),
   checkoutBtn: document.getElementById('checkoutBtn'),
+  heatTrayBtn: document.getElementById('heatTrayBtn'),
   clearTrayBtn: document.getElementById('clearTrayBtn'),
 
   // Receipt
@@ -138,6 +155,7 @@ const dom = {
   almanacTodayRevenue: document.getElementById('almanacTodayRevenue'),
   almanacServed: document.getElementById('almanacServed'),
   almanacCustomers: document.getElementById('almanacCustomers'),
+  almanacCombos: document.getElementById('almanacCombos'),
   almanacCurios: document.getElementById('almanacCurios'),
   almanacFocus: document.getElementById('almanacFocus'),
   subtabBtns: document.querySelectorAll('.subtab-btn'),
@@ -154,7 +172,7 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     dom.toast.classList.remove('is-visible');
-  }, 3200);
+  }, 3400);
 }
 
 // ---- Time & Period Detection ----
@@ -189,24 +207,40 @@ function updateClockAndPeriod(scene) {
   }
 }
 
-// ---- Active Chalkboard Event ----
+// ---- Active Chalkboard Event & Daily Tasks ----
 function getActiveEvent() {
   return STORE_EVENTS[state.activeEventIndex % STORE_EVENTS.length];
 }
 
-function renderChalkboardEvent() {
+function renderChalkboardAndTasks() {
   const ev = getActiveEvent();
   dom.eventTitle.textContent = ev.title;
   dom.eventDesc.textContent = ev.desc;
+
+  const daily = storeData.dailyTasksState || { claimedIds: [] };
+  dom.dailyTasksStrip.innerHTML = DAILY_TASKS.map((task) => {
+    const done = daily.claimedIds.includes(task.id);
+    const prog = Math.min(task.target, task.progress(daily));
+    return `
+      <span class="task-pill ${done ? 'is-done' : ''}">
+        <span>${done ? '✓' : '○'} ${task.label} (${prog}/${task.target})</span>
+        <span class="task-reward">${done ? '已领' : `+¥${task.reward}`}</span>
+      </span>
+    `;
+  }).join('');
 }
 
 function rotateStoreEvent() {
   state.activeEventIndex = (state.activeEventIndex + 1) % STORE_EVENTS.length;
-  renderChalkboardEvent();
+  renderChalkboardAndTasks();
 }
 
-// ---- Sync Unlockable Storefront Decorations & Audio ----
+// ---- Sync Storefront Decorations & Custom Brand ----
 function syncStoreDecorations() {
+  const title = storeData.shopTitle || '街角微光便利店';
+  dom.storeTitleText.textContent = title;
+  document.title = `24H ${title} · Midnight Konbini`;
+
   dom.decorLanterns.classList.toggle('is-hidden', !hasUpgrade(storeData, 'lanterns'));
   dom.decorManeki.classList.toggle('is-hidden', !hasUpgrade(storeData, 'maneki_neko'));
 
@@ -245,6 +279,7 @@ function updateHeaderAndLedger() {
   }
 
   syncStoreDecorations();
+  renderChalkboardAndTasks();
 }
 
 function triggerRevenuePop(amount) {
@@ -293,6 +328,15 @@ function isDailySpecial(itemId) {
   return Array.isArray(storeData.dailySpecialIds) && storeData.dailySpecialIds.includes(itemId);
 }
 
+function isHeatable(itemId) {
+  return HEATABLE_IDS.includes(itemId);
+}
+
+function detectActiveCombo(itemIds) {
+  if (itemIds.length < 2) return null;
+  return COMBOS.find((c) => c.match(itemIds)) || null;
+}
+
 function renderShelf() {
   const shelfItems = ITEMS.filter((it) => it.shelf === state.activeShelf);
 
@@ -300,6 +344,7 @@ function renderShelf() {
     const unlocked = isItemUnlocked(item);
     const isSelected = state.trayItemIds.includes(item.id);
     const special = isDailySpecial(item.id);
+    const heatable = isHeatable(item.id);
     const effPrice = getEffectiveItemPrice(item, storeData);
     const priceLabel = effPrice === 0 ? '故事交换' : `¥${effPrice}`;
 
@@ -328,6 +373,7 @@ function renderShelf() {
         <h3 class="item-name">${item.name}</h3>
         <p class="item-desc">${item.desc}</p>
         <div class="item-tags">
+          ${heatable ? '<span class="item-heat-tag">♨ 可加热</span>' : ''}
           ${item.tags.map((t) => `<span class="item-tag">${t}</span>`).join('')}
         </div>
       </button>
@@ -340,6 +386,7 @@ function renderShelf() {
 }
 
 function toggleTrayItem(itemId) {
+  if (state.isHeating) return;
   const existingIdx = state.trayItemIds.indexOf(itemId);
   if (existingIdx !== -1) {
     state.trayItemIds.splice(existingIdx, 1);
@@ -351,18 +398,29 @@ function toggleTrayItem(itemId) {
     state.trayItemIds.push(itemId);
     audioEngine.playScanBeep();
   }
+
+  if (!state.trayItemIds.some((id) => isHeatable(id))) {
+    state.trayHeated = false;
+  }
+
   renderShelf();
   renderTray();
 }
 
 function removeTrayItem(itemId) {
+  if (state.isHeating) return;
   state.trayItemIds = state.trayItemIds.filter((id) => id !== itemId);
+  if (!state.trayItemIds.some((id) => isHeatable(id))) {
+    state.trayHeated = false;
+  }
   renderShelf();
   renderTray();
 }
 
 function clearTray() {
+  if (state.isHeating) return;
   state.trayItemIds = [];
+  state.trayHeated = false;
   renderShelf();
   renderTray();
 }
@@ -373,9 +431,57 @@ function getTrayItems() {
     .filter(Boolean);
 }
 
+// ---- Microwave Heating Interaction ----
+function handleHeatTray() {
+  if (state.isHeating || state.trayHeated) return;
+  const hasHeatable = state.trayItemIds.some((id) => isHeatable(id));
+  if (!hasHeatable) return;
+
+  state.isHeating = true;
+  audioEngine.playMicrowaveCycle();
+  renderTray();
+
+  setTimeout(() => {
+    state.isHeating = false;
+    state.trayHeated = true;
+    renderTray();
+    const isColdWeather = state.weather === 'rain' || state.weather === 'snow';
+    showToast(isColdWeather ? '叮！热气腾腾的美味出炉（雨雪天加热加成 +¥3）' : '叮！微波加热完成，递给客人更暖心 (+¥2)');
+  }, 1150);
+}
+
 function renderTray() {
   const items = getTrayItems();
   dom.trayCount.textContent = String(items.length);
+
+  // Live Golden Combo Banner
+  const combo = detectActiveCombo(state.trayItemIds);
+  if (combo) {
+    dom.comboPreviewBanner.classList.remove('is-hidden');
+    dom.comboPreviewBanner.innerHTML = `
+      <span>✨ 触发套餐：${combo.name}</span>
+      <strong>+¥${combo.bonus}</strong>
+    `;
+  } else {
+    dom.comboPreviewBanner.classList.add('is-hidden');
+  }
+
+  // Microwave button state
+  const hasHeatable = state.trayItemIds.some((id) => isHeatable(id));
+  const heatBonusPreview = state.weather === 'rain' || state.weather === 'snow' ? 3 : 2;
+  dom.heatTrayBtn.classList.toggle('is-heating', state.isHeating);
+  dom.heatTrayBtn.classList.toggle('is-heated', state.trayHeated);
+
+  if (state.isHeating) {
+    dom.heatTrayBtn.disabled = true;
+    dom.heatTrayBtn.textContent = '♨ 加热中…';
+  } else if (state.trayHeated) {
+    dom.heatTrayBtn.disabled = true;
+    dom.heatTrayBtn.textContent = `♨ 已加热 (+¥${heatBonusPreview})`;
+  } else {
+    dom.heatTrayBtn.disabled = !hasHeatable || state.customerServed;
+    dom.heatTrayBtn.textContent = `♨ 微波加热 (+¥${heatBonusPreview})`;
+  }
 
   if (items.length === 0) {
     dom.trayPrice.textContent = '¥0.00';
@@ -392,11 +498,12 @@ function renderTray() {
   dom.trayPrice.textContent = `¥${subtotal.toFixed(2)}`;
   dom.traySlot.innerHTML = items.map((it) => {
     const effPrice = getEffectiveItemPrice(it, storeData);
+    const heatedMark = state.trayHeated && isHeatable(it.id) ? ' ♨' : '';
     return `
       <div class="tray-item-row">
         <div class="item-icon">${it.icon}</div>
         <div class="tray-item-meta">
-          <p class="tray-item-name">${it.name}</p>
+          <p class="tray-item-name">${it.name}${heatedMark}</p>
         </div>
         <span class="tray-item-price">${effPrice === 0 ? '奇物' : `¥${effPrice}`}</span>
         <button class="tray-remove-btn" type="button" data-remove-id="${it.id}" aria-label="移出托盘">×</button>
@@ -408,12 +515,14 @@ function renderTray() {
     btn.addEventListener('click', () => removeTrayItem(btn.dataset.removeId));
   });
 
-  const canCheckout = Boolean(state.currentCustomer && !state.customerServed && state.mode === 'counter');
+  const canCheckout = Boolean(
+    state.currentCustomer && !state.customerServed && !state.isHeating && state.mode === 'counter'
+  );
   dom.checkoutBtn.disabled = !canCheckout;
   dom.checkoutBtn.textContent = state.currentCustomer
     ? (state.customerServed ? '本次已结账' : `扫码结账 (${items.length}件) · 递给${state.currentCustomer.name}`)
     : '请先摇响门铃迎接客人';
-  dom.clearTrayBtn.disabled = false;
+  dom.clearTrayBtn.disabled = state.isHeating;
 }
 
 // ---- Counter Customer Loop ----
@@ -439,15 +548,20 @@ function pickNextCustomer() {
 
 function getFamiliarityLabel(count) {
   if (!count) return '初访客人';
-  if (count === 1) return '二次回访';
+  if (count === 1) return '熟客 · 二段故事';
   if (count < 4) return `熟客 · 第 ${count + 1} 次`;
   return `老朋友 · 第 ${count + 1} 次`;
 }
 
 function inviteCustomer() {
   const customer = pickNextCustomer();
+  const visitInfo = storeData.metCustomers[customer.id];
+  const isRevisit = Boolean(visitInfo && visitInfo.count >= 1 && REVISIT_STORIES[customer.id]);
+
   state.currentCustomer = customer;
+  state.isRevisitTurn = isRevisit;
   state.customerServed = false;
+  state.manekiPettedThisTurn = false;
 
   audioEngine.playDoorChime();
 
@@ -455,13 +569,15 @@ function inviteCustomer() {
   dom.customerStage.classList.remove('is-hidden');
   dom.afterCheckoutActions.classList.add('is-hidden');
 
-  const visitInfo = storeData.metCustomers[customer.id];
   dom.customerPortraitWrap.innerHTML = customer.portrait;
   dom.customerName.textContent = customer.name;
   dom.customerRole.textContent = customer.role;
   dom.customerVisitTag.textContent = getFamiliarityLabel(visitInfo ? visitInfo.count : 0);
 
-  dom.dialogueText.textContent = customer.request;
+  dom.dialogueText.textContent = isRevisit
+    ? REVISIT_STORIES[customer.id].request
+    : customer.request;
+
   dom.dialogueHints.innerHTML = customer.hints
     .map((h) => `<span class="hint-chip"># ${h}</span>`)
     .join('');
@@ -484,7 +600,7 @@ function evaluateComboMatch(customer, items) {
 
 function handleCheckout() {
   const items = getTrayItems();
-  if (!state.currentCustomer || state.customerServed || items.length === 0) return;
+  if (!state.currentCustomer || state.customerServed || state.isHeating || items.length === 0) return;
 
   const customer = state.currentCustomer;
   const prevLevel = getStoreLevelInfo(storeData.totalRevenue || 0).current.level;
@@ -497,6 +613,9 @@ function handleCheckout() {
     warm: '★★☆ 暖心合意',
     curious: '★☆☆ 意外惊喜'
   };
+
+  const activeCombo = detectActiveCombo(state.trayItemIds);
+  const wasHeated = state.trayHeated && items.some((it) => isHeatable(it.id));
 
   // Base subtotal with facility upgrades
   const baseSubtotal = items.reduce((sum, it) => sum + getEffectiveItemPrice(it, storeData), 0);
@@ -511,6 +630,24 @@ function handleCheckout() {
     bonusReasons.push('合意小费');
   }
 
+  // Microwave heating service bonus
+  if (wasHeated) {
+    const heatBonus = state.weather === 'rain' || state.weather === 'snow' ? 3 : 2;
+    tipBonus += heatBonus;
+    bonusReasons.push('微波加热♨');
+  }
+
+  // Golden Combo bonus
+  let newlyDiscoveredCombo = null;
+  if (activeCombo) {
+    tipBonus += activeCombo.bonus;
+    bonusReasons.push('黄金套餐');
+    if (!storeData.discoveredCombos.includes(activeCombo.id)) {
+      storeData.discoveredCombos.push(activeCombo.id);
+      newlyDiscoveredCombo = activeCombo.name;
+    }
+  }
+
   // Daily special +20%
   if (items.some((it) => isDailySpecial(it.id)) && baseSubtotal > 0) {
     tipBonus += Math.max(2, Math.round(baseSubtotal * 0.2));
@@ -522,7 +659,7 @@ function handleCheckout() {
   const hitsEvent = items.some((it) => it.shelf === ev.bonusShelf || (ev.bonusItem && it.id === ev.bonusItem));
   if (hitsEvent) {
     tipBonus += ev.bonusAmount;
-    bonusReasons.push('黑板报加成');
+    bonusReasons.push('黑板报');
   }
 
   // Upgrade bonuses
@@ -550,10 +687,16 @@ function handleCheckout() {
 
   state.customerServed = true;
   const namesJoined = items.map((it) => it.name).join(' + ');
-  dom.dialogueText.textContent = customer.responses[matchType];
+  const replyText =
+    state.isRevisitTurn && matchType === 'perfect' && REVISIT_STORIES[customer.id]
+      ? REVISIT_STORIES[customer.id].perfectReply
+      : customer.responses[matchType];
+
+  dom.dialogueText.textContent = replyText;
   dom.dialogueHints.innerHTML = `
     <span class="hint-chip">${matchLabels[matchType]}</span>
     <span class="hint-chip">实收 ¥${orderTotal}${tipBonus > 0 ? `（含 +¥${tipBonus} 加成）` : ''}</span>
+    ${activeCombo ? `<span class="hint-chip">✨ ${activeCombo.name}</span>` : ''}
   `;
   dom.afterCheckoutActions.classList.remove('is-hidden');
 
@@ -567,6 +710,18 @@ function handleCheckout() {
   storeData.dailyRevenue[today] = (storeData.dailyRevenue[today] || 0) + orderTotal;
   storeData.dailyServed[today] = (storeData.dailyServed[today] || 0) + 1;
 
+  if (wasHeated) {
+    storeData.heatedCount = (storeData.heatedCount || 0) + 1;
+  }
+
+  // Update Daily Shift Tasks
+  const daily = storeData.dailyTasksState;
+  daily.served += 1;
+  if (matchType === 'perfect') daily.perfects += 1;
+  if (wasHeated) daily.heated += 1;
+  if (activeCombo) daily.combos += 1;
+  const claimedTasks = checkAndClaimDailyTasks(storeData);
+
   const prev = storeData.metCustomers[customer.id] || { count: 0, bestMatch: 'curious' };
   const rank = { curious: 1, warm: 2, perfect: 3 };
   storeData.metCustomers[customer.id] = {
@@ -577,10 +732,11 @@ function handleCheckout() {
   const newlyUnlocked = checkAndUnlockCurios(storeData);
   const newLevelInfo = getStoreLevelInfo(storeData.totalRevenue);
 
-  // Build multi-item receipt
+  // Build thermal receipt
   const receipt = createReceiptRecord({
     receiptNo: storeData.receiptCounter,
     type: 'sale',
+    shopTitle: storeData.shopTitle,
     periodLabel: PERIODS[state.currentPeriod].label,
     weatherLabel: WEATHERS[state.weather].label,
     customerName: customer.name,
@@ -592,7 +748,11 @@ function handleCheckout() {
         priceText: p === 0 ? '故事交换' : `¥${p.toFixed(2)}`
       };
     }),
-    bonusText: tipBonus > 0 ? `+¥${tipBonus.toFixed(2)} (${bonusReasons.slice(0, 2).join('·')})` : '',
+    comboName: activeCombo ? activeCombo.name : '',
+    heated: wasHeated,
+    bonusText: tipBonus > 0
+      ? `+¥${tipBonus.toFixed(2)} (${bonusReasons[0]}${bonusReasons.length > 1 ? `等${bonusReasons.length}项` : ''})`
+      : '',
     priceText: `¥${orderTotal.toFixed(2)}`,
     matchLabel: matchLabels[matchType],
     goldStamp: hasUpgrade(storeData, 'gold_stamp')
@@ -613,13 +773,53 @@ function handleCheckout() {
     rotateStoreEvent();
   }
 
+  // Priority celebration toasts
   if (newLevelInfo.current.level > prevLevel) {
     showToast(`恭喜升级为「Lv.${newLevelInfo.current.level} ${newLevelInfo.current.title}」！`);
+  } else if (claimedTasks.length > 0) {
+    const rewardSum = claimedTasks.reduce((s, t) => s + t.reward, 0);
+    showToast(`达成今日目标「${claimedTasks[0].label}」，奖金 +¥${rewardSum} 已入账！`);
+  } else if (newlyDiscoveredCombo) {
+    showToast(`发现隐藏黄金套餐：「${newlyDiscoveredCombo}」(+¥5)`);
   } else if (newlyUnlocked.length > 0) {
     showToast(`神秘特调架解锁新奇物：${newlyUnlocked.join('、')}`);
   } else if (matchType === 'perfect' && !wasAlreadyPerfect) {
     showToast(`${customer.name} 在「留言便签墙」留下了手写便签！`);
   }
+}
+
+// ---- Print Daily Business Report Thermal Receipt ----
+function printDailyReport() {
+  const todayRev = getTodayRevenue(storeData);
+  const todayCount = getTodayServed(storeData);
+  const levelInfo = getStoreLevelInfo(storeData.totalRevenue || 0);
+  storeData.receiptCounter += 1;
+
+  const receipt = createReceiptRecord({
+    receiptNo: storeData.receiptCounter,
+    type: 'report',
+    shopTitle: storeData.shopTitle,
+    periodLabel: PERIODS[state.currentPeriod].label,
+    weatherLabel: WEATHERS[state.weather].label,
+    customerName: storeData.ownerName || '值班店长',
+    itemName: '今日营业日报',
+    lineItems: [
+      { name: '今日接待人次', priceText: `${todayCount} 位` },
+      { name: '累计总营业额', priceText: `¥${storeData.totalRevenue || 0}` },
+      { name: '黄金套餐发现', priceText: `${storeData.discoveredCombos.length} / ${COMBOS.length}` },
+      { name: '累计安静值班', priceText: `${storeData.focusMinutes} 分钟` }
+    ],
+    priceText: `¥${todayRev.toFixed(2)}`,
+    matchLabel: `Lv.${levelInfo.current.level} ${levelInfo.current.title}`,
+    goldStamp: hasUpgrade(storeData, 'gold_stamp')
+  });
+
+  storeData.receipts.unshift(receipt);
+  if (storeData.receipts.length > 40) storeData.receipts.pop();
+  saveStoreData(storeData);
+
+  displayReceipt(receipt);
+  showToast('已打印今日营业总结小票，可一键保存 PNG！');
 }
 
 // ---- Purchase Store Upgrade ----
@@ -727,9 +927,10 @@ function completeFocusSession(minutesCompleted) {
   const receipt = createReceiptRecord({
     receiptNo: storeData.receiptCounter,
     type: 'focus',
+    shopTitle: storeData.shopTitle,
     periodLabel: PERIODS[state.currentPeriod].label,
     weatherLabel: WEATHERS[state.weather].label,
-    customerName: '店长本人',
+    customerName: storeData.ownerName || '值班店长',
     itemName: taskNote,
     priceText: `${mins} 分钟`,
     matchLabel: '★ 值班打卡完成',
@@ -748,7 +949,7 @@ function completeFocusSession(minutesCompleted) {
   updateFocusDisplay();
 }
 
-// ---- Almanac, Upgrades, Notes & Achievements View ----
+// ---- Almanac, Upgrades, Combos, Notes, Achievements & Settings ----
 function renderAlmanac() {
   const metCount = Object.keys(storeData.metCustomers).length;
   const totalCurios = ITEMS.filter((it) => it.isCurio).length;
@@ -758,6 +959,7 @@ function renderAlmanac() {
   dom.almanacTodayRevenue.textContent = `¥${getTodayRevenue(storeData)}`;
   dom.almanacServed.textContent = String(storeData.servedCount);
   dom.almanacCustomers.textContent = `${metCount} / ${CUSTOMERS.length}`;
+  dom.almanacCombos.textContent = `${storeData.discoveredCombos.length}/${COMBOS.length}`;
   dom.almanacCurios.textContent = `${storeData.unlockedCurios.length} / ${totalCurios}`;
   dom.almanacFocus.textContent = `${storeData.focusMinutes} min`;
 
@@ -792,6 +994,26 @@ function renderAlmanac() {
     dom.almanacContent.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
       btn.addEventListener('click', () => buyUpgrade(btn.dataset.buyUpgrade));
     });
+  } else if (state.almanacTab === 'combos') {
+    dom.almanacContent.innerHTML = COMBOS.map((combo) => {
+      const found = storeData.discoveredCombos.includes(combo.id);
+      return `
+        <article class="almanac-card ${found ? 'is-owned' : 'is-undiscovered'}">
+          <div class="almanac-card-head">
+            <div class="almanac-avatar">${found ? '✨' : '?'}</div>
+            <div>
+              <h3 class="almanac-title">${found ? combo.name : '未发现的黄金套餐'}</h3>
+              <p class="almanac-sub">${found ? `组合触发加成 +¥${combo.bonus}` : `搭配线索：${combo.hint}`}</p>
+            </div>
+          </div>
+          <p class="almanac-story">${found ? combo.desc : '试着按线索把两件商品同时放入收银托盘，即可触发隐藏套餐！'}</p>
+          <div class="almanac-meta-row">
+            <span>${found ? '已收录进套餐菜单' : '待发现'}</span>
+            <span>+¥${combo.bonus} 奖金</span>
+          </div>
+        </article>
+      `;
+    }).join('');
   } else if (state.almanacTab === 'customers') {
     dom.almanacContent.innerHTML = CUSTOMERS.map((c) => {
       const record = storeData.metCustomers[c.id];
@@ -812,6 +1034,7 @@ function renderAlmanac() {
       }
 
       const matchMap = { perfect: '★★★ 绝配默契', warm: '★★☆ 暖心相熟', curious: '★☆☆ 奇妙初遇' };
+      const ch2Unlocked = record.count >= 2 ? ' · 二段故事已解锁' : '';
       return `
         <article class="almanac-card">
           <div class="almanac-card-head">
@@ -823,7 +1046,7 @@ function renderAlmanac() {
           </div>
           <p class="almanac-story">${c.bio}</p>
           <div class="almanac-meta-row">
-            <span>光顾 ${record.count} 次 · ${periodNames}</span>
+            <span>光顾 ${record.count} 次${ch2Unlocked}</span>
             <span>${matchMap[record.bestMatch]}</span>
           </div>
         </article>
@@ -852,7 +1075,7 @@ function renderAlmanac() {
             <div class="almanac-avatar">${it.icon}</div>
             <div>
               <h3 class="almanac-title">${it.name}</h3>
-              <p class="almanac-sub">${effPrice === 0 ? '神秘奇物 · 故事交换' : `当前售价 ¥${effPrice}`}${isDailySpecial(it.id) ? ' · 今日推荐' : ''}</p>
+              <p class="almanac-sub">${effPrice === 0 ? '神秘奇物 · 故事交换' : `当前售价 ¥${effPrice}`}${isDailySpecial(it.id) ? ' · 今日推荐' : ''}${isHeatable(it.id) ? ' · ♨可加热' : ''}</p>
             </div>
           </div>
           <p class="almanac-story">${it.desc}</p>
@@ -899,12 +1122,74 @@ function renderAlmanac() {
         </article>
       `;
     }).join('');
+  } else if (state.almanacTab === 'settings') {
+    dom.almanacContent.innerHTML = `
+      <article class="almanac-card">
+        <h3 class="almanac-title">自定义门店招牌</h3>
+        <p class="almanac-story">修改后将同步显示在页面顶部及每一张打印出的热敏纸小票上。</p>
+        <div class="settings-field">
+          <label for="inputShopTitle">便利店名称（前缀自带 24H）</label>
+          <input type="text" id="inputShopTitle" class="settings-input" maxlength="16" value="${storeData.shopTitle || '街角微光便利店'}" />
+        </div>
+        <div class="settings-field">
+          <label for="inputOwnerName">值班店长昵称</label>
+          <input type="text" id="inputOwnerName" class="settings-input" maxlength="12" value="${storeData.ownerName || '值班店长'}" />
+        </div>
+        <div class="settings-actions">
+          <button class="btn-primary btn-sm" id="saveBrandBtn" type="button">保存招牌设置</button>
+        </div>
+      </article>
+
+      <article class="almanac-card">
+        <h3 class="almanac-title">营业存档备份与恢复</h3>
+        <p class="almanac-story">所有营业额、装潢、图鉴和小票都保存在本地浏览器。你可以随时导出 JSON 文件备份，或在其他设备导入继续经营。</p>
+        <div class="settings-actions">
+          <button class="btn-secondary btn-sm" id="exportSaveBtn" type="button">导出存档 JSON</button>
+          <button class="btn-ghost btn-sm" id="importSaveBtn" type="button">导入存档 JSON</button>
+          <input type="file" id="importSaveFile" accept="application/json" class="sr-only" />
+        </div>
+      </article>
+    `;
+
+    document.getElementById('saveBrandBtn').addEventListener('click', () => {
+      const nextTitle = document.getElementById('inputShopTitle').value.trim() || '街角微光便利店';
+      const nextOwner = document.getElementById('inputOwnerName').value.trim() || '值班店长';
+      storeData.shopTitle = nextTitle;
+      storeData.ownerName = nextOwner;
+      saveStoreData(storeData);
+      syncStoreDecorations();
+      showToast(`招牌已更新为「24H ${nextTitle}」`);
+    });
+
+    document.getElementById('exportSaveBtn').addEventListener('click', () => {
+      exportSaveJSON(storeData);
+      showToast('已导出便利店营业存档 JSON');
+    });
+
+    const fileInput = document.getElementById('importSaveFile');
+    document.getElementById('importSaveBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          storeData = importSaveJSON(String(reader.result));
+          updateHeaderAndLedger();
+          renderAlmanac();
+          showToast('存档已成功恢复！欢迎回到你的便利店');
+        } catch (err) {
+          showToast(err.message || '导入失败，请检查文件格式');
+        }
+      };
+      reader.readAsText(file);
+    });
   } else {
     if (storeData.receipts.length === 0) {
       dom.almanacContent.innerHTML = `
         <article class="almanac-card">
           <h3 class="almanac-title">小票夹还是空的</h3>
-          <p class="almanac-story">招待一位客人，或完成一次安静值班后，打印出的热敏纸小票都会收藏在这里。</p>
+          <p class="almanac-story">招待一位客人、完成专注值班或打印今日营业日报后，热敏纸小票都会收藏在这里。</p>
         </article>
       `;
       return;
@@ -914,7 +1199,7 @@ function renderAlmanac() {
       <article class="almanac-card">
         <div class="almanac-card-head">
           <div>
-            <h3 class="almanac-title">${r.type === 'focus' ? '值班打卡' : r.customerName} · ${r.itemName}</h3>
+            <h3 class="almanac-title">${r.type === 'report' ? '今日营业日报' : r.type === 'focus' ? '值班打卡' : r.customerName} · ${r.itemName}</h3>
             <p class="almanac-sub">NO.${r.receiptNo} · ${r.timestamp} · ${r.periodLabel}/${r.weatherLabel}</p>
           </div>
         </div>
@@ -958,12 +1243,32 @@ function init() {
   updateClockAndPeriod(scene);
   setInterval(() => updateClockAndPeriod(scene), 15000);
 
-  renderChalkboardEvent();
   updateHeaderAndLedger();
   renderShelf();
   renderTray();
   updateFocusDisplay();
   syncSoundToggleUI();
+
+  // Interactive storefront glass ripple on tap
+  dom.windowStage.addEventListener('click', (e) => {
+    if (e.target.closest('button, input, select, .dialogue-box, .idle-card, .focus-panel')) return;
+    const rect = dom.windowStage.getBoundingClientRect();
+    scene.addRipple(e.clientX - rect.left, e.clientY - rect.top);
+  });
+
+  // Maneki-Neko lucky cat Easter egg
+  dom.decorManeki.addEventListener('click', () => {
+    audioEngine.playLuckyCatChime();
+    if (!state.manekiPettedThisTurn) {
+      state.manekiPettedThisTurn = true;
+      storeData.balance = (storeData.balance || 0) + 1;
+      saveStoreData(storeData);
+      updateHeaderAndLedger();
+      showToast('招财胖橘猫开心晃了晃爪子，零钱盒里多出一枚 ¥1 幸运币！');
+    } else {
+      showToast('招财胖橘猫正在舒服地打盹～');
+    }
+  });
 
   // Mode tabs
   dom.modeTabs.forEach((btn) => {
@@ -971,6 +1276,7 @@ function init() {
   });
 
   dom.openShopShortcutBtn.addEventListener('click', () => switchMode('almanac', 'upgrades'));
+  dom.printDailyReportBtn.addEventListener('click', printDailyReport);
 
   // Environment controls
   dom.periodSelect.addEventListener('change', (e) => {
@@ -990,6 +1296,7 @@ function init() {
   dom.weatherSelect.addEventListener('change', (e) => {
     state.weather = e.target.value;
     scene.setState({ weather: state.weather });
+    renderTray();
     showToast(`天气切换为：${WEATHERS[state.weather].label}`);
   });
 
@@ -999,6 +1306,7 @@ function init() {
   dom.ringBellBtn.addEventListener('click', inviteCustomer);
   dom.nextCustomerBtn.addEventListener('click', inviteCustomer);
   dom.checkoutBtn.addEventListener('click', handleCheckout);
+  dom.heatTrayBtn.addEventListener('click', handleHeatTray);
   dom.clearTrayBtn.addEventListener('click', clearTray);
 
   // Shelf tabs

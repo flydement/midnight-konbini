@@ -98,6 +98,36 @@ class KonbiniAudio {
     this.playTone(1318.51, 0.34, 0.9, 'triangle', 0.06);
   }
 
+  // Konbini microwave gentle warm hum followed by crisp "Ding!"
+  playMicrowaveCycle() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const hum = ctx.createOscillator();
+    const humGain = ctx.createGain();
+    hum.type = 'triangle';
+    hum.frequency.setValueAtTime(125, now);
+    humGain.gain.setValueAtTime(0.0001, now);
+    humGain.gain.linearRampToValueAtTime(0.032, now + 0.1);
+    humGain.gain.setValueAtTime(0.032, now + 0.95);
+    humGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.08);
+    hum.connect(humGain);
+    humGain.connect(ctx.destination);
+    hum.start(now);
+    hum.stop(now + 1.1);
+
+    // Classic konbini microwave bell "Ding!"
+    this.playTone(2180, 1.12, 0.65, 'sine', 0.08);
+    this.playTone(4360, 1.12, 0.32, 'sine', 0.025);
+  }
+
+  // Cute collar bell chime for Maneki-Neko lucky cat tap
+  playLuckyCatChime() {
+    this.playTone(1396.91, 0, 0.18, 'sine', 0.055);
+    this.playTone(1760.0, 0.09, 0.32, 'triangle', 0.06);
+  }
+
   playSoftChord() {
     if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;
     const chord = LOFI_CHORDS[this.chordIndex % LOFI_CHORDS.length];
