@@ -2,12 +2,44 @@
 // Pure Web Audio API Sound Engine (Chimes, Cash Register, Ambient + Lo-Fi Chords)
 // ============================================================================
 
-const LOFI_CHORDS = [
-  [261.63, 329.63, 392.0, 493.88], // Cmaj7
-  [220.0, 261.63, 329.63, 392.0],  // Am7
-  [174.61, 220.0, 261.63, 329.63], // Fmaj7
-  [196.0, 246.94, 293.66, 329.63]  // G6
-];
+const RADIO_STATIONS = {
+  rain_jazz: {
+    label: '雨夜爵士',
+    intervalMs: 4200,
+    filterFreq: 860,
+    wave: 'triangle',
+    chords: [
+      [130.81, 261.63, 329.63, 392.0, 493.88],
+      [110.0, 220.0, 261.63, 329.63, 392.0],
+      [146.83, 293.66, 349.23, 440.0, 523.25],
+      [196.0, 246.94, 293.66, 349.23, 440.0]
+    ]
+  },
+  midnight_lofi: {
+    label: '凌晨微醺',
+    intervalMs: 4800,
+    filterFreq: 680,
+    wave: 'sine',
+    chords: [
+      [174.61, 220.0, 261.63, 329.63, 392.0],
+      [164.81, 246.94, 293.66, 392.0, 493.88],
+      [146.83, 220.0, 261.63, 329.63, 440.0],
+      [130.81, 196.0, 246.94, 293.66, 329.63]
+    ]
+  },
+  dawn_citypop: {
+    label: '清晨晴空',
+    intervalMs: 3600,
+    filterFreq: 1180,
+    wave: 'triangle',
+    chords: [
+      [174.61, 261.63, 329.63, 440.0, 523.25],
+      [196.0, 293.66, 392.0, 493.88, 587.33],
+      [164.81, 246.94, 329.63, 392.0, 493.88],
+      [110.0, 220.0, 293.66, 329.63, 440.0]
+    ]
+  }
+};
 
 class KonbiniAudio {
   constructor() {
@@ -16,12 +48,28 @@ class KonbiniAudio {
     this.ambientNodes = null;
     this.chordTimer = null;
     this.chordIndex = 0;
+    this.radioStation = 'rain_jazz';
     this.volumes = {
       rain: 0.55,
       fridge: 0.35,
       warm: 0.25,
       music: 0.0
     };
+  }
+
+  setRadioStation(stationId) {
+    if (!RADIO_STATIONS[stationId]) return;
+    this.radioStation = stationId;
+    this.chordIndex = 0;
+    if (this.chordTimer) {
+      clearInterval(this.chordTimer);
+      this.chordTimer = null;
+      if (this.ambientEnabled) {
+        this.playSoftChord();
+        const interval = RADIO_STATIONS[this.radioStation].intervalMs;
+        this.chordTimer = setInterval(() => this.playSoftChord(), interval);
+      }
+    }
   }
 
   ensureContext() {
@@ -147,34 +195,54 @@ class KonbiniAudio {
     this.playTone(783.99, 0.24, 0.48, 'sine', 0.07);
   }
 
+  // Celebratory chime for newly unlocked achievements
+  playAchievementChime() {
+    const notes = [
+      { f: 587.33, t: 0.0, d: 0.22 },
+      { f: 739.99, t: 0.1, d: 0.24 },
+      { f: 880.0, t: 0.2, d: 0.28 },
+      { f: 1174.66, t: 0.32, d: 0.55 }
+    ];
+    notes.forEach((n) => this.playTone(n.f, n.t, n.d, 'triangle', 0.068));
+  }
+
+  // Sparkly chime for opening the daily lucky bag
+  playLuckyBagChime() {
+    this.playTone(880.0, 0.0, 0.16, 'sine', 0.06);
+    this.playTone(1108.73, 0.08, 0.2, 'sine', 0.06);
+    this.playTone(1318.51, 0.16, 0.36, 'triangle', 0.065);
+  }
+
   playSoftChord() {
     if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;
-    const chord = LOFI_CHORDS[this.chordIndex % LOFI_CHORDS.length];
+    const station = RADIO_STATIONS[this.radioStation] || RADIO_STATIONS.rain_jazz;
+    const chord = station.chords[this.chordIndex % station.chords.length];
     this.chordIndex++;
     const now = this.ctx.currentTime;
-    const vol = this.volumes.music * 0.022;
+    const vol = this.volumes.music * 0.02;
 
     chord.forEach((freq, i) => {
       const osc = this.ctx.createOscillator();
       const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
 
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.07);
+      osc.type = i === 0 ? 'sine' : station.wave;
+      osc.frequency.setValueAtTime(freq, now + i * 0.08);
 
       filter.type = 'lowpass';
-      filter.frequency.value = 900;
+      filter.frequency.value = station.filterFreq;
 
-      gain.gain.setValueAtTime(0.0001, now + i * 0.07);
-      gain.gain.linearRampToValueAtTime(vol, now + i * 0.07 + 0.35);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 3.8);
+      const dur = station.intervalMs / 1000 - 0.3;
+      gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+      gain.gain.linearRampToValueAtTime(i === 0 ? vol * 1.15 : vol, now + i * 0.08 + 0.32);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + dur);
 
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(this.ctx.destination);
 
-      osc.start(now + i * 0.07);
-      osc.stop(now + i * 0.07 + 3.9);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + dur + 0.1);
     });
   }
 
@@ -273,8 +341,9 @@ class KonbiniAudio {
 
     // 4. Periodic soft Lo-Fi radio chords
     if (!this.chordTimer) {
+      const interval = (RADIO_STATIONS[this.radioStation] || RADIO_STATIONS.rain_jazz).intervalMs;
       this.playSoftChord();
-      this.chordTimer = setInterval(() => this.playSoftChord(), 4200);
+      this.chordTimer = setInterval(() => this.playSoftChord(), interval);
     }
   }
 

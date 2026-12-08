@@ -69,7 +69,15 @@ export class WindowScene {
       { x: 900, speed: 1.7, dir: -1, color: 'rgba(225, 92, 74, 0.32)' }
     ];
     this.ripples = [];
+    this.steamWisps = Array.from({ length: 8 }, (_, i) => ({
+      xOffset: (i % 4) * 18 + Math.random() * 10,
+      yOffset: Math.random() * 48,
+      speed: 0.28 + Math.random() * 0.25,
+      phase: i * 1.1
+    }));
+    this.shootingStar = null;
     this.hasNeonSign = false;
+    this.hasCopperPot = false;
     this.rafId = null;
     this.time = 0;
 
@@ -106,9 +114,10 @@ export class WindowScene {
     }
   }
 
-  setState({ period, weather, hasNeonSign }) {
+  setState({ period, weather, hasNeonSign, hasCopperPot }) {
     if (period) this.period = period;
     if (typeof hasNeonSign === 'boolean') this.hasNeonSign = hasNeonSign;
+    if (typeof hasCopperPot === 'boolean') this.hasCopperPot = hasCopperPot;
     if (weather && weather !== this.weather) {
       this.weather = weather;
       this.seedWeatherParticles();
@@ -241,7 +250,7 @@ export class WindowScene {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Stars & Celestial body (moon / sun)
+    // 2. Stars, occasional shooting star & Celestial body (moon / sun)
     if (pal.stars > 0) {
       this.stars.forEach((s) => {
         const twinkle = 0.55 + 0.45 * Math.sin(this.time * 1.6 + s.phase);
@@ -250,6 +259,32 @@ export class WindowScene {
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       });
+
+      if (this.weather === 'clear' && !this.shootingStar && Math.random() < 0.0025) {
+        this.shootingStar = {
+          x: w * (0.25 + Math.random() * 0.55),
+          y: h * (0.08 + Math.random() * 0.22),
+          vx: 5.5,
+          vy: 2.1,
+          life: 1.0
+        };
+      }
+      if (this.shootingStar) {
+        const st = this.shootingStar;
+        const grad = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * 8, st.y - st.vy * 8);
+        grad.addColorStop(0, `rgba(255, 245, 214, ${st.life * 0.85})`);
+        grad.addColorStop(1, 'rgba(255, 245, 214, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(st.x - st.vx * 8, st.y - st.vy * 8);
+        ctx.stroke();
+        st.x += st.vx;
+        st.y += st.vy;
+        st.life -= 0.032;
+        if (st.life <= 0) this.shootingStar = null;
+      }
     }
 
     if (this.period === 'night' || this.period === 'predawn') {
@@ -414,6 +449,26 @@ export class WindowScene {
       neonGrad.addColorStop(1, 'rgba(230, 168, 79, 0)');
       ctx.fillStyle = neonGrad;
       ctx.fillRect(w * 0.55, 0, w * 0.45, h * 0.7);
+    }
+
+    // 6b. Gentle oden copper-pot steam wisps along lower-left counter
+    if (this.hasCopperPot) {
+      this.steamWisps.forEach((wisp) => {
+        wisp.yOffset += wisp.speed;
+        if (wisp.yOffset > 62) wisp.yOffset = 0;
+        const progress = wisp.yOffset / 62;
+        const sx = 28 + wisp.xOffset + Math.sin(this.time * 1.4 + wisp.phase) * 5;
+        const sy = h - 42 - wisp.yOffset;
+        const alpha = Math.sin(progress * Math.PI) * 0.16;
+        const r = 7 + progress * 10;
+        const grad = ctx.createRadialGradient(sx, sy, 1, sx, sy, r);
+        grad.addColorStop(0, `rgba(255, 244, 224, ${alpha})`);
+        grad.addColorStop(1, 'rgba(255, 244, 224, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
 
     // 7. Interactive tap ripples & warm sparks

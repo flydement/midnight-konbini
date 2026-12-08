@@ -38,6 +38,10 @@ import {
   checkAndClaimDailyTasks,
   checkAndCompleteStoryArcs,
   checkAndUnlockSpecials,
+  checkAndClaimAchievements,
+  canClaimDailyLuckyBag,
+  claimDailyLuckyBag,
+  resetStoreData,
   exportSaveJSON,
   importSaveJSON
 } from './storage.js?v=9';
@@ -74,6 +78,8 @@ const state = {
   currentReceipt: null,
   modalReceipt: null,
   almanacTab: 'upgrades',
+  customerAlmanacFilter: 'all',
+  confirmResetPending: false,
 
   // Typewriter timer
   typeTimer: null,
@@ -125,6 +131,7 @@ const dom = {
   // Chalkboard Event, Active Buffs & Daily Tasks
   eventTitle: document.getElementById('eventTitle'),
   eventDesc: document.getElementById('eventDesc'),
+  dailyLuckyBagBtn: document.getElementById('dailyLuckyBagBtn'),
   openShopShortcutBtn: document.getElementById('openShopShortcutBtn'),
   activeBuffsStrip: document.getElementById('activeBuffsStrip'),
   dailyTasksStrip: document.getElementById('dailyTasksStrip'),
@@ -208,6 +215,8 @@ const dom = {
   volWarm: document.getElementById('volWarm'),
   volMusic: document.getElementById('volMusic'),
   volMusicLabel: document.getElementById('volMusicLabel'),
+  radioStationRow: document.getElementById('radioStationRow'),
+  radioPills: document.querySelectorAll('.radio-pill'),
 
   // Almanac
   almanacBalance: document.getElementById('almanacBalance'),
@@ -218,6 +227,7 @@ const dom = {
   almanacCombos: document.getElementById('almanacCombos'),
   almanacCurios: document.getElementById('almanacCurios'),
   almanacFocus: document.getElementById('almanacFocus'),
+  revenueChartCard: document.getElementById('revenueChartCard'),
   subtabBtns: document.querySelectorAll('.subtab-btn'),
   almanacContent: document.getElementById('almanacContent'),
 
@@ -356,6 +366,9 @@ function renderChalkboardAndTasks() {
   const ev = getActiveEvent();
   dom.eventTitle.textContent = ev.title;
   dom.eventDesc.textContent = ev.desc;
+  if (dom.dailyLuckyBagBtn) {
+    dom.dailyLuckyBagBtn.classList.toggle('is-hidden', !canClaimDailyLuckyBag(storeData));
+  }
   renderActiveBuffs();
 
   const daily = storeData.dailyTasksState || { claimedIds: [] };
@@ -369,6 +382,27 @@ function renderChalkboardAndTasks() {
       </span>
     `;
   }).join('');
+}
+
+function handleClaimLuckyBag() {
+  const msg = claimDailyLuckyBag(storeData);
+  if (!msg) return;
+  audioEngine.playLuckyBagChime();
+  updateHeaderAndLedger();
+  renderTray();
+  showToast(msg);
+}
+
+function checkNewAchievements(showOwnToast = true) {
+  const earned = checkAndClaimAchievements(storeData);
+  if (earned.length === 0) return earned;
+  saveStoreData(storeData);
+  audioEngine.playAchievementChime();
+  if (showOwnToast) {
+    const bonusTotal = earned.length * 15;
+    showToast(`🏆 解锁成就「${earned[0].name}」${earned.length > 1 ? `等 ${earned.length} 枚` : ''}，奖金 +¥${bonusTotal}！`);
+  }
+  return earned;
 }
 
 function rotateStoreEvent() {
@@ -385,6 +419,7 @@ function syncStoreDecorations() {
   const hasLanterns = hasUpgrade(storeData, 'lanterns');
   const hasManeki = hasUpgrade(storeData, 'maneki_neko');
   const hasNeon = hasUpgrade(storeData, 'neon_cat_sign');
+  const hasCopperPot = hasUpgrade(storeData, 'copper_pot');
 
   dom.decorLanterns.classList.toggle('is-hidden', !hasLanterns);
   dom.decorManeki.classList.toggle('is-hidden', !hasManeki);
@@ -393,7 +428,7 @@ function syncStoreDecorations() {
   dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon);
 
   if (sceneInstance) {
-    sceneInstance.setState({ hasNeonSign: hasNeon });
+    sceneInstance.setState({ hasNeonSign: hasNeon, hasCopperPot });
   }
 
   const canBuyUpgrade = UPGRADES.some(
@@ -404,6 +439,14 @@ function syncStoreDecorations() {
   const hasJukebox = hasUpgrade(storeData, 'jukebox');
   dom.volMusic.disabled = !hasJukebox;
   dom.volMusicLabel.textContent = hasJukebox ? '深夜电台和弦' : '深夜电台 (需点唱机)';
+  if (dom.radioStationRow) {
+    dom.radioStationRow.classList.toggle('is-hidden', !hasJukebox);
+  }
+  const currentStation = storeData.radioStation || 'rain_jazz';
+  audioEngine.setRadioStation(currentStation);
+  dom.radioPills.forEach((pill) => {
+    pill.classList.toggle('is-active', pill.dataset.station === currentStation);
+  });
   if (hasJukebox && Number(dom.volMusic.value) === 0) {
     dom.volMusic.value = '45';
     audioEngine.setVolume('music', 0.45);
@@ -1030,6 +1073,7 @@ function resolveCounterEvent(choiceIndex) {
   const outcomeMsg = choice.apply(storeData);
   storeData.eventsResolved = (storeData.eventsResolved || 0) + 1;
   const newlyUnlocked = checkAndUnlockSpecials(storeData);
+  const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
   audioEngine.playCashRegister();
@@ -1043,6 +1087,8 @@ function resolveCounterEvent(choiceIndex) {
 
   if (newlyUnlocked.length > 0) {
     showToast(`✨ 解锁新藏品：${newlyUnlocked.join('、')}`);
+  } else if (earnedAch.length > 0) {
+    showToast(`🏆 解锁成就「${earnedAch[0].name}」奖金 +¥${earnedAch.length * 15}！`);
   }
 }
 
@@ -1428,6 +1474,7 @@ function handleCheckout() {
 
   const completedArcs = checkAndCompleteStoryArcs(storeData);
   const newlyUnlocked = checkAndUnlockSpecials(storeData);
+  const earnedAch = checkNewAchievements(false);
   const newLevelInfo = getStoreLevelInfo(storeData.totalRevenue);
 
   const receipt = createReceiptRecord({
@@ -1485,6 +1532,8 @@ function handleCheckout() {
   } else if (claimedTasks.length > 0) {
     const rewardSum = claimedTasks.reduce((s, t) => s + t.reward, 0);
     showToast(`达成今日目标「${claimedTasks[0].label}」，奖金 +¥${rewardSum} 已入账！`);
+  } else if (earnedAch.length > 0) {
+    showToast(`🏆 解锁成就「${earnedAch[0].name}」${earnedAch.length > 1 ? `等 ${earnedAch.length} 枚` : ''}，奖金 +¥${earnedAch.length * 15}！`);
   } else if (newlyDiscoveredCombo) {
     showToast(`发现隐藏黄金套餐：「${newlyDiscoveredCombo}」(+¥${activeCombo.bonus})`);
   } else if (matchType === 'perfect' && !wasAlreadyPerfect) {
@@ -1543,12 +1592,17 @@ function buyUpgrade(upgradeId) {
 
   storeData.balance -= up.price;
   storeData.ownedUpgrades.push(upgradeId);
+  const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
   audioEngine.playCashRegister();
   updateHeaderAndLedger();
   renderAlmanac();
-  showToast(`已购置「${up.name}」！效果立即生效`);
+  if (earnedAch.length > 0) {
+    showToast(`已购置「${up.name}」，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
+  } else {
+    showToast(`已购置「${up.name}」！效果立即生效`);
+  }
 }
 
 function buySupply(supplyId) {
@@ -1563,12 +1617,17 @@ function buySupply(supplyId) {
   storeData.balance -= sup.price;
   storeData.activeBuffs[sup.id] = (storeData.activeBuffs[sup.id] || 0) + sup.charges;
   storeData.supplyUses = (storeData.supplyUses || 0) + 1;
+  const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
   audioEngine.playCashRegister();
   updateHeaderAndLedger();
   renderAlmanac();
-  showToast(`进货成功！「${sup.name}」已生效（+${sup.charges}次）`);
+  if (earnedAch.length > 0) {
+    showToast(`进货成功！「${sup.name}」生效，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
+  } else {
+    showToast(`进货成功！「${sup.name}」已生效（+${sup.charges}次）`);
+  }
 }
 
 // ---- Thermal Receipt Display ----
@@ -1672,18 +1731,80 @@ function completeFocusSession(minutesCompleted) {
 
   storeData.receipts.unshift(receipt);
   if (storeData.receipts.length > 40) storeData.receipts.pop();
+  const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
   displayReceipt(receipt);
   updateHeaderAndLedger();
   if (isMobileViewport()) {
     openReceiptModal(receipt);
+  } else if (earnedAch.length > 0) {
+    showToast(`完成 ${mins} 分钟值班 (+¥${focusReward})，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
   } else {
     showToast(`完成 ${mins} 分钟专注值班，获得值班补贴 +¥${focusReward}！`);
   }
 
   state.focusSecondsLeft = state.focusPresetMinutes * 60;
   updateFocusDisplay();
+}
+
+// ---- 7-Day Revenue Trend Chart ----
+function renderRevenueChart() {
+  if (!dom.revenueChartCard) return;
+  const days = [];
+  const now = new Date();
+  const todayStr = todayKey();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const label = `${d.getMonth() + 1}/${d.getDate()}`;
+    const rev = storeData.dailyRevenue?.[key] || 0;
+    days.push({ key, label, rev, isToday: key === todayStr });
+  }
+  const maxRev = Math.max(20, ...days.map((d) => d.rev));
+  const weekSum = days.reduce((s, d) => s + d.rev, 0);
+
+  dom.revenueChartCard.innerHTML = `
+    <div class="revenue-chart-head">
+      <h3 class="revenue-chart-title">近 7 日营业额手账</h3>
+      <span class="revenue-chart-sub">近 7 日合计 ¥${weekSum} · 累计小费 ¥${storeData.totalTips || 0}</span>
+    </div>
+    <div class="revenue-bars">
+      ${days
+        .map((d) => {
+          const pct = d.rev > 0 ? Math.max(10, Math.round((d.rev / maxRev) * 100)) : 4;
+          return `
+            <div class="revenue-bar-col ${d.isToday ? 'is-today' : ''}" title="${d.key}：¥${d.rev}">
+              <span class="revenue-bar-val">${d.rev > 0 ? `¥${d.rev}` : ''}</span>
+              <div class="revenue-bar-track">
+                <div class="revenue-bar-fill" style="height:${pct}%"></div>
+              </div>
+              <span class="revenue-bar-day">${d.isToday ? '今日' : d.label}</span>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+function applyQuickCombo(comboId) {
+  const combo = COMBOS.find((c) => c.id === comboId);
+  if (!combo || !Array.isArray(combo.quickItems)) return;
+  const validItems = combo.quickItems
+    .map((id) => ITEMS.find((it) => it.id === id))
+    .filter((it) => it && isItemUnlocked(it));
+  if (validItems.length < 2) {
+    showToast('该套餐包含尚未解锁的商品，先继续营业解锁吧！');
+    return;
+  }
+  state.trayItemIds = validItems.slice(0, MAX_TRAY_ITEMS).map((it) => it.id);
+  state.trayHeated = false;
+  state.trayIced = false;
+  audioEngine.playScanBeep();
+  switchMode('counter');
+  showToast(`已一键放入「${combo.name}」到托盘！`);
 }
 
 // ---- Almanac, Upgrades, Supplies, Combos, Notes, Achievements & Settings ----
@@ -1699,6 +1820,7 @@ function renderAlmanac() {
   dom.almanacCombos.textContent = `${storeData.discoveredCombos.length}/${COMBOS.length}`;
   dom.almanacCurios.textContent = `${storeData.unlockedCurios.length} / ${totalCurios}`;
   dom.almanacFocus.textContent = `${storeData.focusMinutes} min`;
+  renderRevenueChart();
 
   const tabLabels = {
     upgrades: `装潢与进货 (${UPGRADES.length + SHOP_SUPPLIES.length})`,
@@ -1825,14 +1947,46 @@ function renderAlmanac() {
           </div>
           <p class="almanac-story">${found ? combo.desc : '试着按线索把两件商品同时放入收银托盘，即可触发隐藏套餐！'}</p>
           <div class="almanac-meta-row">
-            <span>${found ? '已收录进套餐菜单' : '待发现'}</span>
-            <span>+¥${combo.bonus} 奖金</span>
+            <span>${found ? '已收录进套餐菜单' : `奖金 +¥${combo.bonus}`}</span>
+            ${found ? `<button class="btn-secondary btn-xs" type="button" data-quick-combo="${combo.id}">一键放入托盘</button>` : '<span>待发现</span>'}
           </div>
         </article>
       `;
     }).join('');
+
+    dom.almanacContent.querySelectorAll('[data-quick-combo]').forEach((btn) => {
+      btn.addEventListener('click', () => applyQuickCombo(btn.dataset.quickCombo));
+    });
   } else if (state.almanacTab === 'customers') {
-    dom.almanacContent.innerHTML = CUSTOMERS.map((c) => {
+    const filterDefs = [
+      { id: 'all', label: `全部 (${CUSTOMERS.length})` },
+      { id: 'met', label: `已邂逅 (${metCount})` },
+      { id: 'unmet', label: `未邂逅 (${CUSTOMERS.length - metCount})` },
+      { id: 'rare', label: '✨ 稀有访客' },
+      { id: 'best', label: '♥ 挚友' }
+    ];
+    const filteredCustomers = CUSTOMERS.filter((c) => {
+      const rec = storeData.metCustomers[c.id];
+      if (state.customerAlmanacFilter === 'met') return Boolean(rec);
+      if (state.customerAlmanacFilter === 'unmet') return !rec;
+      if (state.customerAlmanacFilter === 'rare') return Boolean(c.isRare);
+      if (state.customerAlmanacFilter === 'best') return getCustomerBondInfo(rec).isBestFriend;
+      return true;
+    });
+    const filterBarHtml = `
+      <div class="almanac-filter-bar">
+        <div class="almanac-filter-pills">
+          ${filterDefs
+            .map(
+              (f) => `<button class="filter-chip ${state.customerAlmanacFilter === f.id ? 'is-active' : ''}" type="button" data-cust-filter="${f.id}">${f.label}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+    const cardsHtml = filteredCustomers.length === 0
+      ? `<article class="almanac-card"><h3 class="almanac-title">当前筛选下暂无顾客</h3><p class="almanac-story">切换其他筛选条件，或回柜台继续摇响门铃迎接新朋友吧！</p></article>`
+      : filteredCustomers.map((c) => {
       const record = storeData.metCustomers[c.id];
       const periodNames = c.periods.map((p) => PERIODS[p].label).join(' / ');
       if (!record) {
@@ -1880,6 +2034,13 @@ function renderAlmanac() {
         </article>
       `;
     }).join('');
+    dom.almanacContent.innerHTML = filterBarHtml + cardsHtml;
+    dom.almanacContent.querySelectorAll('[data-cust-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.customerAlmanacFilter = btn.dataset.custFilter;
+        renderAlmanac();
+      });
+    });
   } else if (state.almanacTab === 'items') {
     dom.almanacContent.innerHTML = ITEMS.map((it) => {
       const unlocked = isItemUnlocked(it);
@@ -1935,22 +2096,30 @@ function renderAlmanac() {
       </article>
     `).join('');
   } else if (state.almanacTab === 'achievements') {
-    dom.almanacContent.innerHTML = ACHIEVEMENTS.map((ach) => {
-      const done = ach.check(storeData);
-      return `
-        <article class="almanac-card ${done ? 'is-owned' : 'is-undiscovered'}">
-          <div class="almanac-card-head">
-            <div class="almanac-avatar">${done ? '★' : '☆'}</div>
-            <div>
-              <h3 class="almanac-title">${ach.name}</h3>
-              <p class="almanac-sub">${done ? '已达成徽章' : '尚未达成'}</p>
+    const unlockedCount = ACHIEVEMENTS.filter((a) => a.check(storeData)).length;
+    dom.almanacContent.innerHTML = `
+      <div class="almanac-section-divider">
+        <span>店铺荣誉徽章（已点亮 ${unlockedCount} / ${ACHIEVEMENTS.length}）</span>
+        <span>每达成 1 枚新徽章自动奖励 +¥15 纪念奖金</span>
+      </div>
+      ${ACHIEVEMENTS.map((ach) => {
+        const done = ach.check(storeData);
+        return `
+          <article class="almanac-card ${done ? 'is-owned' : 'is-undiscovered'}">
+            <div class="almanac-card-head">
+              <div class="almanac-avatar">${done ? '★' : '☆'}</div>
+              <div>
+                <h3 class="almanac-title">${ach.name}</h3>
+                <p class="almanac-sub">${done ? '✓ 已达成徽章 (+¥15)' : '尚未达成 · 奖励 +¥15'}</p>
+              </div>
             </div>
-          </div>
-          <p class="almanac-story">${ach.desc}</p>
-        </article>
-      `;
-    }).join('');
+            <p class="almanac-story">${ach.desc}</p>
+          </article>
+        `;
+      }).join('')}
+    `;
   } else if (state.almanacTab === 'settings') {
+    state.confirmResetPending = false;
     dom.almanacContent.innerHTML = `
       <article class="almanac-card">
         <h3 class="almanac-title">自定义门店招牌</h3>
@@ -1974,6 +2143,7 @@ function renderAlmanac() {
         <div class="settings-actions">
           <button class="btn-secondary btn-sm" id="exportSaveBtn" type="button">导出存档 JSON</button>
           <button class="btn-ghost btn-sm" id="importSaveBtn" type="button">导入存档 JSON</button>
+          <button class="btn-danger-ghost btn-sm" id="resetSaveBtn" type="button">重置存档</button>
           <input type="file" id="importSaveFile" accept="application/json" class="sr-only" />
         </div>
       </article>
@@ -2011,6 +2181,27 @@ function renderAlmanac() {
         }
       };
       reader.readAsText(file);
+    });
+
+    const resetBtn = document.getElementById('resetSaveBtn');
+    resetBtn.addEventListener('click', () => {
+      if (!state.confirmResetPending) {
+        state.confirmResetPending = true;
+        resetBtn.textContent = '再次点击确认重置';
+        showToast('再次点击「确认重置」将清空所有营业进度（建议先导出备份）');
+        return;
+      }
+      state.confirmResetPending = false;
+      storeData = resetStoreData();
+      state.currentCustomer = null;
+      state.activeCounterEvent = null;
+      state.trayItemIds = [];
+      state.trayHeated = false;
+      state.trayIced = false;
+      state.perfectStreak = 0;
+      updateHeaderAndLedger();
+      renderAlmanac();
+      showToast('已重置为全新小店，祝你重新开张大吉！');
     });
   } else {
     if (storeData.receipts.length === 0) {
@@ -2122,8 +2313,27 @@ function init() {
     btn.addEventListener('click', () => switchMode(btn.dataset.mode));
   });
 
+  if (dom.dailyLuckyBagBtn) {
+    dom.dailyLuckyBagBtn.addEventListener('click', handleClaimLuckyBag);
+  }
   dom.openShopShortcutBtn.addEventListener('click', () => switchMode('almanac', 'upgrades'));
   dom.printDailyReportBtn.addEventListener('click', printDailyReport);
+
+  // Jukebox radio station selector
+  dom.radioPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const stationId = pill.dataset.station;
+      storeData.radioStation = stationId;
+      saveStoreData(storeData);
+      audioEngine.setRadioStation(stationId);
+      if (!audioEngine.ambientEnabled) {
+        audioEngine.setAmbientEnabled(true);
+        syncSoundToggleUI();
+      }
+      dom.radioPills.forEach((p) => p.classList.toggle('is-active', p === pill));
+      showToast(`📻 深夜电台已切换为「${pill.textContent}」`);
+    });
+  });
 
   // Environment controls
   dom.periodSelect.addEventListener('change', (e) => {

@@ -2,7 +2,7 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS } from './data.js?v=9';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS } from './data.js?v=9';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu'];
@@ -47,6 +47,7 @@ function defaultState() {
   return {
     shopTitle: '街角微光便利店',
     ownerName: '值班店长',
+    radioStation: 'rain_jazz',
     firstVisitDate: today,
     visitDays: [today],
     servedCount: 0,
@@ -61,12 +62,14 @@ function defaultState() {
     dailyServed: {},
     dailySpecialDate: today,
     dailySpecialIds: pickDailySpecials(),
+    dailyLuckyBagDate: '',
     dailyTasksState: defaultDailyState(today),
     activeBuffs: defaultBuffs(),
     ownedUpgrades: [],
     discoveredCombos: [],
     unlockedSignatures: [],
     claimedStoryArcs: [],
+    unlockedAchievements: [],
     focusMinutes: 0,
     receiptCounter: 1001,
     metCustomers: {},
@@ -92,12 +95,17 @@ export function loadStoreData() {
     if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
     if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
     if (!Array.isArray(merged.claimedStoryArcs)) merged.claimedStoryArcs = [];
+    if (!Array.isArray(parsed.unlockedAchievements)) {
+      merged.unlockedAchievements = ACHIEVEMENTS.filter((a) => a.check(merged)).map((a) => a.id);
+    }
     if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
     if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
     if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
     if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
     if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
     if (!merged.ownerName) merged.ownerName = '值班店长';
+    if (!merged.radioStation) merged.radioStation = 'rain_jazz';
+    if (typeof merged.dailyLuckyBagDate !== 'string') merged.dailyLuckyBagDate = '';
 
     merged.activeBuffs = { ...defaultBuffs(), ...(parsed.activeBuffs || {}) };
 
@@ -271,6 +279,62 @@ export function checkAndUnlockSpecials(data) {
   });
 
   return newlyUnlocked;
+}
+
+export function checkAndClaimAchievements(data) {
+  if (!Array.isArray(data.unlockedAchievements)) data.unlockedAchievements = [];
+  const newlyEarned = [];
+  ACHIEVEMENTS.forEach((ach) => {
+    if (data.unlockedAchievements.includes(ach.id)) return;
+    if (ach.check(data)) {
+      data.unlockedAchievements.push(ach.id);
+      data.balance = (data.balance || 0) + 15;
+      newlyEarned.push(ach);
+    }
+  });
+  return newlyEarned;
+}
+
+export function canClaimDailyLuckyBag(data) {
+  return data.dailyLuckyBagDate !== todayKey();
+}
+
+export function claimDailyLuckyBag(data) {
+  if (!canClaimDailyLuckyBag(data)) return null;
+  data.dailyLuckyBagDate = todayKey();
+  const pool = [
+    () => {
+      data.balance = (data.balance || 0) + 18;
+      return '🎁 今日街角福袋：开出 ¥18 开门红零钱！';
+    },
+    () => {
+      data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 1;
+      data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 1;
+      return '🎁 今日街角福袋：获得「🪧 招客立牌 ×1」与「🎁 暖光礼袋 ×1」！';
+    },
+    () => {
+      data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 2;
+      return '🎁 今日街角福袋：获得「🍲 秘制高汤 ×2」（接下来 2 单 +30%）！';
+    },
+    () => {
+      data.activeBuffs.lucky_bell = (data.activeBuffs.lucky_bell || 0) + 2;
+      return '🎁 今日街角福袋：获得「🎐 祈愿铜风铃 ×2」（心愿奖金翻倍）！';
+    },
+    () => {
+      data.balance = (data.balance || 0) + 10;
+      data.activeBuffs.event_double_tip = (data.activeBuffs.event_double_tip || 0) + 1;
+      return '🎁 今日街角福袋：获得 ¥10 零钱 +「🕯 奇遇双倍小费 ×1」！';
+    }
+  ];
+  const message = pool[Math.floor(Math.random() * pool.length)]();
+  saveStoreData(data);
+  return message;
+}
+
+export function resetStoreData() {
+  const fresh = defaultState();
+  saveStoreData(fresh);
+  return fresh;
 }
 
 export function exportSaveJSON(data) {

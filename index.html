@@ -223,6 +223,13 @@
                 <input type="range" id="volMusic" min="0" max="100" value="0" disabled />
               </div>
             </div>
+
+            <div class="radio-station-row is-hidden" id="radioStationRow" role="group" aria-label="切换深夜电台曲风">
+              <span class="radio-station-label">📻 电台频道</span>
+              <button class="radio-pill is-active" type="button" data-station="rain_jazz">雨夜爵士</button>
+              <button class="radio-pill" type="button" data-station="midnight_lofi">凌晨微醺</button>
+              <button class="radio-pill" type="button" data-station="dawn_citypop">清晨晴空</button>
+            </div>
           </div>
         </div>
 
@@ -254,7 +261,10 @@
                 <span class="chalkboard-title" id="eventTitle">街角黑板报 · 阵雨微凉</span>
                 <span class="chalkboard-desc" id="eventDesc">窗外雨势渐大，递出「热食柜」或晴雨伞额外 +¥3 暖心加成</span>
               </div>
-              <button class="btn-ghost btn-xs" id="openShopShortcutBtn" type="button">去装潢小店</button>
+              <div class="chalkboard-actions">
+                <button class="btn-lucky-bag btn-xs is-hidden" id="dailyLuckyBagBtn" type="button">🎁 领今日福袋</button>
+                <button class="btn-ghost btn-xs" id="openShopShortcutBtn" type="button">去装潢小店</button>
+              </div>
             </div>
             <div class="active-buffs-strip is-hidden" id="activeBuffsStrip" aria-label="生效中的经营补给"></div>
             <div class="daily-tasks-strip" id="dailyTasksStrip" aria-label="今日营业小目标"></div>
@@ -288,6 +298,7 @@
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
+          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Enter 结账 · H 加热 · I 加冰 · C 聊两句 · 1~5 切货架</p>
         </div>
 
         <!-- Cash Register & Thermal Receipt Printer -->
@@ -360,6 +371,8 @@
             <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
+
+        <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
 
         <div class="almanac-subtabs" role="tablist">
           <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (12)</button>

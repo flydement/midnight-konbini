@@ -1491,6 +1491,7 @@ export const COMBOS = [
     id: 'overtime_fuel',
     name: '深夜加班续命套餐',
     bonus: 5,
+    quickItems: ['oden', 'black_coffee'],
     hint: '热食柜的滚烫主食 + 午夜冷萃黑咖啡（或饭团配关东煮）',
     desc: '打工人深夜里最默契的双向奔赴，胃暖了，思绪也跟着亮堂起来。',
     match: (ids) =>
@@ -1501,6 +1502,7 @@ export const COMBOS = [
     id: 'rainy_shield',
     name: '雨夜归途暖身组',
     bonus: 5,
+    quickItems: ['umbrella', 'ginger_cola'],
     hint: '晴雨伞配热姜汁可乐，或暖手贴配烤红薯 / 柚子茶',
     desc: '就算外头下着瓢泼大雨，揣着这份温暖也敢一头扎进夜风里。',
     match: (ids) =>
@@ -1511,6 +1513,7 @@ export const COMBOS = [
     id: 'morning_bakery',
     name: '清晨现烤早餐组',
     bonus: 5,
+    quickItems: ['croissant', 'black_coffee'],
     hint: '现烤黄油可颂 + 午夜冷萃黑咖啡（或温热北海道鲜奶）',
     desc: '黄油酥皮与咖啡奶香在清晨六点半的玻璃门里缓缓交汇。',
     match: (ids) =>
@@ -1520,6 +1523,7 @@ export const COMBOS = [
     id: 'sweet_teatime',
     name: '微光甜点下午茶',
     bonus: 5,
+    quickItems: ['matcha_latte', 'dorayaki'],
     hint: '冰摇抹茶拿铁配铜锣烧，或草莓三明治配白桃气泡苏打',
     desc: '把一整天的小小疲惫，都轻轻揉进奶油与气泡的脆响里。',
     match: (ids) =>
@@ -1531,6 +1535,7 @@ export const COMBOS = [
     id: 'goodnight_kit',
     name: '好梦安神晚安组',
     bonus: 5,
+    quickItems: ['hot_milk', 'eye_mask'],
     hint: '温热北海道鲜奶 + 蒸汽热敷眼罩（或失眠者的云朵软糖）',
     desc: '52°C 的鲜奶配洋甘菊热雾，专治凌晨三点还在翻身的大脑。',
     match: (ids) =>
@@ -1540,6 +1545,7 @@ export const COMBOS = [
     id: 'pet_feast',
     name: '毛孩双倍快乐餐',
     bonus: 5,
+    quickItems: ['fish_snack', 'hot_milk'],
     hint: '低温柴鱼小鱼干 + 温热北海道鲜奶',
     desc: '街角所有四条腿小客人一致票选的五星级豪华宵夜。',
     match: (ids) => ids.includes('fish_snack') && ids.includes('hot_milk')
@@ -1548,6 +1554,7 @@ export const COMBOS = [
     id: 'chef_bento_set',
     name: '深夜主厨满汉便当组',
     bonus: 6,
+    quickItems: ['bento', 'oden'],
     hint: '日式照烧鸡排便当 + 关东煮（或明太子烤玉米杯 / 海盐荔枝气泡）',
     desc: '热腾腾的照烧便当配上暖汤或冰气泡，把加班后的胃牢牢安抚住。',
     match: (ids) =>
@@ -1557,6 +1564,7 @@ export const COMBOS = [
     id: 'radio_voice_kit',
     name: '电台主播金嗓护航组',
     bonus: 5,
+    quickItems: ['lozenge', 'yuzu_tea'],
     hint: '薄荷蜂蜜润喉糖盒 + 热蜂蜜柚子茶（或温热北海道鲜奶）',
     desc: '深夜电台主播与吉他乐手私藏的护嗓黄金搭档，唱到天亮都不怕哑。',
     match: (ids) =>
@@ -1566,6 +1574,7 @@ export const COMBOS = [
     id: 'ramen_midnight_feast',
     name: '深夜屋台拉面双拼',
     bonus: 6,
+    quickItems: ['ramen_cup', 'takoyaki'],
     hint: '深夜豚骨拉面杯 + 柴鱼花章鱼小丸子（或复古蜜瓜苏打 / 午夜黑咖啡）',
     desc: '像把整座热气腾腾的街角深夜屋台，直接端到了收银台前。',
     match: (ids) =>
@@ -1576,6 +1585,7 @@ export const COMBOS = [
     id: 'retro_cafe_glow',
     name: '街角暖灯甜品盒',
     bonus: 5,
+    quickItems: ['egg_tart', 'oat_latte'],
     hint: '焦糖酥皮葡式蛋挞 + 冰镇燕麦焦糖拿铁（或复古蜜瓜苏打 / 掌心暖光小灯）',
     desc: '刚出炉的蛋挞配冰拿铁或掌心小灯，夜归的每一步都甜丝丝亮堂堂。',
     match: (ids) =>
@@ -1586,6 +1596,7 @@ export const COMBOS = [
     id: 'cocoa_winter_hug',
     name: '热可可暖冬拥抱组',
     bonus: 6,
+    quickItems: ['hot_cocoa', 'apple_pie'],
     hint: '棉花糖海盐热可可 + 肉桂苹果派（或葡式蛋挞 / 宇治抹茶生巧大福杯）',
     desc: '融化的棉花糖香气混着酥脆肉桂与可可甜香，把整夜寒风都挡在玻璃门外。',
     match: (ids) =>
@@ -1596,6 +1607,7 @@ export const COMBOS = [
     id: 'citrus_spark_set',
     name: '冰摇微风醒神组',
     bonus: 6,
+    quickItems: ['iced_yuzu_americano', 'croissant'],
     hint: '冰摇柚子冷萃美式（或海盐紫苏冰梅饮）+ 现烤可颂 / 抹茶生巧大福杯 / 草莓三明治',
     desc: '果香冰萃与轻盈烘焙的清爽碰撞，从凌晨早班到午后赶稿都让人瞬间焕亮。',
     match: (ids) =>
@@ -1606,6 +1618,7 @@ export const COMBOS = [
     id: 'neon_hotpot_night',
     name: '霓虹深夜寿喜锅盛宴',
     bonus: 7,
+    quickItems: ['neon_bento', 'sparkling_plum'],
     hint: '霓虹夜宵关东煮寿喜锅 + 海盐紫苏冰梅饮（或蜜瓜苏打 / 青梅气泡饮 / 冰摇柚子美式）',
     desc: '滚烫鲜甜的寿喜锅配一口冰爽解腻气泡饮，是街角深夜档的最高规格礼遇。',
     match: (ids) =>
@@ -1616,6 +1629,7 @@ export const COMBOS = [
     id: 'cat_midnight_bar',
     name: '猫咪午夜小酒馆',
     bonus: 5,
+    quickItems: ['fish_snack', 'daifuku'],
     hint: '低温柴鱼小鱼干 + 棉花糖热可可（或黑芝麻大福 / 芒果雪媚娘）',
     desc: '街区猫猫巡逻队与值夜班人类共享的秘密宵夜菜单。',
     match: (ids) =>
