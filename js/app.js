@@ -215,6 +215,7 @@ const dom = {
   mobileDockCount: document.getElementById('mobileDockCount'),
   mobileDockPrice: document.getElementById('mobileDockPrice'),
   mobileDockSub: document.getElementById('mobileDockSub'),
+  mobileSmartMatchBtn: document.getElementById('mobileSmartMatchBtn'),
   mobileHeatBtn: document.getElementById('mobileHeatBtn'),
   mobileIceBtn: document.getElementById('mobileIceBtn'),
   mobileReceiptBtn: document.getElementById('mobileReceiptBtn'),
@@ -1001,6 +1002,12 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
     dom.mobileDockSub.textContent = items.map((it) => it.name).join(' + ');
   } else {
     dom.mobileDockSub.textContent = '轻点右侧「迎接客人」开始营业';
+  }
+
+  if (dom.mobileSmartMatchBtn) {
+    const showMobileMatch = Boolean(state.currentCustomer && !state.customerServed && !state.activeCounterEvent && items.length === 0);
+    dom.mobileSmartMatchBtn.classList.toggle('is-hidden', !showMobileMatch);
+    dom.mobileSmartMatchBtn.disabled = state.isHeating || state.isIcing;
   }
 
   dom.mobileHeatBtn.classList.toggle('is-heating', state.isHeating);
@@ -3068,6 +3075,9 @@ function init() {
   }
 
   // Mobile Dock controls
+  if (dom.mobileSmartMatchBtn) {
+    dom.mobileSmartMatchBtn.addEventListener('click', handleSmartMatch);
+  }
   dom.mobileHeatBtn.addEventListener('click', handleHeatTray);
   dom.mobileIceBtn.addEventListener('click', handleIceTray);
   dom.mobileReceiptBtn.addEventListener('click', () => {
