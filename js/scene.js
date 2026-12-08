@@ -124,6 +124,18 @@ export class WindowScene {
     }
   }
 
+  triggerShootingStar(x, y) {
+    if (this.period !== 'night' && this.period !== 'predawn') return false;
+    this.shootingStar = {
+      x: Math.max(40, Math.min(this.width - 40, x)),
+      y: Math.max(24, Math.min(this.height * 0.45, y)),
+      vx: 5.8,
+      vy: 2.2,
+      life: 1.0
+    };
+    return true;
+  }
+
   setState({ period, weather, hasNeonSign, hasCopperPot, hasStarProjector, hasAwningLights, hasWindowPlants, hasWindChime }) {
     if (period) this.period = period;
     if (typeof hasNeonSign === 'boolean') this.hasNeonSign = hasNeonSign;

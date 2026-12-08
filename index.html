@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=15" />
+  <link rel="stylesheet" href="./styles/main.css?v=16" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -181,6 +181,24 @@
             <circle cx="24" cy="40" r="4.5" fill="#faf3e6" stroke="#8c2e1c" stroke-width="1.2"/>
             <line x1="20.5" y1="40" x2="27.5" y2="40" stroke="#8c2e1c" stroke-width="1.6" stroke-linecap="round"/>
             <rect x="18" y="47" width="12" height="5" rx="1.5" fill="#2a1e16"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="decor-jukebox is-hidden"
+          id="decorJukebox"
+          title="点击复古黑胶点唱机，切换深夜电台频道"
+          aria-label="切换复古黑胶点唱机电台"
+        >
+          <svg viewBox="0 0 46 46" fill="none">
+            <rect x="4" y="6" width="38" height="34" rx="6" fill="#4a3022" stroke="#e6b872" stroke-width="1.5"/>
+            <circle class="vinyl-disc" cx="21" cy="23" r="12" fill="#1b1715" stroke="#554940" stroke-width="1.2"/>
+            <circle class="vinyl-disc" cx="21" cy="23" r="7.5" fill="none" stroke="#38302a" stroke-width="1"/>
+            <circle cx="21" cy="23" r="4" fill="#c94e35"/>
+            <circle cx="21" cy="23" r="1.3" fill="#faf3e6"/>
+            <path d="M35 12v14l-5 5" stroke="#f0cf88" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="35" cy="12" r="2" fill="#f0cf88"/>
           </svg>
         </button>
 
@@ -436,7 +454,8 @@
               <div class="receipt-paper-wrap is-hidden" id="receiptPaperWrap">
                 <article class="receipt-paper" id="receiptPaper" aria-label="便利店热敏纸小票"></article>
                 <div class="receipt-tools">
-                  <button class="btn-secondary btn-sm" id="downloadReceiptBtn">保存小票 PNG</button>
+                  <button class="btn-secondary btn-sm" id="downloadReceiptBtn">保存 PNG</button>
+                  <button class="btn-ghost btn-sm" id="copyReceiptBtn" type="button">复制文案</button>
                   <button class="btn-ghost btn-sm" id="tearReceiptBtn">收进小票夹</button>
                 </div>
               </div>
@@ -514,8 +533,9 @@
         <div class="receipt-modal-body">
           <article class="receipt-paper" id="modalReceiptPaper"></article>
         </div>
-        <div class="receipt-modal-foot">
-          <button class="btn-primary btn-full" id="modalDownloadReceiptBtn" type="button">保存高清小票 PNG</button>
+        <div class="receipt-modal-foot receipt-modal-foot-grid">
+          <button class="btn-primary" id="modalDownloadReceiptBtn" type="button">保存高清 PNG</button>
+          <button class="btn-secondary" id="modalCopyReceiptBtn" type="button">复制小票文案</button>
         </div>
       </div>
     </div>
@@ -547,6 +567,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=15"></script>
+  <script type="module" src="./js/app.js?v=16"></script>
 </body>
 </html>

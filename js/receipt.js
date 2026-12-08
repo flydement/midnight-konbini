@@ -1,8 +1,8 @@
 // ============================================================================
-// Thermal Receipt Renderer & High-DPI PNG Exporter (v4: Combos, Heating, Daily Report)
+// Thermal Receipt Renderer & High-DPI PNG Exporter (v16: Text Copy & High-DPI PNG)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js?v=9';
+import { RECEIPT_QUOTES } from './data.js?v=12';
 
 export function formatReceiptDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -52,6 +52,35 @@ export function createReceiptRecord({
     note: note || '',
     quote
   };
+}
+
+export function formatReceiptText(receipt) {
+  const isFocus = receipt.type === 'focus';
+  const isReport = receipt.type === 'report';
+  const lines = [
+    `━━━━━━━━━━━━━━━`,
+    `24H ${receipt.shopTitle || '街角微光便利店'}`,
+    isReport ? 'DAILY REPORT · 营业日报' : `MIDNIGHT KONBINI · NO.${receipt.receiptNo}`,
+    `${receipt.timestamp} · ${receipt.periodLabel}/${receipt.weatherLabel}`,
+    `───────────────`,
+    `${isReport ? '值班店长' : isFocus ? '值班记录' : '来访顾客'}：${receipt.customerName}`
+  ];
+  if (Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0) {
+    receipt.lineItems.forEach((li) => lines.push(`· ${li.name}  ${li.priceText}`));
+  } else {
+    lines.push(`· ${isFocus ? '专注内容' : '选购小物'}：${receipt.itemName}`);
+  }
+  if (receipt.heated) lines.push('· 贴心服务：♨ 微波加热');
+  if (receipt.iced) lines.push('· 贴心服务：🧊 现调加冰');
+  if (receipt.giftBag) lines.push('· 精致包装：🎁 暖光手提礼袋');
+  if (receipt.comboName) lines.push(`· 黄金套餐：✨ ${receipt.comboName}`);
+  if (receipt.bonusText) lines.push(`· 暖心小费：${receipt.bonusText}`);
+  if (receipt.matchLabel) lines.push(`· 评价：${receipt.matchLabel}`);
+  lines.push(`───────────────`);
+  lines.push(`${isReport ? '今日营业额' : isFocus ? '专注计次' : '实收 TOTAL'}：${receipt.priceText}`);
+  lines.push(`「${receipt.quote}」`);
+  lines.push(`━━━━━━━━━━━━━━━`);
+  return lines.join('\n');
 }
 
 function escapeHtml(str) {

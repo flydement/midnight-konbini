@@ -26,7 +26,7 @@ import {
   CAPSULE_CHARMS
 } from './data.js?v=12';
 import { audioEngine } from './audio.js?v=12';
-import { WindowScene } from './scene.js?v=12';
+import { WindowScene } from './scene.js?v=16';
 import {
   todayKey,
   loadStoreData,
@@ -51,7 +51,7 @@ import {
   exportSaveJSON,
   importSaveJSON
 } from './storage.js?v=12';
-import { createReceiptRecord, renderReceiptHTML, downloadReceiptPNG } from './receipt.js?v=12';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=16';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha']);
 
@@ -136,6 +136,7 @@ const dom = {
   decorWindChime: document.getElementById('decorWindChime'),
   decorMailbox: document.getElementById('decorMailbox'),
   decorGachaMachine: document.getElementById('decorGachaMachine'),
+  decorJukebox: document.getElementById('decorJukebox'),
   decorSucculents: document.getElementById('decorSucculents'),
 
   // Ledger bar
@@ -208,7 +209,9 @@ const dom = {
   receiptPaperWrap: document.getElementById('receiptPaperWrap'),
   receiptPaper: document.getElementById('receiptPaper'),
   downloadReceiptBtn: document.getElementById('downloadReceiptBtn'),
+  copyReceiptBtn: document.getElementById('copyReceiptBtn'),
   tearReceiptBtn: document.getElementById('tearReceiptBtn'),
+  registerScreen: document.querySelector('.register-screen'),
 
   // Mobile Dock & Receipt Modal
   mobileDock: document.getElementById('mobileDock'),
@@ -226,6 +229,7 @@ const dom = {
   closeReceiptModalBtn: document.getElementById('closeReceiptModalBtn'),
   modalReceiptPaper: document.getElementById('modalReceiptPaper'),
   modalDownloadReceiptBtn: document.getElementById('modalDownloadReceiptBtn'),
+  modalCopyReceiptBtn: document.getElementById('modalCopyReceiptBtn'),
 
   gachaModal: document.getElementById('gachaModal'),
   gachaModalBackdrop: document.getElementById('gachaModalBackdrop'),
@@ -491,6 +495,10 @@ function syncStoreDecorations() {
   dom.upgradeReadyDot.classList.toggle('is-hidden', !canBuyUpgrade && unreadLetters === 0);
 
   const hasJukebox = hasUpgrade(storeData, 'jukebox');
+  if (dom.decorJukebox) {
+    dom.decorJukebox.classList.toggle('is-hidden', !hasJukebox);
+    dom.decorJukebox.classList.toggle('is-playing', hasJukebox && audioEngine.ambientEnabled);
+  }
   dom.volMusic.disabled = !hasJukebox;
   dom.volMusicLabel.textContent = hasJukebox ? '深夜电台和弦' : '深夜电台 (需点唱机)';
   if (dom.radioStationRow) {
@@ -835,6 +843,12 @@ function renderShelf() {
       ? storeData.metCustomers?.[state.currentCustomer.id]?.favoriteItems || []
       : [];
 
+  if (activeGuestFavs.length > 0 && shelfItems.length > 1) {
+    shelfItems = [...shelfItems].sort(
+      (a, b) => Number(activeGuestFavs.includes(b.id)) - Number(activeGuestFavs.includes(a.id))
+    );
+  }
+
   if (shelfItems.length === 0) {
     dom.goodsGrid.innerHTML = `<div class="goods-empty-state">货架里没找到匹配的商品，换个关键词或筛选试试吧～</div>`;
     updateShelfCountBadges();
@@ -1063,6 +1077,9 @@ function renderTray() {
   dom.trayCount.textContent = String(items.length);
 
   const combo = detectActiveCombo(state.trayItemIds);
+  if (dom.registerScreen) {
+    dom.registerScreen.classList.toggle('has-combo', Boolean(combo));
+  }
   dom.comboPreviewBanner.dataset.addPartnerId = '';
   if (combo) {
     dom.comboPreviewBanner.classList.remove('is-hidden', 'is-hint');
@@ -2910,11 +2927,36 @@ function renderAlmanac() {
 }
 
 // ---- Sound Controls ----
+async function copyReceiptToClipboard(receipt) {
+  if (!receipt) return;
+  const text = formatReceiptText(receipt);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    showToast('📋 已复制热敏纸小票文案，可直接粘贴分享！');
+  } catch {
+    showToast('复制失败，请尝试保存高清小票 PNG');
+  }
+}
+
 function syncSoundToggleUI() {
   const on = audioEngine.ambientEnabled;
   dom.soundToggle.classList.toggle('is-on', on);
   dom.soundToggle.setAttribute('aria-pressed', String(on));
   dom.soundToggleLabel.textContent = on ? '声音：开' : '声音：关';
+  if (dom.decorJukebox) {
+    dom.decorJukebox.classList.toggle('is-playing', hasUpgrade(storeData, 'jukebox') && on);
+  }
 }
 
 function toggleAmbientSound() {
@@ -2938,11 +2980,16 @@ function init() {
   updateFocusDisplay();
   syncSoundToggleUI();
 
-  // Interactive storefront glass ripple on tap
+  // Interactive storefront glass ripple + night sky shooting star on tap
   dom.windowStage.addEventListener('click', (e) => {
     if (e.target.closest('button, input, select, .dialogue-box, .idle-card, .focus-panel, .counter-event-card')) return;
     const rect = dom.windowStage.getBoundingClientRect();
-    scene.addRipple(e.clientX - rect.left, e.clientY - rect.top);
+    const rx = e.clientX - rect.left;
+    const ry = e.clientY - rect.top;
+    scene.addRipple(rx, ry);
+    if (ry < rect.height * 0.45 && scene.triggerShootingStar(rx, ry)) {
+      audioEngine.playLuckyCatChime();
+    }
   });
 
   // Tap dialogue box to finish typewriter immediately
@@ -2979,6 +3026,26 @@ function init() {
   }
   if (dom.decorGachaMachine) {
     dom.decorGachaMachine.addEventListener('click', openGachaModal);
+  }
+  if (dom.decorJukebox) {
+    dom.decorJukebox.addEventListener('click', () => {
+      const stations = [
+        { id: 'rain_jazz', label: '雨夜爵士' },
+        { id: 'midnight_lofi', label: '凌晨微醺' },
+        { id: 'dawn_citypop', label: '清晨晴空' }
+      ];
+      const curIdx = stations.findIndex((s) => s.id === (storeData.radioStation || 'rain_jazz'));
+      const next = stations[(curIdx + 1) % stations.length];
+      storeData.radioStation = next.id;
+      saveStoreData(storeData);
+      audioEngine.setRadioStation(next.id);
+      if (!audioEngine.ambientEnabled) {
+        audioEngine.setAmbientEnabled(true);
+      }
+      syncSoundToggleUI();
+      syncStoreDecorations();
+      showToast(`💿 黑胶点唱机已切换为「${next.label}」`);
+    });
   }
 
   // Mode tabs
@@ -3101,6 +3168,9 @@ function init() {
       showToast('已生成高清热敏纸小票 PNG');
     }
   });
+  if (dom.modalCopyReceiptBtn) {
+    dom.modalCopyReceiptBtn.addEventListener('click', () => copyReceiptToClipboard(state.modalReceipt));
+  }
 
   // Shelf tabs, quick filter chips & instant search
   const selectShelfTab = (shelfId) => {
@@ -3143,6 +3213,9 @@ function init() {
       showToast('已生成高清热敏纸小票 PNG');
     }
   });
+  if (dom.copyReceiptBtn) {
+    dom.copyReceiptBtn.addEventListener('click', () => copyReceiptToClipboard(state.currentReceipt));
+  }
   dom.tearReceiptBtn.addEventListener('click', tearReceipt);
 
   // Focus controls

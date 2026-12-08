@@ -4008,4 +4008,76 @@ input {
   white-space: nowrap;
 }
 
+/* ==========================================================================
+   v16 Interactive Vinyl Jukebox, Combo Glow & Receipt Copy Actions
+   ========================================================================== */
+
+.decor-jukebox {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  position: absolute;
+  left: 72px;
+  bottom: 44px;
+  width: 44px;
+  height: 44px;
+  z-index: 4;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+  transition: transform 0.2s var(--ease-out);
+}
+
+.decor-jukebox:hover {
+  transform: translateY(-2px) scale(1.07);
+}
+
+.decor-jukebox.is-playing .vinyl-disc {
+  transform-origin: 21px 23px;
+  animation: vinylSpin 4.5s linear infinite;
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.register-screen.has-combo {
+  border-color: rgba(240, 192, 104, 0.7);
+  box-shadow: 0 0 16px rgba(230, 168, 79, 0.24), inset 0 0 10px rgba(230, 168, 79, 0.12);
+}
+
+.tray-item-row {
+  animation: fadeSlideUp 0.18s var(--ease-out);
+}
+
+.receipt-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.receipt-modal-foot-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 960px) {
+  .decor-jukebox {
+    left: 52px;
+    bottom: 44px;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 680px) {
+  .decor-jukebox {
+    display: none;
+  }
+}
+
 
