@@ -4002,4 +4002,10 @@ input {
   border-color: var(--amber-lamp);
 }
 
+.mobile-match-btn {
+  min-height: 38px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
 
