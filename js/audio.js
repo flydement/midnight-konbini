@@ -128,6 +128,25 @@ class KonbiniAudio {
     this.playTone(1760.0, 0.09, 0.32, 'triangle', 0.06);
   }
 
+  // Crisp clinking ice cubes + gentle shake for cold drinks
+  playIceClink() {
+    const notes = [
+      { f: 2480, t: 0.0, d: 0.09, g: 0.045 },
+      { f: 3120, t: 0.07, d: 0.08, g: 0.04 },
+      { f: 2790, t: 0.19, d: 0.1, g: 0.045 },
+      { f: 3520, t: 0.28, d: 0.14, g: 0.038 },
+      { f: 2960, t: 0.44, d: 0.18, g: 0.035 }
+    ];
+    notes.forEach((n) => this.playTone(n.f, n.t, n.d, 'sine', n.g));
+  }
+
+  // Soft warm chime when a street-corner random micro-event appears
+  playEventChime() {
+    this.playTone(523.25, 0.0, 0.28, 'triangle', 0.065);
+    this.playTone(659.25, 0.12, 0.32, 'triangle', 0.065);
+    this.playTone(783.99, 0.24, 0.48, 'sine', 0.07);
+  }
+
   playSoftChord() {
     if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;
     const chord = LOFI_CHORDS[this.chordIndex % LOFI_CHORDS.length];

@@ -2,7 +2,7 @@
 // Thermal Receipt Renderer & High-DPI PNG Exporter (v4: Combos, Heating, Daily Report)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js?v=8';
+import { RECEIPT_QUOTES } from './data.js?v=9';
 
 export function formatReceiptDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -20,6 +20,7 @@ export function createReceiptRecord({
   lineItems,
   comboName,
   heated,
+  iced,
   giftBag,
   bonusText,
   priceText,
@@ -42,6 +43,7 @@ export function createReceiptRecord({
     lineItems: lineItems || null,
     comboName: comboName || '',
     heated: Boolean(heated),
+    iced: Boolean(iced),
     giftBag: Boolean(giftBag),
     bonusText: bonusText || '',
     priceText,
@@ -105,6 +107,12 @@ export function renderReceiptHTML(receipt) {
     <div class="receipt-row" style="color:#a44425;">
       <span>贴心微波加热服务</span>
       <span>♨ 已加热</span>
+    </div>` : ''}
+
+    ${receipt.iced ? `
+    <div class="receipt-row" style="color:#2f6d78;">
+      <span>现调加冰摇匀服务</span>
+      <span>🧊 已加冰</span>
     </div>` : ''}
 
     ${receipt.giftBag ? `
@@ -192,6 +200,9 @@ export function downloadReceiptPNG(receipt) {
   }
   if (receipt.heated) {
     rows.push(['贴心微波加热服务', '♨ 已加热']);
+  }
+  if (receipt.iced) {
+    rows.push(['现调加冰摇匀服务', '🧊 已加冰']);
   }
   if (receipt.giftBag) {
     rows.push(['精致包装', '🎁 暖光手提礼袋']);

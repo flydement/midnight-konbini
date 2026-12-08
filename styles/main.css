@@ -2725,4 +2725,390 @@ input {
   }
 }
 
+/* ==========================================================================
+   v9 Counter Micro-Events, Ice Shake, Customer Bonds, Search & Neon Sign
+   ========================================================================== */
+
+.upgrade-ready-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f5b952;
+  box-shadow: 0 0 8px rgba(245, 185, 82, 0.85);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Unlockable Neon Open Sign on Storefront */
+.decor-neon-sign {
+  position: absolute;
+  top: 44px;
+  right: 22px;
+  z-index: 2;
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: rgba(24, 15, 16, 0.72);
+  border: 1.5px solid rgba(242, 118, 92, 0.85);
+  box-shadow: 0 0 18px rgba(242, 118, 92, 0.42), inset 0 0 10px rgba(242, 118, 92, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  pointer-events: none;
+  animation: neonBreath 3.6s ease-in-out infinite;
+}
+
+.decor-neon-sign span {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ffe2b3;
+  text-shadow: 0 0 8px rgba(242, 118, 92, 0.8);
+}
+
+.decor-neon-sign small {
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+  color: #f6a08b;
+}
+
+@keyframes neonBreath {
+  0%, 100% {
+    opacity: 0.94;
+    box-shadow: 0 0 16px rgba(242, 118, 92, 0.36), inset 0 0 8px rgba(242, 118, 92, 0.2);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 24px rgba(242, 118, 92, 0.62), inset 0 0 14px rgba(242, 118, 92, 0.35);
+  }
+}
+
+/* Random Street-Corner Micro-Event Card */
+.event-stage {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0 8px;
+  animation: fadeSlideUp 0.35s var(--ease-out);
+}
+
+.counter-event-card {
+  width: 100%;
+  max-width: 600px;
+  padding: 20px 24px;
+  border-radius: var(--radius-md);
+  background: rgba(31, 24, 19, 0.9);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(230, 168, 79, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.event-kicker {
+  margin: 0 0 5px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: var(--amber-lamp);
+}
+
+.event-heading {
+  margin: 0 0 7px;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  color: var(--paper-cream);
+}
+
+.event-desc {
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+
+.event-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.event-choice-btn {
+  appearance: none;
+  border: 1px solid rgba(244, 236, 225, 0.16);
+  background: rgba(246, 239, 226, 0.05);
+  border-radius: 10px;
+  padding: 11px 13px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: all 0.2s var(--ease-out);
+}
+
+.event-choice-btn:hover:not(:disabled) {
+  border-color: var(--amber-lamp);
+  background: rgba(230, 168, 79, 0.14);
+  transform: translateY(-1px);
+}
+
+.event-choice-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.event-choice-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--paper-cream);
+}
+
+.event-choice-sub {
+  font-size: 0.74rem;
+  color: var(--amber-lamp);
+  line-height: 1.45;
+}
+
+.event-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(94, 143, 107, 0.14);
+  border: 1px solid rgba(119, 199, 140, 0.35);
+}
+
+.event-outcome-text {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #d6f1dd;
+  line-height: 1.6;
+}
+
+/* Customer Bond Pill & Favorites */
+.bond-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(201, 78, 53, 0.12);
+  color: #a63d28;
+}
+
+.bond-pill.is-best {
+  background: linear-gradient(90deg, rgba(201, 78, 53, 0.18), rgba(230, 168, 79, 0.24));
+  color: #9e381f;
+}
+
+.bond-bar-wrap {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(244, 236, 225, 0.08);
+  overflow: hidden;
+}
+
+.bond-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #d87a3e 0%, #f0c068 100%);
+}
+
+.almanac-favs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.fav-item-chip {
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(230, 168, 79, 0.14);
+  color: #f3d58d;
+  font-size: 0.7rem;
+}
+
+/* Shelf Search & Filters Row */
+.shelf-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shelf-search-input {
+  width: 146px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(12, 9, 7, 0.45);
+  color: var(--paper-cream);
+  font-size: 0.76rem;
+  transition: border-color 0.2s, width 0.2s;
+}
+
+.shelf-search-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.shelf-search-input:focus {
+  outline: none;
+  border-color: var(--amber-lamp);
+  width: 175px;
+}
+
+/* Iceable Tag & Regular Favorite Badge on Goods Cards */
+.item-ice-tag {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(94, 178, 198, 0.16);
+  color: #9ad8e8;
+}
+
+.item-fav-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(201, 78, 53, 0.22);
+  border: 1px solid rgba(232, 122, 104, 0.45);
+  color: #ffbeb0;
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+/* Register Live Bonus Preview Chips & 3-Button Sub-Actions */
+.register-bonus-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.bonus-preview-chip {
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(155, 226, 173, 0.12);
+  border: 1px solid rgba(155, 226, 173, 0.28);
+  color: #a9e5b9;
+}
+
+.register-sub-actions {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.btn-cool-ice {
+  appearance: none;
+  border: 1px solid rgba(114, 198, 218, 0.42);
+  background: rgba(74, 160, 182, 0.14);
+  color: #9be0f0;
+  border-radius: 9px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.btn-cool-ice:hover:not(:disabled) {
+  background: rgba(74, 160, 182, 0.28);
+  color: #dff8ff;
+}
+
+.btn-cool-ice:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.btn-cool-ice.is-icing {
+  background: rgba(114, 198, 218, 0.3);
+  border-color: #9be0f0;
+  color: #ffffff;
+  animation: icePulse 0.55s ease-in-out infinite alternate;
+}
+
+.btn-cool-ice.is-iced {
+  background: rgba(94, 143, 107, 0.2);
+  border-color: rgba(119, 199, 140, 0.5);
+  color: #a9e5b9;
+  opacity: 0.9;
+}
+
+@keyframes icePulse {
+  from {
+    box-shadow: 0 0 0 rgba(114, 198, 218, 0.1);
+  }
+  to {
+    box-shadow: 0 0 14px rgba(114, 198, 218, 0.5);
+  }
+}
+
+.goods-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 14px;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 680px) {
+  .decor-neon-sign {
+    top: 12px;
+    right: 54px;
+    padding: 3px 7px;
+  }
+
+  .decor-neon-sign span {
+    font-size: 0.62rem;
+  }
+
+  .decor-neon-sign small {
+    display: none;
+  }
+
+  .event-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .counter-event-card {
+    padding: 14px 14px;
+  }
+
+  .shelf-tools-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .shelf-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .shelf-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-chip {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .shelf-search-input,
+  .shelf-search-input:focus {
+    width: 100%;
+    font-size: 16px;
+  }
+}
+
 

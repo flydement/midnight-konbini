@@ -69,11 +69,20 @@ export class WindowScene {
       { x: 900, speed: 1.7, dir: -1, color: 'rgba(225, 92, 74, 0.32)' }
     ];
     this.ripples = [];
+    this.hasNeonSign = false;
     this.rafId = null;
     this.time = 0;
 
     this.handleResize = this.resize.bind(this);
+    this.handleVisibility = () => {
+      if (document.hidden) {
+        this.stop();
+      } else {
+        this.start();
+      }
+    };
     window.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibility);
     this.resize();
     this.seedStaticElements();
     this.seedWeatherParticles();
@@ -97,8 +106,9 @@ export class WindowScene {
     }
   }
 
-  setState({ period, weather }) {
+  setState({ period, weather, hasNeonSign }) {
     if (period) this.period = period;
+    if (typeof hasNeonSign === 'boolean') this.hasNeonSign = hasNeonSign;
     if (weather && weather !== this.weather) {
       this.weather = weather;
       this.seedWeatherParticles();
@@ -201,13 +211,20 @@ export class WindowScene {
   }
 
   start() {
-    if (this.rafId) return;
+    if (this.rafId || document.hidden) return;
     const loop = () => {
       this.time += 0.016;
       this.render();
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
+  }
+
+  stop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   render() {
@@ -382,12 +399,22 @@ export class WindowScene {
       });
     }
 
-    // 6. Subtle warm glass interior vignette
+    // 6. Subtle warm glass interior vignette + optional neon sign reflection
     const warmWash = ctx.createLinearGradient(0, h * 0.55, 0, h);
     warmWash.addColorStop(0, 'rgba(230, 168, 79, 0)');
     warmWash.addColorStop(1, 'rgba(230, 168, 79, 0.14)');
     ctx.fillStyle = warmWash;
     ctx.fillRect(0, h * 0.55, w, h * 0.45);
+
+    if (this.hasNeonSign) {
+      const pulse = 0.14 + 0.05 * Math.sin(this.time * 2.2);
+      const neonGrad = ctx.createRadialGradient(w * 0.88, h * 0.28, 6, w * 0.88, h * 0.28, 120);
+      neonGrad.addColorStop(0, `rgba(242, 118, 92, ${pulse})`);
+      neonGrad.addColorStop(0.5, `rgba(230, 168, 79, ${pulse * 0.45})`);
+      neonGrad.addColorStop(1, 'rgba(230, 168, 79, 0)');
+      ctx.fillStyle = neonGrad;
+      ctx.fillRect(w * 0.55, 0, w * 0.45, h * 0.7);
+    }
 
     // 7. Interactive tap ripples & warm sparks
     for (let i = this.ripples.length - 1; i >= 0; i--) {

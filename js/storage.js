@@ -2,10 +2,10 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS } from './data.js?v=8';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS } from './data.js?v=9';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu'];
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu'];
 
 export function todayKey() {
   const d = new Date();
@@ -24,6 +24,7 @@ function defaultDailyState(today) {
     served: 0,
     perfects: 0,
     heated: 0,
+    iced: 0,
     combos: 0,
     claimedIds: []
   };
@@ -34,7 +35,10 @@ function defaultBuffs() {
     signboard: 0,
     dashi_pack: 0,
     gift_bag: 0,
-    viral_double: 0
+    lucky_bell: 0,
+    viral_double: 0,
+    event_tip_bonus: 0,
+    event_double_tip: 0
   };
 }
 
@@ -47,6 +51,8 @@ function defaultState() {
     visitDays: [today],
     servedCount: 0,
     heatedCount: 0,
+    icedCount: 0,
+    eventsResolved: 0,
     supplyUses: 0,
     totalRevenue: 0,
     balance: 0,
@@ -87,6 +93,8 @@ export function loadStoreData() {
     if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
     if (!Array.isArray(merged.claimedStoryArcs)) merged.claimedStoryArcs = [];
     if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
+    if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
+    if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
     if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
     if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
     if (!merged.ownerName) merged.ownerName = '值班店长';
@@ -110,6 +118,8 @@ export function loadStoreData() {
 
     if (!merged.dailyTasksState || merged.dailyTasksState.date !== today) {
       merged.dailyTasksState = defaultDailyState(today);
+    } else if (typeof merged.dailyTasksState.iced !== 'number') {
+      merged.dailyTasksState.iced = 0;
     }
 
     checkAndCompleteStoryArcs(merged);
@@ -138,7 +148,29 @@ export function getEffectiveItemPrice(item, data) {
   let price = item.price;
   if (item.shelf === 'hot' && hasUpgrade(data, 'copper_pot')) price += 2;
   if (item.shelf === 'bakery' && hasUpgrade(data, 'pastry_case')) price += 2;
+  if (item.shelf === 'cold' && hasUpgrade(data, 'ice_maker')) price += 2;
   return price;
+}
+
+export function getCustomerBondInfo(record) {
+  if (!record) {
+    return { level: 0, label: '未邂逅', progress: 0, isBestFriend: false };
+  }
+  const count = record.count || 0;
+  const perfectCount =
+    typeof record.perfectCount === 'number'
+      ? record.perfectCount
+      : record.bestMatch === 'perfect'
+        ? 1
+        : 0;
+  const score = count + perfectCount * 2;
+  if (perfectCount >= 2 || score >= 7) {
+    return { level: 3, label: '♥ 挚友', progress: 100, isBestFriend: true };
+  }
+  if (count >= 2 || perfectCount >= 1) {
+    return { level: 2, label: '★ 熟客', progress: Math.min(92, Math.round((score / 7) * 100)), isBestFriend: false };
+  }
+  return { level: 1, label: '○ 初遇', progress: 28, isBestFriend: false };
 }
 
 export function getTodayRevenue(data) {
@@ -199,6 +231,12 @@ export function checkAndCompleteStoryArcs(data) {
 export function checkAndUnlockSpecials(data) {
   const newlyUnlocked = [];
   const metAnyRare = RARE_IDS.some((id) => Boolean(data.metCustomers?.[id]));
+  const bestFriendCount = Object.values(data.metCustomers || {}).filter(
+    (rec) => getCustomerBondInfo(rec).isBestFriend
+  ).length;
+  const perfectGuestCount = Object.values(data.metCustomers || {}).filter(
+    (rec) => rec.bestMatch === 'perfect'
+  ).length;
 
   const curioRules = [
     { id: 'old_summer', check: () => data.servedCount >= 2, name: '微波30秒的旧夏天' },
@@ -207,7 +245,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'starlight_jar', check: () => (data.totalRevenue || 0) >= 100, name: '一小瓶流星余温' },
     { id: 'lucky_coin', check: () => (data.totalRevenue || 0) >= 220, name: '正面朝上的幸运硬币' },
     { id: 'rain_chime', check: () => metAnyRare, name: '装满雨声的玻璃风铃' },
-    { id: 'wind_tape', check: () => (data.claimedStoryArcs || []).length >= 1, name: '留住晚风的磁带' }
+    { id: 'wind_tape', check: () => (data.claimedStoryArcs || []).length >= 1, name: '留住晚风的磁带' },
+    { id: 'paper_crane', check: () => bestFriendCount >= 3 || perfectGuestCount >= 8, name: '装满愿望的千纸鹤瓶' }
   ];
 
   curioRules.forEach((rule) => {
@@ -220,7 +259,8 @@ export function checkAndUnlockSpecials(data) {
   const signatureRules = [
     { id: 'oden_rice', check: () => (data.heatedCount || 0) >= 2, name: '深夜溏心蛋关东煮拌饭' },
     { id: 'pudding_latte', check: () => (data.discoveredCombos || []).length >= 1, name: '冰火焦糖布丁拿铁' },
-    { id: 'berry_sundae', check: () => (data.totalRevenue || 0) >= 80, name: '微光草莓巴斯克圣代' }
+    { id: 'berry_sundae', check: () => (data.totalRevenue || 0) >= 80, name: '微光草莓巴斯克圣代' },
+    { id: 'neon_bento', check: () => (data.eventsResolved || 0) >= 2, name: '霓虹夜宵关东煮寿喜锅' }
   ];
 
   signatureRules.forEach((rule) => {

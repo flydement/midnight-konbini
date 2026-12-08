@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待18位拥有二段故事的奇妙路人，微波加热热食、发现黄金套餐、经营营业额与小店装潢，打印复古热敏纸小票，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待30位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角随机小插曲、14组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./favicon.svg" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=8" />
+  <link rel="stylesheet" href="./styles/main.css?v=9" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -37,7 +37,8 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">装潢与图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/26</span>
+          <span class="tab-badge" id="almanacBadge">0/30</span>
+          <span class="upgrade-ready-dot is-hidden" id="upgradeReadyDot" title="零钱足够购置新装潢"></span>
         </button>
       </nav>
 
@@ -95,6 +96,11 @@
           <div class="red-lantern">夜宵</div>
         </div>
 
+        <div class="decor-neon-sign is-hidden" id="decorNeonSign" aria-hidden="true">
+          <span>深夜营业</span>
+          <small>OPEN 24H</small>
+        </div>
+
         <button
           type="button"
           class="decor-maneki is-hidden"
@@ -122,8 +128,22 @@
             <div class="idle-card">
               <p class="idle-kicker" id="ambientWhisper">窗外的路灯正把雨丝照成暖金色。</p>
               <h2 class="idle-heading">柜台正亮着暖灯，等待下一声门铃</h2>
-              <p class="idle-desc">听听路人的心事，组合 1~3 件合意小物、试试微波加热或黄金套餐，赚取营业额装潢你的小店。</p>
+              <p class="idle-desc">听听路人的心事，组合 1~3 件合意小物、试试微波加热、冷饮加冰或黄金套餐，邂逅街角小插曲。</p>
               <button class="btn-primary" id="ringBellBtn">摇响门铃 · 迎接客人</button>
+            </div>
+          </div>
+
+          <!-- Random Street-Corner Micro-Event Card -->
+          <div class="event-stage is-hidden" id="eventStage">
+            <div class="counter-event-card">
+              <p class="event-kicker" id="counterEventKicker">街角小插曲</p>
+              <h2 class="event-heading" id="counterEventTitle"></h2>
+              <p class="event-desc" id="counterEventDesc"></p>
+              <div class="event-choices" id="counterEventChoices"></div>
+              <div class="event-outcome is-hidden" id="counterEventOutcome">
+                <p class="event-outcome-text" id="counterEventOutcomeText"></p>
+                <button class="btn-primary btn-sm" id="eventContinueBtn" type="button">继续营业 · 迎接客人</button>
+              </div>
             </div>
           </div>
 
@@ -134,6 +154,7 @@
               <div class="dialogue-meta">
                 <span class="customer-name" id="customerName">林川</span>
                 <span class="customer-role" id="customerRole">凌晨刚发完版本的前端工程师</span>
+                <span class="bond-pill is-hidden" id="customerBondTag">★ 熟客</span>
                 <span class="streak-badge is-hidden" id="streakBadge">🔥 2连绝配</span>
                 <span class="customer-visit-tag" id="customerVisitTag">初访客人</span>
               </div>
@@ -247,10 +268,22 @@
               <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="sundries">杂货架<span class="shelf-dot-count" data-shelf-count="sundries"></span></button>
               <button class="shelf-tab" role="tab" aria-selected="false" data-shelf="special">神秘特调<span class="shelf-dot-count" data-shelf-count="special"></span></button>
             </div>
-            <div class="shelf-filters" role="group" aria-label="快捷筛选">
-              <button class="filter-chip is-active" type="button" data-filter="all">全部</button>
-              <button class="filter-chip" type="button" data-filter="special">今日推荐</button>
-              <button class="filter-chip" type="button" data-filter="heatable">♨ 可加热</button>
+            <div class="shelf-tools-row">
+              <div class="shelf-filters" role="group" aria-label="快捷筛选">
+                <button class="filter-chip is-active" type="button" data-filter="all">全部</button>
+                <button class="filter-chip" type="button" data-filter="special">今日推荐</button>
+                <button class="filter-chip" type="button" data-filter="heatable">♨ 可加热</button>
+                <button class="filter-chip" type="button" data-filter="iceable">🧊 可加冰</button>
+                <button class="filter-chip" type="button" data-filter="rare">★ 限定/奇物</button>
+              </div>
+              <input
+                type="search"
+                id="shelfSearchInput"
+                class="shelf-search-input"
+                placeholder="搜商品 / 标签…"
+                aria-label="搜索货架商品"
+                maxlength="20"
+              />
             </div>
           </div>
 
@@ -266,8 +299,9 @@
               <span class="revenue-pop" id="revenuePop" aria-hidden="true"></span>
             </div>
 
-            <!-- Live Combo Preview Badge -->
+            <!-- Live Combo & Bonus Preview -->
             <div class="combo-preview-banner is-hidden" id="comboPreviewBanner"></div>
+            <div class="register-bonus-hints is-hidden" id="registerBonusHints"></div>
 
             <div class="tray-slot" id="traySlot">
               <p class="tray-empty">点击左侧货架商品放入托盘（最多 3 件组合）</p>
@@ -276,8 +310,9 @@
             <div class="register-actions">
               <button class="btn-primary btn-full" id="checkoutBtn" disabled>扫码结账 · 递给客人</button>
               <div class="register-sub-actions">
-                <button class="btn-warm-heat btn-sm" id="heatTrayBtn" type="button" disabled>♨ 微波加热 (+¥2)</button>
-                <button class="btn-ghost btn-sm" id="clearTrayBtn" type="button" disabled>清空托盘</button>
+                <button class="btn-warm-heat btn-sm" id="heatTrayBtn" type="button" disabled title="快捷键 H">♨ 加热 (+¥2)</button>
+                <button class="btn-cool-ice btn-sm" id="iceTrayBtn" type="button" disabled title="快捷键 I">🧊 加冰 (+¥2)</button>
+                <button class="btn-ghost btn-sm" id="clearTrayBtn" type="button" disabled>清空</button>
               </div>
             </div>
           </div>
@@ -317,23 +352,23 @@
             <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 26</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/10</span></span>
+            <span class="stat-num" id="almanacCustomers">0 / 30</span>
+            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/14</span></span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 9</span>
+            <span class="stat-num" id="almanacCurios">2 / 10</span>
             <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (9)</button>
-          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (4)</button>
-          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (10)</button>
-          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (26)</button>
-          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (50)</button>
+          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (12)</button>
+          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (6)</button>
+          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (14)</button>
+          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (30)</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (56)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (14)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (18)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
@@ -353,6 +388,7 @@
       </div>
       <div class="mobile-dock-actions">
         <button class="btn-warm-heat btn-sm mobile-heat-btn" id="mobileHeatBtn" type="button" disabled>♨ 加热</button>
+        <button class="btn-cool-ice btn-sm mobile-heat-btn is-hidden" id="mobileIceBtn" type="button" disabled>🧊 加冰</button>
         <button class="btn-secondary btn-sm is-hidden" id="mobileReceiptBtn" type="button">看小票</button>
         <button class="btn-primary btn-sm mobile-cta-btn" id="mobileMainBtn" type="button">迎接客人</button>
       </div>
