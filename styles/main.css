@@ -3322,4 +3322,134 @@ input {
   }
 }
 
+/* ==========================================================================
+   v11 Rush Challenge & Street-Corner Mailbox Styles
+   ========================================================================== */
+
+.btn-rush {
+  appearance: none;
+  border: 1px solid rgba(114, 198, 218, 0.5);
+  background: rgba(74, 160, 182, 0.16);
+  color: #a7e4f2;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), background 0.2s, border-color 0.2s;
+}
+
+.btn-rush:hover {
+  transform: translateY(-1px);
+  background: rgba(74, 160, 182, 0.28);
+  color: #e4f9ff;
+}
+
+.btn-rush.is-active {
+  border-color: #f3c464;
+  background: linear-gradient(90deg, rgba(230, 168, 79, 0.28), rgba(201, 78, 53, 0.28));
+  color: #ffe8ad;
+  animation: luckyPulse 1.8s ease-in-out infinite;
+}
+
+.mailbox-card {
+  background: linear-gradient(180deg, #2d241d 0%, #241d17 100%);
+  border: 1px solid rgba(230, 168, 79, 0.28);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mailbox-card.is-replied {
+  border-color: rgba(94, 143, 107, 0.42);
+  background: linear-gradient(180deg, #252b25 0%, #1f241f 100%);
+}
+
+.mailbox-card.is-locked {
+  opacity: 0.58;
+  border-style: dashed;
+  border-color: var(--border-subtle);
+}
+
+.letter-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.letter-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(230, 168, 79, 0.14);
+  border: 1px solid rgba(230, 168, 79, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.letter-body {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(246, 239, 226, 0.05);
+  border-left: 3px solid var(--amber-lamp);
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  color: var(--paper-cream);
+}
+
+.letter-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.letter-reply-btn {
+  appearance: none;
+  border: 1px solid rgba(244, 236, 225, 0.16);
+  background: rgba(246, 239, 226, 0.04);
+  border-radius: 9px;
+  padding: 9px 11px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: all 0.18s var(--ease-out);
+}
+
+.letter-reply-btn:hover {
+  border-color: var(--amber-lamp);
+  background: rgba(230, 168, 79, 0.14);
+  transform: translateY(-1px);
+}
+
+.letter-reply-label {
+  font-size: 0.8rem;
+  color: var(--paper-cream);
+  line-height: 1.45;
+}
+
+.letter-reply-reward {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--amber-lamp);
+}
+
+.letter-done-note {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-subtle);
+  font-size: 0.76rem;
+  color: #9be2ad;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 

@@ -21,7 +21,8 @@ import {
   CUSTOMER_CHATTER,
   STORY_ARCS,
   SPECIAL_WISHES,
-  DAILY_TASKS
+  DAILY_TASKS,
+  MAILBOX_LETTERS
 } from './data.js?v=9';
 import { audioEngine } from './audio.js?v=9';
 import { WindowScene } from './scene.js?v=9';
@@ -39,6 +40,8 @@ import {
   checkAndCompleteStoryArcs,
   checkAndUnlockSpecials,
   checkAndClaimAchievements,
+  getUnlockedLetters,
+  getUnreadLetterCount,
   canClaimDailyLuckyBag,
   claimDailyLuckyBag,
   resetStoreData,
@@ -80,6 +83,9 @@ const state = {
   almanacTab: 'upgrades',
   customerAlmanacFilter: 'all',
   confirmResetPending: false,
+  rushActive: false,
+  rushStep: 0,
+  rushPerfects: 0,
 
   // Typewriter timer
   typeTimer: null,
@@ -132,6 +138,7 @@ const dom = {
   eventTitle: document.getElementById('eventTitle'),
   eventDesc: document.getElementById('eventDesc'),
   dailyLuckyBagBtn: document.getElementById('dailyLuckyBagBtn'),
+  rushChallengeBtn: document.getElementById('rushChallengeBtn'),
   openShopShortcutBtn: document.getElementById('openShopShortcutBtn'),
   activeBuffsStrip: document.getElementById('activeBuffsStrip'),
   dailyTasksStrip: document.getElementById('dailyTasksStrip'),
@@ -229,6 +236,7 @@ const dom = {
   almanacFocus: document.getElementById('almanacFocus'),
   revenueChartCard: document.getElementById('revenueChartCard'),
   subtabBtns: document.querySelectorAll('.subtab-btn'),
+  mailboxBadge: document.getElementById('mailboxBadge'),
   almanacContent: document.getElementById('almanacContent'),
 
   toast: document.getElementById('toast')
@@ -420,6 +428,7 @@ function syncStoreDecorations() {
   const hasManeki = hasUpgrade(storeData, 'maneki_neko');
   const hasNeon = hasUpgrade(storeData, 'neon_cat_sign');
   const hasCopperPot = hasUpgrade(storeData, 'copper_pot');
+  const hasStarProjector = hasUpgrade(storeData, 'star_projector');
 
   dom.decorLanterns.classList.toggle('is-hidden', !hasLanterns);
   dom.decorManeki.classList.toggle('is-hidden', !hasManeki);
@@ -428,13 +437,14 @@ function syncStoreDecorations() {
   dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon);
 
   if (sceneInstance) {
-    sceneInstance.setState({ hasNeonSign: hasNeon, hasCopperPot });
+    sceneInstance.setState({ hasNeonSign: hasNeon, hasCopperPot, hasStarProjector });
   }
 
   const canBuyUpgrade = UPGRADES.some(
     (u) => !hasUpgrade(storeData, u.id) && (storeData.balance || 0) >= u.price
   );
-  dom.upgradeReadyDot.classList.toggle('is-hidden', !canBuyUpgrade);
+  const unreadLetters = getUnreadLetterCount(storeData);
+  dom.upgradeReadyDot.classList.toggle('is-hidden', !canBuyUpgrade && unreadLetters === 0);
 
   const hasJukebox = hasUpgrade(storeData, 'jukebox');
   dom.volMusic.disabled = !hasJukebox;
@@ -463,6 +473,33 @@ function syncStreakBadge() {
 }
 
 // ---- Header & Ledger Stats ----
+function syncRushButton() {
+  if (!dom.rushChallengeBtn) return;
+  if (state.rushActive) {
+    dom.rushChallengeBtn.classList.add('is-active');
+    dom.rushChallengeBtn.textContent = `⚡ 三连单进行中 (${state.rushStep}/3)`;
+  } else {
+    dom.rushChallengeBtn.classList.remove('is-active');
+    dom.rushChallengeBtn.textContent = '⚡ 三连单挑战';
+  }
+}
+
+function startRushChallenge() {
+  if (state.rushActive) {
+    showToast(`⚡ 三连单挑战进行中（已完成 ${state.rushStep}/3 单），连续达成合意/绝配即可赢取丰厚奖金！`);
+    return;
+  }
+  state.rushActive = true;
+  state.rushStep = 0;
+  state.rushPerfects = 0;
+  audioEngine.playEventChime();
+  syncRushButton();
+  showToast('⚡ 三连单高峰挑战开启！连续 3 单达成「暖心合意」或「★★★ 正中下怀」即可赢取奖金！');
+  if (!state.activeCounterEvent && (!state.currentCustomer || state.customerServed)) {
+    inviteCustomer(true);
+  }
+}
+
 function updateHeaderAndLedger() {
   const metCount = Object.keys(storeData.metCustomers).length;
   const todayRev = getTodayRevenue(storeData);
@@ -487,8 +524,15 @@ function updateHeaderAndLedger() {
     dom.levelProgressText.textContent = `已达最高等级 · ${levelInfo.current.perk}`;
   }
 
+  if (dom.mailboxBadge) {
+    const unread = getUnreadLetterCount(storeData);
+    dom.mailboxBadge.textContent = String(unread);
+    dom.mailboxBadge.classList.toggle('is-hidden', unread === 0);
+  }
+
   syncStoreDecorations();
   syncStreakBadge();
+  syncRushButton();
   renderChalkboardAndTasks();
 }
 
@@ -1336,6 +1380,10 @@ function handleCheckout() {
     tipBonus += 2;
     bonusReasons.push('霓虹灯牌');
   }
+  if (hasUpgrade(storeData, 'brass_mailbox')) {
+    tipBonus += 1;
+    bonusReasons.push('黄铜信箱');
+  }
   if (hasUpgrade(storeData, 'maneki_neko') && Math.random() < 0.3) {
     tipBonus += 5;
     bonusReasons.push('招财猫');
@@ -1472,6 +1520,38 @@ function handleCheckout() {
   const newBond = getCustomerBondInfo(storeData.metCustomers[customer.id]);
   const becameBestFriend = !prevBond.isBestFriend && newBond.isBestFriend;
 
+  let rushToast = '';
+  if (state.rushActive) {
+    if (matchType === 'perfect' || matchType === 'warm') {
+      state.rushStep += 1;
+      if (matchType === 'perfect') state.rushPerfects += 1;
+      if (state.rushStep >= 3) {
+        const allPerfect = state.rushPerfects === 3;
+        const starExtra = hasUpgrade(storeData, 'star_projector') ? 15 : 0;
+        const rushReward = (allPerfect ? 35 : 20) + starExtra;
+        storeData.rushWins = (storeData.rushWins || 0) + 1;
+        storeData.balance = (storeData.balance || 0) + rushReward;
+        if (allPerfect) {
+          storeData.activeBuffs.signboard = (storeData.activeBuffs.signboard || 0) + 1;
+        }
+        state.rushActive = false;
+        state.rushStep = 0;
+        state.rushPerfects = 0;
+        audioEngine.playAchievementChime();
+        rushToast = allPerfect
+          ? `⚡ 完美三连绝配通关！赢得 +¥${rushReward} 奖金与「🪧 招客立牌 ×1」！`
+          : `⚡ 三连单高峰挑战成功！赢得 +¥${rushReward} 挑战奖金！`;
+      } else {
+        rushToast = `⚡ 三连单进度 ${state.rushStep}/3，继续迎接下一位客人！`;
+      }
+    } else {
+      state.rushActive = false;
+      state.rushStep = 0;
+      state.rushPerfects = 0;
+      rushToast = '⚡ 本轮三连单稍差一点默契，随时可以点击黑板报重新挑战！';
+    }
+  }
+
   const completedArcs = checkAndCompleteStoryArcs(storeData);
   const newlyUnlocked = checkAndUnlockSpecials(storeData);
   const earnedAch = checkNewAchievements(false);
@@ -1519,7 +1599,9 @@ function handleCheckout() {
     rotateStoreEvent();
   }
 
-  if (completedArcs.length > 0) {
+  if (rushToast) {
+    showToast(rushToast);
+  } else if (completedArcs.length > 0) {
     showToast(`📖 街角连载终章达成：「${completedArcs[0].title}」奖金 +¥${completedArcs[0].reward}！`);
   } else if (triggeredViral) {
     showToast('📸 姜糖发了爆款探店帖！实收 +¥15 且下一位客人享双倍小费！');
@@ -1807,6 +1889,38 @@ function applyQuickCombo(comboId) {
   showToast(`已一键放入「${combo.name}」到托盘！`);
 }
 
+function replyToLetter(letterId, replyIdx) {
+  const letter = MAILBOX_LETTERS.find((l) => l.id === letterId);
+  if (!letter || (storeData.repliedLetters || []).includes(letterId)) return;
+  const reply = letter.replies[replyIdx];
+  if (!reply) return;
+
+  storeData.repliedLetters = Array.isArray(storeData.repliedLetters) ? storeData.repliedLetters : [];
+  storeData.repliedLetters.push(letterId);
+  const msg = reply.apply(storeData);
+  let mailboxExtra = '';
+  if (hasUpgrade(storeData, 'brass_mailbox')) {
+    storeData.balance = (storeData.balance || 0) + 8;
+    mailboxExtra = '（黄铜信箱额外 +¥8）';
+  }
+  const newlyUnlocked = checkAndUnlockSpecials(storeData);
+  const earnedAch = checkNewAchievements(false);
+  saveStoreData(storeData);
+
+  audioEngine.playLuckyBagChime();
+  updateHeaderAndLedger();
+  renderShelf();
+  renderAlmanac();
+
+  if (newlyUnlocked.length > 0) {
+    showToast(`📮 回信成功！并解锁新奇物：${newlyUnlocked.join('、')}`);
+  } else if (earnedAch.length > 0) {
+    showToast(`📮 回信成功！并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
+  } else {
+    showToast(`📮 ${msg}${mailboxExtra}`);
+  }
+}
+
 // ---- Almanac, Upgrades, Supplies, Combos, Notes, Achievements & Settings ----
 function renderAlmanac() {
   const metCount = Object.keys(storeData.metCustomers).length;
@@ -1899,6 +2013,63 @@ function renderAlmanac() {
     });
     dom.almanacContent.querySelectorAll('[data-buy-upgrade]').forEach((btn) => {
       btn.addEventListener('click', () => buyUpgrade(btn.dataset.buyUpgrade));
+    });
+  } else if (state.almanacTab === 'mailbox') {
+    const unlockedIds = new Set(getUnlockedLetters(storeData).map((l) => l.id));
+    const repliedSet = new Set(storeData.repliedLetters || []);
+    const sortedLetters = [...MAILBOX_LETTERS].sort((a, b) => {
+      const rank = (l) => (!unlockedIds.has(l.id) ? 2 : repliedSet.has(l.id) ? 1 : 0);
+      return rank(a) - rank(b);
+    });
+    const hasBrass = hasUpgrade(storeData, 'brass_mailbox');
+    dom.almanacContent.innerHTML = `
+      <div class="almanac-section-divider">
+        <span>📮 街角信箱（已回信 ${repliedSet.size} / ${MAILBOX_LETTERS.length}）</span>
+        <span>${hasBrass ? '复古黄铜信箱生效中：每封回信额外 +¥8' : '回复 3 封来信可解锁珍藏奇物「萤火提灯玻璃瓶」'}</span>
+      </div>
+      ${sortedLetters.map((letter) => {
+        const isUnlocked = unlockedIds.has(letter.id);
+        const isReplied = repliedSet.has(letter.id);
+        if (!isUnlocked) {
+          return `
+            <article class="mailbox-card is-locked">
+              <div class="letter-head">
+                <div class="letter-avatar">✉️</div>
+                <div>
+                  <h3 class="almanac-title">未投递的邻居来信</h3>
+                  <p class="almanac-sub">解锁条件：${letter.unlockDesc}</p>
+                </div>
+              </div>
+              <p class="letter-body">继续在街角柜台营业，这封来自邻居的手写信很快就会静静落进信箱里。</p>
+            </article>
+          `;
+        }
+        return `
+          <article class="mailbox-card ${isReplied ? 'is-replied' : ''}">
+            <div class="letter-head">
+              <div class="letter-avatar">${letter.avatar}</div>
+              <div>
+                <h3 class="almanac-title">${letter.title}</h3>
+                <p class="almanac-sub">寄件人：${letter.from}</p>
+              </div>
+            </div>
+            <p class="letter-body">${letter.body}</p>
+            ${isReplied
+              ? '<div class="letter-done-note">✓ 已寄出暖心回信并收下谢礼</div>'
+              : `<div class="letter-replies">
+                  ${letter.replies.map((r, idx) => `
+                    <button class="letter-reply-btn" type="button" data-reply-letter="${letter.id}" data-reply-idx="${idx}">
+                      <span class="letter-reply-label">${r.label}</span>
+                      <span class="letter-reply-reward">${r.rewardText}${hasBrass ? ' +¥8' : ''}</span>
+                    </button>
+                  `).join('')}
+                </div>`}
+          </article>
+        `;
+      }).join('')}
+    `;
+    dom.almanacContent.querySelectorAll('[data-reply-letter]').forEach((btn) => {
+      btn.addEventListener('click', () => replyToLetter(btn.dataset.replyLetter, Number(btn.dataset.replyIdx)));
     });
   } else if (state.almanacTab === 'stories') {
     dom.almanacContent.innerHTML = STORY_ARCS.map((arc) => {
@@ -2199,6 +2370,9 @@ function renderAlmanac() {
       state.trayHeated = false;
       state.trayIced = false;
       state.perfectStreak = 0;
+      state.rushActive = false;
+      state.rushStep = 0;
+      state.rushPerfects = 0;
       updateHeaderAndLedger();
       renderAlmanac();
       showToast('已重置为全新小店，祝你重新开张大吉！');
@@ -2315,6 +2489,9 @@ function init() {
 
   if (dom.dailyLuckyBagBtn) {
     dom.dailyLuckyBagBtn.addEventListener('click', handleClaimLuckyBag);
+  }
+  if (dom.rushChallengeBtn) {
+    dom.rushChallengeBtn.addEventListener('click', startRushChallenge);
   }
   dom.openShopShortcutBtn.addEventListener('click', () => switchMode('almanac', 'upgrades'));
   dom.printDailyReportBtn.addEventListener('click', printDailyReport);

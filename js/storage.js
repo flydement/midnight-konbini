@@ -2,10 +2,10 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS } from './data.js?v=9';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS } from './data.js?v=9';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu'];
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang'];
 
 export function todayKey() {
   const d = new Date();
@@ -54,6 +54,7 @@ function defaultState() {
     heatedCount: 0,
     icedCount: 0,
     eventsResolved: 0,
+    rushWins: 0,
     supplyUses: 0,
     totalRevenue: 0,
     balance: 0,
@@ -70,6 +71,7 @@ function defaultState() {
     unlockedSignatures: [],
     claimedStoryArcs: [],
     unlockedAchievements: [],
+    repliedLetters: [],
     focusMinutes: 0,
     receiptCounter: 1001,
     metCustomers: {},
@@ -98,9 +100,11 @@ export function loadStoreData() {
     if (!Array.isArray(parsed.unlockedAchievements)) {
       merged.unlockedAchievements = ACHIEVEMENTS.filter((a) => a.check(merged)).map((a) => a.id);
     }
+    if (!Array.isArray(merged.repliedLetters)) merged.repliedLetters = [];
     if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
     if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
     if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
+    if (typeof merged.rushWins !== 'number') merged.rushWins = 0;
     if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
     if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
     if (!merged.ownerName) merged.ownerName = '值班店长';
@@ -254,7 +258,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'lucky_coin', check: () => (data.totalRevenue || 0) >= 220, name: '正面朝上的幸运硬币' },
     { id: 'rain_chime', check: () => metAnyRare, name: '装满雨声的玻璃风铃' },
     { id: 'wind_tape', check: () => (data.claimedStoryArcs || []).length >= 1, name: '留住晚风的磁带' },
-    { id: 'paper_crane', check: () => bestFriendCount >= 3 || perfectGuestCount >= 8, name: '装满愿望的千纸鹤瓶' }
+    { id: 'paper_crane', check: () => bestFriendCount >= 3 || perfectGuestCount >= 8, name: '装满愿望的千纸鹤瓶' },
+    { id: 'firefly_lamp', check: () => (data.repliedLetters || []).length >= 3, name: '装满晚安声的萤火提灯' }
   ];
 
   curioRules.forEach((rule) => {
@@ -268,7 +273,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'oden_rice', check: () => (data.heatedCount || 0) >= 2, name: '深夜溏心蛋关东煮拌饭' },
     { id: 'pudding_latte', check: () => (data.discoveredCombos || []).length >= 1, name: '冰火焦糖布丁拿铁' },
     { id: 'berry_sundae', check: () => (data.totalRevenue || 0) >= 80, name: '微光草莓巴斯克圣代' },
-    { id: 'neon_bento', check: () => (data.eventsResolved || 0) >= 2, name: '霓虹夜宵关东煮寿喜锅' }
+    { id: 'neon_bento', check: () => (data.eventsResolved || 0) >= 2, name: '霓虹夜宵关东煮寿喜锅' },
+    { id: 'midnight_ramen_pot', check: () => (data.rushWins || 0) >= 1, name: '星光溏心叉烧豚骨锅' }
   ];
 
   signatureRules.forEach((rule) => {
@@ -279,6 +285,15 @@ export function checkAndUnlockSpecials(data) {
   });
 
   return newlyUnlocked;
+}
+
+export function getUnlockedLetters(data) {
+  return MAILBOX_LETTERS.filter((l) => l.check(data));
+}
+
+export function getUnreadLetterCount(data) {
+  const replied = Array.isArray(data.repliedLetters) ? data.repliedLetters : [];
+  return getUnlockedLetters(data).filter((l) => !replied.includes(l.id)).length;
 }
 
 export function checkAndClaimAchievements(data) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待30位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角随机小插曲、14组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待34位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、三连单挑战、街角信箱、随机小插曲、18组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./favicon.svg" />
@@ -37,8 +37,8 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">装潢与图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/30</span>
-          <span class="upgrade-ready-dot is-hidden" id="upgradeReadyDot" title="零钱足够购置新装潢"></span>
+          <span class="tab-badge" id="almanacBadge">0/34</span>
+          <span class="upgrade-ready-dot is-hidden" id="upgradeReadyDot" title="零钱足够购置新装潢或有未读来信"></span>
         </button>
       </nav>
 
@@ -262,6 +262,7 @@
                 <span class="chalkboard-desc" id="eventDesc">窗外雨势渐大，递出「热食柜」或晴雨伞额外 +¥3 暖心加成</span>
               </div>
               <div class="chalkboard-actions">
+                <button class="btn-rush btn-xs" id="rushChallengeBtn" type="button" title="连续 3 单完美或温暖结账赢取丰厚奖金与镇店热锅">⚡ 三连单挑战</button>
                 <button class="btn-lucky-bag btn-xs is-hidden" id="dailyLuckyBagBtn" type="button">🎁 领今日福袋</button>
                 <button class="btn-ghost btn-xs" id="openShopShortcutBtn" type="button">去装潢小店</button>
               </div>
@@ -363,11 +364,11 @@
             <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 30</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/14</span></span>
+            <span class="stat-num" id="almanacCustomers">0 / 34</span>
+            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/18</span></span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 10</span>
+            <span class="stat-num" id="almanacCurios">2 / 11</span>
             <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
@@ -375,13 +376,14 @@
         <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (12)</button>
-          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (6)</button>
-          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (14)</button>
-          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (30)</button>
-          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (56)</button>
+          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (14)</button>
+          <button class="subtab-btn" data-almanac-tab="mailbox">📮 街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
+          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (8)</button>
+          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (18)</button>
+          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (34)</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (62)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (18)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (22)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>

@@ -78,6 +78,13 @@ export class WindowScene {
     this.shootingStar = null;
     this.hasNeonSign = false;
     this.hasCopperPot = false;
+    this.hasStarProjector = false;
+    this.projectedStars = Array.from({ length: 18 }, (_, i) => ({
+      rx: ((i * 61 + 13) % 92 + 4) / 100,
+      ry: ((i * 37 + 7) % 44 + 8) / 100,
+      r: 1.1 + (i % 3) * 0.65,
+      phase: i * 0.7
+    }));
     this.rafId = null;
     this.time = 0;
 
@@ -114,10 +121,11 @@ export class WindowScene {
     }
   }
 
-  setState({ period, weather, hasNeonSign, hasCopperPot }) {
+  setState({ period, weather, hasNeonSign, hasCopperPot, hasStarProjector }) {
     if (period) this.period = period;
     if (typeof hasNeonSign === 'boolean') this.hasNeonSign = hasNeonSign;
     if (typeof hasCopperPot === 'boolean') this.hasCopperPot = hasCopperPot;
+    if (typeof hasStarProjector === 'boolean') this.hasStarProjector = hasStarProjector;
     if (weather && weather !== this.weather) {
       this.weather = weather;
       this.seedWeatherParticles();
@@ -467,6 +475,19 @@ export class WindowScene {
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 6c. Soft starlight projector shimmer on storefront glass
+    if (this.hasStarProjector) {
+      this.projectedStars.forEach((ps) => {
+        const px = ps.rx * w + Math.sin(this.time * 0.6 + ps.phase) * 6;
+        const py = ps.ry * h + Math.cos(this.time * 0.5 + ps.phase) * 4;
+        const alpha = 0.16 + 0.24 * (0.5 + 0.5 * Math.sin(this.time * 2.1 + ps.phase));
+        ctx.fillStyle = `rgba(255, 228, 150, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(px, py, ps.r, 0, Math.PI * 2);
         ctx.fill();
       });
     }
