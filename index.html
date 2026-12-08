@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=12" />
+  <link rel="stylesheet" href="./styles/main.css?v=14" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -120,6 +120,90 @@
             <path class="maneki-paw" d="M35 28c4-5 6-10 4-13-2-2-6 1-7 6" fill="#faf3e6" stroke="#d4c2ac" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
         </button>
+
+        <!-- v12+ Storefront Visual Decorations -->
+        <div class="decor-awning-lights is-hidden" id="decorAwningLights" aria-hidden="true">
+          <span class="fairy-bulb"></span><span class="fairy-bulb"></span><span class="fairy-bulb"></span>
+          <span class="fairy-bulb"></span><span class="fairy-bulb"></span><span class="fairy-bulb"></span>
+          <span class="fairy-bulb"></span><span class="fairy-bulb"></span><span class="fairy-bulb"></span>
+          <span class="fairy-bulb"></span><span class="fairy-bulb"></span><span class="fairy-bulb"></span>
+        </div>
+
+        <button
+          type="button"
+          class="decor-windchime is-hidden"
+          id="decorWindChime"
+          title="轻触手绘玻璃风铃，听一声清脆铃音"
+          aria-label="轻触手绘玻璃风铃"
+        >
+          <svg viewBox="0 0 36 64" fill="none">
+            <line x1="18" y1="0" x2="18" y2="10" stroke="#e6d6bc" stroke-width="1.4"/>
+            <path d="M8 22a10 10 0 0 1 20 0v5H8v-5z" fill="rgba(166, 222, 246, 0.42)" stroke="#cceeff" stroke-width="1.4"/>
+            <path d="M12 18c1.5-2.5 4.5-3.5 7-2.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+            <circle cx="18" cy="25" r="2.4" fill="#f3c96b"/>
+            <line x1="18" y1="27" x2="18" y2="35" stroke="#e6d6bc" stroke-width="1.2"/>
+            <rect class="windchime-strip" x="13" y="35" width="10" height="24" rx="2" fill="#d95b43" stroke="#f5d2a4" stroke-width="1"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="decor-mailbox is-hidden"
+          id="decorMailbox"
+          title="查看街角黄铜信箱里的邻居来信"
+          aria-label="查看街角黄铜信箱"
+        >
+          <svg viewBox="0 0 42 48" fill="none">
+            <rect x="6" y="8" width="30" height="34" rx="5" fill="#b8823c" stroke="#f0cf88" stroke-width="1.5"/>
+            <path d="M6 14a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v2H6v-2z" fill="#d69e50"/>
+            <rect x="12" y="19" width="18" height="3.5" rx="1.5" fill="#2a1e14"/>
+            <rect x="13" y="27" width="16" height="9" rx="2" fill="#faf0dc" opacity="0.9"/>
+            <path d="M13 28l8 5 8-5" stroke="#b8823c" stroke-width="1.2"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="decor-gacha-machine is-hidden"
+          id="decorGachaMachine"
+          title="点击街角复古扭蛋机，试试手气"
+          aria-label="打开街角复古扭蛋机"
+        >
+          <svg viewBox="0 0 48 60" fill="none">
+            <rect x="10" y="30" width="28" height="25" rx="4" fill="#c94e35" stroke="#f4d8b4" stroke-width="1.5"/>
+            <rect x="8" y="52" width="32" height="5" rx="2" fill="#8c2e1c"/>
+            <rect x="11" y="9" width="26" height="22" rx="7" fill="rgba(250, 244, 232, 0.24)" stroke="#f4d8b4" stroke-width="1.5"/>
+            <rect x="13" y="5" width="22" height="5" rx="2.5" fill="#c94e35" stroke="#f4d8b4" stroke-width="1.2"/>
+            <circle cx="18" cy="24" r="4" fill="#f3c96b"/>
+            <circle cx="25" cy="25" r="4" fill="#77c78c"/>
+            <circle cx="30" cy="22" r="3.8" fill="#79c2e8"/>
+            <circle cx="22" cy="18" r="3.6" fill="#f2927c"/>
+            <circle cx="24" cy="40" r="4.5" fill="#faf3e6" stroke="#8c2e1c" stroke-width="1.2"/>
+            <line x1="20.5" y1="40" x2="27.5" y2="40" stroke="#8c2e1c" stroke-width="1.6" stroke-linecap="round"/>
+            <rect x="18" y="47" width="12" height="5" rx="1.5" fill="#2a1e16"/>
+          </svg>
+        </button>
+
+        <div class="decor-succulents is-hidden" id="decorSucculents" aria-hidden="true" title="窗台多肉小盆栽">
+          <svg viewBox="0 0 86 42" fill="none">
+            <!-- Left Pot -->
+            <path d="M8 24h18l-2.5 15h-13L8 24z" fill="#b86743" stroke="#e2a882" stroke-width="1.2"/>
+            <ellipse cx="17" cy="21" rx="7" ry="4.5" fill="#6ea578"/>
+            <ellipse cx="13" cy="18" rx="5" ry="3.5" transform="rotate(-22 13 18)" fill="#82ba88"/>
+            <ellipse cx="21" cy="18" rx="5" ry="3.5" transform="rotate(22 21 18)" fill="#5a8e64"/>
+            <!-- Center Pot -->
+            <path d="M33 21h20l-2.5 18h-15L33 21z" fill="#c9764e" stroke="#e8b390" stroke-width="1.2"/>
+            <ellipse cx="43" cy="17" rx="8.5" ry="5.5" fill="#5f9a6e"/>
+            <ellipse cx="38" cy="14" rx="6" ry="4" transform="rotate(-20 38 14)" fill="#7eb986"/>
+            <ellipse cx="48" cy="14" rx="6" ry="4" transform="rotate(20 48 14)" fill="#72ae7b"/>
+            <circle cx="43" cy="10" r="2.6" fill="#f5c469"/>
+            <!-- Right Pot -->
+            <path d="M61 25h17l-2.2 14h-12.6L61 25z" fill="#a95c3a" stroke="#dfa27e" stroke-width="1.2"/>
+            <ellipse cx="69.5" cy="21" rx="6.5" ry="4.5" fill="#78af7e"/>
+            <ellipse cx="66" cy="18" rx="4.5" ry="3.2" transform="rotate(-25 66 18)" fill="#90c492"/>
+            <ellipse cx="73" cy="18" rx="4.5" ry="3.2" transform="rotate(25 73 18)" fill="#5d9167"/>
+          </svg>
+        </div>
 
         <!-- Counter Mode Overlay -->
         <div class="stage-overlay" id="counterStage">
@@ -301,7 +385,7 @@
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
-          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Enter 结账 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
+          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Q 一键搭配 · Enter 结账 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
         </div>
 
         <!-- Cash Register & Thermal Receipt Printer -->
@@ -312,6 +396,13 @@
               <span class="register-price" id="trayPrice">¥0.00</span>
               <span class="revenue-pop" id="revenuePop" aria-hidden="true"></span>
             </div>
+
+            <!-- One-Click Smart Pairing & Golden Combo Picker -->
+            <div class="register-quick-bar">
+              <button class="btn-quick-match btn-xs" id="smartMatchBtn" type="button" title="快捷键 Q：按当前客人喜好与黄金套餐一键搭配托盘">✨ 一键搭配</button>
+              <button class="btn-quick-combo btn-xs" id="quickComboBtn" type="button" aria-expanded="false" title="展开黄金套餐速选菜单，一键装盘">🍱 搭配黄金套餐</button>
+            </div>
+            <div class="quick-combo-panel is-hidden" id="quickComboPanel" aria-label="黄金套餐快捷搭配"></div>
 
             <!-- Live Combo & Bonus Preview -->
             <div class="combo-preview-banner is-hidden" id="comboPreviewBanner"></div>
@@ -455,6 +546,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=8"></script>
+  <script type="module" src="./js/app.js?v=14"></script>
 </body>
 </html>

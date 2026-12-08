@@ -132,6 +132,11 @@ const dom = {
   decorLanterns: document.getElementById('decorLanterns'),
   decorNeonSign: document.getElementById('decorNeonSign'),
   decorManeki: document.getElementById('decorManeki'),
+  decorAwningLights: document.getElementById('decorAwningLights'),
+  decorWindChime: document.getElementById('decorWindChime'),
+  decorMailbox: document.getElementById('decorMailbox'),
+  decorGachaMachine: document.getElementById('decorGachaMachine'),
+  decorSucculents: document.getElementById('decorSucculents'),
 
   // Ledger bar
   todayRevenueVal: document.getElementById('todayRevenueVal'),
@@ -187,6 +192,9 @@ const dom = {
   trayCount: document.getElementById('trayCount'),
   trayPrice: document.getElementById('trayPrice'),
   revenuePop: document.getElementById('revenuePop'),
+  smartMatchBtn: document.getElementById('smartMatchBtn'),
+  quickComboBtn: document.getElementById('quickComboBtn'),
+  quickComboPanel: document.getElementById('quickComboPanel'),
   comboPreviewBanner: document.getElementById('comboPreviewBanner'),
   registerBonusHints: document.getElementById('registerBonusHints'),
   traySlot: document.getElementById('traySlot'),
@@ -450,12 +458,19 @@ function syncStoreDecorations() {
   const hasAwningLights = hasUpgrade(storeData, 'warm_awning_lights');
   const hasWindowPlants = hasUpgrade(storeData, 'window_succulents');
   const hasWindChime = hasUpgrade(storeData, 'hanging_windchime');
+  const hasGachaMachine = hasUpgrade(storeData, 'retro_gacha');
+  const hasBrassMailbox = hasUpgrade(storeData, 'brass_mailbox');
 
   dom.decorLanterns.classList.toggle('is-hidden', !hasLanterns);
   dom.decorManeki.classList.toggle('is-hidden', !hasManeki);
   dom.decorNeonSign.classList.toggle('is-hidden', !hasNeon);
+  if (dom.decorAwningLights) dom.decorAwningLights.classList.toggle('is-hidden', !hasAwningLights);
+  if (dom.decorWindChime) dom.decorWindChime.classList.toggle('is-hidden', !hasWindChime);
+  if (dom.decorMailbox) dom.decorMailbox.classList.toggle('is-hidden', !hasBrassMailbox);
+  if (dom.decorGachaMachine) dom.decorGachaMachine.classList.toggle('is-hidden', !hasGachaMachine);
+  if (dom.decorSucculents) dom.decorSucculents.classList.toggle('is-hidden', !hasWindowPlants);
   // Reserve clean top sky clearance on mobile when top decorations are active
-  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon);
+  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights);
 
   if (sceneInstance) {
     sceneInstance.setState({
@@ -1041,6 +1056,7 @@ function renderTray() {
   dom.trayCount.textContent = String(items.length);
 
   const combo = detectActiveCombo(state.trayItemIds);
+  dom.comboPreviewBanner.dataset.addPartnerId = '';
   if (combo) {
     dom.comboPreviewBanner.classList.remove('is-hidden', 'is-hint');
     dom.comboPreviewBanner.innerHTML = `
@@ -1052,14 +1068,16 @@ function renderTray() {
     const discoveredSet = new Set(storeData.discoveredCombos || []);
     const hintCombo = COMBOS.find(
       (c) => discoveredSet.has(c.id) && Array.isArray(c.quickItems) && c.quickItems.includes(heldId)
-    );
+    ) || COMBOS.find((c) => Array.isArray(c.quickItems) && c.quickItems.includes(heldId));
     const partnerId = hintCombo ? hintCombo.quickItems.find((id) => id !== heldId) : null;
     const partnerItem = partnerId ? ITEMS.find((it) => it.id === partnerId) : null;
     if (hintCombo && partnerItem && isItemUnlocked(partnerItem)) {
       dom.comboPreviewBanner.classList.remove('is-hidden');
       dom.comboPreviewBanner.classList.add('is-hint');
+      dom.comboPreviewBanner.dataset.addPartnerId = partnerItem.id;
+      dom.comboPreviewBanner.title = `点击一键加入「${partnerItem.name}」凑齐套餐`;
       dom.comboPreviewBanner.innerHTML = `
-        <span>💡 搭配「${partnerItem.name}」可触发「${hintCombo.name}」</span>
+        <span>💡 点此加「${partnerItem.name}」凑齐「${discoveredSet.has(hintCombo.id) ? hintCombo.name : '隐藏黄金套餐'}」</span>
         <strong>+¥${hintCombo.bonus}</strong>
       `;
     } else {
@@ -1069,6 +1087,9 @@ function renderTray() {
   } else {
     dom.comboPreviewBanner.classList.add('is-hidden');
     dom.comboPreviewBanner.classList.remove('is-hint');
+  }
+  if (dom.quickComboPanel && !dom.quickComboPanel.classList.contains('is-hidden')) {
+    renderQuickComboPanel();
   }
 
   const hasHeatable = state.trayItemIds.some((id) => isHeatable(id));
@@ -2113,7 +2134,27 @@ function renderRevenueChart() {
   `;
 }
 
+function closeQuickComboPanel() {
+  if (!dom.quickComboPanel) return;
+  dom.quickComboPanel.classList.add('is-hidden');
+  if (dom.quickComboBtn) {
+    dom.quickComboBtn.classList.remove('is-open');
+    dom.quickComboBtn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function getUnlockedCombos() {
+  return COMBOS.filter((c) => {
+    if (!Array.isArray(c.quickItems) || c.quickItems.length < 2) return false;
+    return c.quickItems.every((id) => {
+      const it = ITEMS.find((x) => x.id === id);
+      return it && isItemUnlocked(it);
+    });
+  });
+}
+
 function applyQuickCombo(comboId) {
+  if (state.isHeating || state.isIcing) return;
   const combo = COMBOS.find((c) => c.id === comboId);
   if (!combo || !Array.isArray(combo.quickItems)) return;
   const validItems = combo.quickItems
@@ -2127,8 +2168,167 @@ function applyQuickCombo(comboId) {
   state.trayHeated = false;
   state.trayIced = false;
   audioEngine.playScanBeep();
-  switchMode('counter');
-  showToast(`已一键放入「${combo.name}」到托盘！`);
+  closeQuickComboPanel();
+  if (state.mode !== 'counter') {
+    switchMode('counter');
+  } else {
+    renderShelf();
+    renderTray();
+  }
+  showToast(`🍱 已一键搭配「${combo.name}」(+¥${combo.bonus}) 到托盘！`);
+}
+
+function handleSmartMatch() {
+  if (state.isHeating || state.isIcing) return;
+  const unlockedCombos = getUnlockedCombos();
+  const discoveredSet = new Set(storeData.discoveredCombos || []);
+
+  if (state.currentCustomer && !state.customerServed) {
+    const cust = state.currentCustomer;
+    const perfectUnlocked = cust.perfectItems
+      .map((id) => ITEMS.find((it) => it.id === id))
+      .filter((it) => it && isItemUnlocked(it));
+    const warmUnlocked = cust.warmItems
+      .map((id) => ITEMS.find((it) => it.id === id))
+      .filter((it) => it && isItemUnlocked(it));
+
+    const perfectComboPool = unlockedCombos.filter((c) =>
+      c.quickItems.some((id) => cust.perfectItems.includes(id))
+    );
+    const bestComboPool = perfectComboPool.length > 0
+      ? perfectComboPool
+      : unlockedCombos.filter((c) => c.quickItems.some((id) => cust.warmItems.includes(id)));
+
+    let chosenIds = [];
+    let matchedCombo = null;
+
+    if (bestComboPool.length > 0) {
+      const discoveredBest = bestComboPool.filter((c) => discoveredSet.has(c.id));
+      const pool = discoveredBest.length > 0 ? discoveredBest : bestComboPool;
+      matchedCombo = pool[Math.floor(Math.random() * pool.length)];
+      chosenIds = [...matchedCombo.quickItems];
+    } else if (perfectUnlocked.length > 0) {
+      chosenIds = perfectUnlocked.slice(0, 2).map((it) => it.id);
+      if (chosenIds.length < 2 && warmUnlocked.length > 0) {
+        const extra = warmUnlocked.find((it) => !chosenIds.includes(it.id));
+        if (extra) chosenIds.push(extra.id);
+      }
+    } else if (warmUnlocked.length > 0) {
+      chosenIds = warmUnlocked.slice(0, 2).map((it) => it.id);
+    } else {
+      const fallback = ITEMS.filter(isItemUnlocked).slice(0, 2);
+      chosenIds = fallback.map((it) => it.id);
+    }
+
+    if (state.currentWish && state.currentWish.id === 'wish_three' && chosenIds.length < 3) {
+      const extraCandidate = [...perfectUnlocked, ...warmUnlocked, ...ITEMS.filter(isItemUnlocked)]
+        .find((it) => !chosenIds.includes(it.id));
+      if (extraCandidate) chosenIds.push(extraCandidate.id);
+    }
+
+    state.trayItemIds = chosenIds.slice(0, MAX_TRAY_ITEMS);
+    state.trayHeated = false;
+    state.trayIced = false;
+    audioEngine.playScanBeep();
+    closeQuickComboPanel();
+    renderShelf();
+    renderTray();
+
+    const heatTip = state.trayItemIds.some(isHeatable) ? '（可顺手点加热♨）' : state.trayItemIds.some(isIceable) ? '（可顺手点加冰🧊）' : '';
+    if (matchedCombo) {
+      showToast(`✨ 已为「${cust.name}」一键搭配「${matchedCombo.name}」(+¥${matchedCombo.bonus})${heatTip}`);
+    } else {
+      showToast(`✨ 已为「${cust.name}」一键搭配合意小物${heatTip}`);
+    }
+    return;
+  }
+
+  if (unlockedCombos.length > 0) {
+    const discoveredPool = unlockedCombos.filter((c) => discoveredSet.has(c.id));
+    const pool = discoveredPool.length > 0 ? discoveredPool : unlockedCombos;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    applyQuickCombo(pick.id);
+  } else {
+    showToast('先摇响门铃迎接客人吧！');
+  }
+}
+
+function renderQuickComboPanel() {
+  if (!dom.quickComboPanel) return;
+  const unlockedCombos = getUnlockedCombos();
+  const discoveredSet = new Set(storeData.discoveredCombos || []);
+  const activeCust = state.currentCustomer && !state.customerServed ? state.currentCustomer : null;
+
+  const isFitForCustomer = (c) => {
+    if (!activeCust) return false;
+    return c.quickItems.some((id) => activeCust.perfectItems.includes(id) || activeCust.warmItems.includes(id));
+  };
+
+  const discoveredList = unlockedCombos
+    .filter((c) => discoveredSet.has(c.id))
+    .sort((a, b) => Number(isFitForCustomer(b)) - Number(isFitForCustomer(a)));
+  const undiscoveredList = unlockedCombos
+    .filter((c) => !discoveredSet.has(c.id))
+    .sort((a, b) => Number(isFitForCustomer(b)) - Number(isFitForCustomer(a)))
+    .slice(0, 4);
+
+  const renderRow = (c, isDiscovered) => {
+    const fit = isFitForCustomer(c);
+    const itemNames = c.quickItems
+      .map((id) => ITEMS.find((it) => it.id === id)?.name || id)
+      .join(' + ');
+    return `
+      <button class="quick-combo-item ${fit ? 'is-fit' : ''}" type="button" data-pick-combo="${c.id}">
+        <div class="quick-combo-main">
+          <span class="quick-combo-name">
+            ${isDiscovered ? c.name : `🔮 探索：${c.hint}`}
+            ${fit ? '<span class="quick-combo-fit-tag">★ 契合当前客人</span>' : ''}
+          </span>
+          <span class="quick-combo-items">${isDiscovered ? itemNames : '点击一键装盘解锁此黄金套餐'}</span>
+        </div>
+        <span class="quick-combo-bonus">+¥${c.bonus}</span>
+      </button>
+    `;
+  };
+
+  dom.quickComboPanel.innerHTML = `
+    <div class="quick-combo-head">
+      <span>🍱 黄金套餐速选 (已发现 ${discoveredSet.size}/${COMBOS.length})</span>
+      <button class="btn-ghost btn-xs" type="button" id="randomComboPickBtn">🎲 随机装盘</button>
+    </div>
+    <div class="quick-combo-list">
+      ${discoveredList.map((c) => renderRow(c, true)).join('')}
+      ${undiscoveredList.map((c) => renderRow(c, false)).join('')}
+    </div>
+  `;
+
+  dom.quickComboPanel.querySelectorAll('[data-pick-combo]').forEach((btn) => {
+    btn.addEventListener('click', () => applyQuickCombo(btn.dataset.pickCombo));
+  });
+
+  const randBtn = dom.quickComboPanel.querySelector('#randomComboPickBtn');
+  if (randBtn) {
+    randBtn.addEventListener('click', () => {
+      if (unlockedCombos.length === 0) return;
+      const fitPool = unlockedCombos.filter(isFitForCustomer);
+      const pool = fitPool.length > 0 ? fitPool : unlockedCombos;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      applyQuickCombo(pick.id);
+    });
+  }
+}
+
+function toggleQuickComboPanel() {
+  if (!dom.quickComboPanel) return;
+  const willOpen = dom.quickComboPanel.classList.contains('is-hidden');
+  if (willOpen) {
+    renderQuickComboPanel();
+    dom.quickComboPanel.classList.remove('is-hidden');
+    dom.quickComboBtn?.classList.add('is-open');
+    dom.quickComboBtn?.setAttribute('aria-expanded', 'true');
+  } else {
+    closeQuickComboPanel();
+  }
 }
 
 function replyToLetter(letterId, replyIdx) {
@@ -2761,6 +2961,19 @@ function init() {
     }
   });
 
+  if (dom.decorWindChime) {
+    dom.decorWindChime.addEventListener('click', () => {
+      audioEngine.playEventChime();
+      showToast('🎐 晚风拂过屋檐，手绘玻璃风铃发出一声清脆的叮铃～');
+    });
+  }
+  if (dom.decorMailbox) {
+    dom.decorMailbox.addEventListener('click', () => switchMode('almanac', 'mailbox'));
+  }
+  if (dom.decorGachaMachine) {
+    dom.decorGachaMachine.addEventListener('click', openGachaModal);
+  }
+
   // Mode tabs
   dom.modeTabs.forEach((btn) => {
     btn.addEventListener('click', () => switchMode(btn.dataset.mode));
@@ -2839,6 +3052,20 @@ function init() {
   dom.heatTrayBtn.addEventListener('click', handleHeatTray);
   dom.iceTrayBtn.addEventListener('click', handleIceTray);
   dom.clearTrayBtn.addEventListener('click', clearTray);
+  if (dom.smartMatchBtn) {
+    dom.smartMatchBtn.addEventListener('click', handleSmartMatch);
+  }
+  if (dom.quickComboBtn) {
+    dom.quickComboBtn.addEventListener('click', toggleQuickComboPanel);
+  }
+  if (dom.comboPreviewBanner) {
+    dom.comboPreviewBanner.addEventListener('click', () => {
+      const partnerId = dom.comboPreviewBanner.dataset.addPartnerId;
+      if (partnerId && state.trayItemIds.length < MAX_TRAY_ITEMS && !state.trayItemIds.includes(partnerId)) {
+        toggleTrayItem(partnerId);
+      }
+    });
+  }
 
   // Mobile Dock controls
   dom.mobileHeatBtn.addEventListener('click', handleHeatTray);
@@ -2961,6 +3188,10 @@ function init() {
         closeReceiptModal();
         return;
       }
+      if (dom.quickComboPanel && !dom.quickComboPanel.classList.contains('is-hidden')) {
+        closeQuickComboPanel();
+        return;
+      }
       if (document.activeElement === dom.shelfSearchInput) {
         dom.shelfSearchInput.blur();
         return;
@@ -2978,6 +3209,9 @@ function init() {
     if (e.key === '/' && dom.shelfSearchInput) {
       e.preventDefault();
       dom.shelfSearchInput.focus();
+    } else if (key === 'q') {
+      e.preventDefault();
+      handleSmartMatch();
     } else if (key === 'a') {
       e.preventDefault();
       toggleAutoBell();
