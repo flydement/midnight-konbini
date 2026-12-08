@@ -475,7 +475,7 @@ function syncStoreDecorations() {
   if (dom.decorGachaMachine) dom.decorGachaMachine.classList.toggle('is-hidden', !hasGachaMachine);
   if (dom.decorSucculents) dom.decorSucculents.classList.toggle('is-hidden', !hasWindowPlants);
   // Reserve clean top sky clearance on mobile when top decorations are active
-  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights);
+  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasUpgrade(storeData, 'jukebox'));
 
   if (sceneInstance) {
     sceneInstance.setState({
@@ -1019,7 +1019,7 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
   }
 
   if (dom.mobileSmartMatchBtn) {
-    const showMobileMatch = Boolean(state.currentCustomer && !state.customerServed && !state.activeCounterEvent && items.length === 0);
+    const showMobileMatch = Boolean(state.currentCustomer && !state.customerServed && !state.activeCounterEvent && items.length < 2);
     dom.mobileSmartMatchBtn.classList.toggle('is-hidden', !showMobileMatch);
     dom.mobileSmartMatchBtn.disabled = state.isHeating || state.isIcing;
   }

@@ -3836,9 +3836,27 @@ input {
     height: 8px;
   }
 
-  .decor-mailbox,
+  .decor-windchime {
+    top: 10px;
+    left: 64px;
+    width: 22px;
+    height: 40px;
+  }
+
+  .decor-mailbox {
+    top: 14px;
+    left: 92px;
+    bottom: auto;
+    width: 26px;
+    height: 30px;
+  }
+
   .decor-gacha-machine {
-    display: none;
+    top: 12px;
+    left: 124px;
+    bottom: auto;
+    width: 26px;
+    height: 34px;
   }
 
   .decor-succulents {
@@ -4076,7 +4094,11 @@ input {
 
 @media (max-width: 680px) {
   .decor-jukebox {
-    display: none;
+    top: 14px;
+    left: 156px;
+    bottom: auto;
+    width: 28px;
+    height: 28px;
   }
 }
 
