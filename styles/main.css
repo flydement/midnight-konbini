@@ -3452,4 +3452,202 @@ input {
   gap: 8px;
 }
 
+/* ==========================================================================
+   v12 Corner Gacha Machine, Auto-Bell, Smart Combo Hint & Receipt Filter
+   ========================================================================== */
+
+.btn-gacha {
+  appearance: none;
+  border: 1px solid rgba(230, 168, 79, 0.55);
+  background: rgba(230, 168, 79, 0.16);
+  color: #ffe2a6;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), background 0.2s, border-color 0.2s;
+}
+
+.btn-gacha:hover {
+  transform: translateY(-1px);
+  background: rgba(230, 168, 79, 0.28);
+  color: #fff3d6;
+}
+
+.btn-gacha.has-free {
+  border-color: #f6c462;
+  background: linear-gradient(90deg, rgba(230, 168, 79, 0.3), rgba(201, 78, 53, 0.24));
+  animation: luckyPulse 2.2s ease-in-out infinite;
+}
+
+.dialogue-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-autobell {
+  appearance: none;
+  border: 1px solid rgba(42, 36, 32, 0.2);
+  background: rgba(255, 255, 255, 0.65);
+  color: #54463a;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s var(--ease-out);
+}
+
+.btn-autobell:hover {
+  border-color: rgba(201, 78, 53, 0.45);
+  color: #2a2018;
+}
+
+.btn-autobell.is-on {
+  border-color: rgba(94, 143, 107, 0.55);
+  background: rgba(94, 143, 107, 0.18);
+  color: #2c5b39;
+}
+
+.combo-preview-banner.is-hint {
+  background: rgba(230, 168, 79, 0.08);
+  border-style: dashed;
+  border-color: rgba(230, 168, 79, 0.32);
+  color: #dfcaa0;
+}
+
+.gacha-modal-sheet {
+  max-width: 520px;
+}
+
+.gacha-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gacha-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+
+.gacha-result-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(14, 11, 9, 0.55);
+  border: 1px dashed rgba(230, 168, 79, 0.32);
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.gacha-result-box.is-pop {
+  border-style: solid;
+  border-color: var(--amber-lamp);
+  background: linear-gradient(135deg, rgba(230, 168, 79, 0.14), rgba(201, 78, 53, 0.12));
+  animation: fadeSlideUp 0.28s var(--ease-out);
+}
+
+.gacha-result-placeholder {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.gacha-result-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.gacha-result-icon {
+  font-size: 2rem;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(230, 168, 79, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gacha-result-meta h4 {
+  margin: 0 0 3px;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  color: var(--paper-cream);
+}
+
+.gacha-result-meta p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.gacha-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--amber-lamp);
+  padding-top: 4px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.charm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.charm-card {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(246, 239, 226, 0.05);
+  border: 1px solid rgba(230, 168, 79, 0.26);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.charm-card.is-locked {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--border-subtle);
+}
+
+.charm-icon {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.charm-info {
+  min-width: 0;
+}
+
+.charm-name {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--paper-cream);
+}
+
+.charm-perk {
+  margin: 2px 0 0;
+  font-size: 0.7rem;
+  color: var(--amber-lamp);
+  line-height: 1.35;
+}
+
+@media (max-width: 680px) {
+  .charm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 

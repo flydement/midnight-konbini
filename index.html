@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待34位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、三连单挑战、街角信箱、随机小插曲、18组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待40位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角扭蛋机、三连单挑战、街角信箱、16个随机小插曲、22组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./favicon.svg" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=9" />
+  <link rel="stylesheet" href="./styles/main.css?v=12" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -37,7 +37,7 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">装潢与图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/34</span>
+          <span class="tab-badge" id="almanacBadge">0/40</span>
           <span class="upgrade-ready-dot is-hidden" id="upgradeReadyDot" title="零钱足够购置新装潢或有未读来信"></span>
         </button>
       </nav>
@@ -165,6 +165,7 @@
                 <button class="btn-chatter" id="chatterBtn" type="button" title="和客人聊两句，探听更细致的喜好 (+¥1 亲切小费)">💬 聊两句</button>
               </div>
               <div class="dialogue-actions is-hidden" id="afterCheckoutActions">
+                <button class="btn-autobell btn-sm" id="autoBellToggleBtn" type="button" aria-pressed="false" title="快捷键 A：结账后自动摇响门铃迎接下一位">🔔 自动迎客：关</button>
                 <button class="btn-primary" id="nextCustomerBtn">目送离开 · 迎接下一位</button>
               </div>
             </div>
@@ -262,6 +263,7 @@
                 <span class="chalkboard-desc" id="eventDesc">窗外雨势渐大，递出「热食柜」或晴雨伞额外 +¥3 暖心加成</span>
               </div>
               <div class="chalkboard-actions">
+                <button class="btn-gacha btn-xs" id="gachaOpenBtn" type="button" title="街角扭蛋机：每日免费扭一次，收集 12 枚微光挂件获得永久加成">🎴 街角扭蛋</button>
                 <button class="btn-rush btn-xs" id="rushChallengeBtn" type="button" title="连续 3 单完美或温暖结账赢取丰厚奖金与镇店热锅">⚡ 三连单挑战</button>
                 <button class="btn-lucky-bag btn-xs is-hidden" id="dailyLuckyBagBtn" type="button">🎁 领今日福袋</button>
                 <button class="btn-ghost btn-xs" id="openShopShortcutBtn" type="button">去装潢小店</button>
@@ -299,7 +301,7 @@
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
-          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Enter 结账 · H 加热 · I 加冰 · C 聊两句 · 1~5 切货架</p>
+          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Enter 结账 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
         </div>
 
         <!-- Cash Register & Thermal Receipt Printer -->
@@ -364,11 +366,11 @@
             <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 34</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/18</span></span>
+            <span class="stat-num" id="almanacCustomers">0 / 40</span>
+            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/22</span></span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 11</span>
+            <span class="stat-num" id="almanacCurios">2 / 12</span>
             <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
@@ -376,14 +378,14 @@
         <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (14)</button>
+          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (18)</button>
           <button class="subtab-btn" data-almanac-tab="mailbox">📮 街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
-          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (8)</button>
-          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (18)</button>
-          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (34)</button>
-          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (62)</button>
+          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (12)</button>
+          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (22)</button>
+          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (40)</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (68)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (22)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (27)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
@@ -422,6 +424,29 @@
         </div>
         <div class="receipt-modal-foot">
           <button class="btn-primary btn-full" id="modalDownloadReceiptBtn" type="button">保存高清小票 PNG</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Corner Gacha Capsule Machine Modal -->
+    <div class="receipt-modal is-hidden" id="gachaModal" role="dialog" aria-modal="true" aria-label="街角复古扭蛋机">
+      <div class="receipt-modal-backdrop" id="gachaModalBackdrop"></div>
+      <div class="receipt-modal-sheet gacha-modal-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title">🎴 街角复古扭蛋机 · 微光挂件</span>
+          <button class="btn-ghost btn-xs" id="closeGachaModalBtn" type="button">关闭</button>
+        </div>
+        <div class="receipt-modal-body gacha-modal-body">
+          <p class="gacha-subtitle" id="gachaFreeInfo">每日免费扭蛋 1 次，之后每次 ¥25；重复挂件返还零钱或赠送补给。</p>
+          <div class="gacha-result-box" id="gachaResultBox">
+            <p class="gacha-result-placeholder">点击下方旋钮，看看今天会滚出一枚怎样的街角纪念挂件。</p>
+          </div>
+          <button class="btn-primary btn-full" id="spinGachaBtn" type="button">扭一颗扭蛋</button>
+          <div class="gacha-grid-head">
+            <span>已收集挂件</span>
+            <span id="gachaCollectionCount">0 / 12</span>
+          </div>
+          <div class="charm-grid" id="gachaCharmGrid"></div>
         </div>
       </div>
     </div>

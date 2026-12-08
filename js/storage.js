@@ -2,10 +2,10 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS } from './data.js?v=9';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS } from './data.js?v=12';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang'];
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan'];
 
 export function todayKey() {
   const d = new Date();
@@ -76,6 +76,11 @@ function defaultState() {
     receiptCounter: 1001,
     metCustomers: {},
     unlockedCurios: ['courage_can', 'cloud_candy'],
+    collectedCharms: [],
+    gachaSpins: 0,
+    freeGachaDate: today,
+    freeGachaUsedToday: 0,
+    autoBell: false,
     receipts: []
   };
 }
@@ -101,6 +106,13 @@ export function loadStoreData() {
       merged.unlockedAchievements = ACHIEVEMENTS.filter((a) => a.check(merged)).map((a) => a.id);
     }
     if (!Array.isArray(merged.repliedLetters)) merged.repliedLetters = [];
+    if (!Array.isArray(merged.collectedCharms)) merged.collectedCharms = [];
+    if (typeof merged.gachaSpins !== 'number') merged.gachaSpins = 0;
+    if (merged.freeGachaDate !== today) {
+      merged.freeGachaDate = today;
+      merged.freeGachaUsedToday = 0;
+    }
+    if (typeof merged.autoBell !== 'boolean') merged.autoBell = false;
     if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
     if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
     if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
@@ -259,7 +271,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'rain_chime', check: () => metAnyRare, name: '装满雨声的玻璃风铃' },
     { id: 'wind_tape', check: () => (data.claimedStoryArcs || []).length >= 1, name: '留住晚风的磁带' },
     { id: 'paper_crane', check: () => bestFriendCount >= 3 || perfectGuestCount >= 8, name: '装满愿望的千纸鹤瓶' },
-    { id: 'firefly_lamp', check: () => (data.repliedLetters || []).length >= 3, name: '装满晚安声的萤火提灯' }
+    { id: 'firefly_lamp', check: () => (data.repliedLetters || []).length >= 3, name: '萤火提灯玻璃瓶' },
+    { id: 'moonlight_musicbox', check: () => (data.gachaSpins || 0) >= 5 || (data.collectedCharms || []).length >= 6, name: '月光街角八音盒' }
   ];
 
   curioRules.forEach((rule) => {
@@ -274,7 +287,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'pudding_latte', check: () => (data.discoveredCombos || []).length >= 1, name: '冰火焦糖布丁拿铁' },
     { id: 'berry_sundae', check: () => (data.totalRevenue || 0) >= 80, name: '微光草莓巴斯克圣代' },
     { id: 'neon_bento', check: () => (data.eventsResolved || 0) >= 2, name: '霓虹夜宵关东煮寿喜锅' },
-    { id: 'midnight_ramen_pot', check: () => (data.rushWins || 0) >= 1, name: '星光溏心叉烧豚骨锅' }
+    { id: 'midnight_ramen_pot', check: () => (data.rushWins || 0) >= 1, name: '深夜暖心拉面小火锅' },
+    { id: 'starry_tiramisu', check: () => (data.collectedCharms || []).length >= 4, name: '星夜海盐提拉米苏' }
   ];
 
   signatureRules.forEach((rule) => {
@@ -285,6 +299,80 @@ export function checkAndUnlockSpecials(data) {
   });
 
   return newlyUnlocked;
+}
+
+export function getFreeGachaLeft(data) {
+  const today = todayKey();
+  const used = data.freeGachaDate === today ? (data.freeGachaUsedToday || 0) : 0;
+  const dailyAllowance = hasUpgrade(data, 'retro_gacha') ? 2 : 1;
+  return Math.max(0, dailyAllowance - used);
+}
+
+export function spinGachaCapsule(data) {
+  const today = todayKey();
+  if (data.freeGachaDate !== today) {
+    data.freeGachaDate = today;
+    data.freeGachaUsedToday = 0;
+  }
+
+  const freeLeft = getFreeGachaLeft(data);
+  const usedFree = freeLeft > 0;
+  const spinCost = usedFree ? 0 : 25;
+  if (!usedFree && (data.balance || 0) < spinCost) {
+    return { ok: false, reason: '可用零钱不足 ¥25，接待客人或安静值班攒点零钱再来吧！' };
+  }
+
+  if (usedFree) {
+    data.freeGachaUsedToday = (data.freeGachaUsedToday || 0) + 1;
+  } else {
+    data.balance -= spinCost;
+  }
+
+  data.gachaSpins = (data.gachaSpins || 0) + 1;
+  if (!Array.isArray(data.collectedCharms)) data.collectedCharms = [];
+
+  const charm = CAPSULE_CHARMS[Math.floor(Math.random() * CAPSULE_CHARMS.length)];
+  const isDuplicate = data.collectedCharms.includes(charm.id);
+  let dupRewardText = '';
+
+  if (!isDuplicate) {
+    data.collectedCharms.push(charm.id);
+  } else {
+    if (Math.random() < 0.65) {
+      data.balance = (data.balance || 0) + 12;
+      dupRewardText = '重复挂件已折换为 ¥12 幸运零钱';
+    } else {
+      const buffs = [
+        { key: 'signboard', label: '🪧 招客立牌 ×1' },
+        { key: 'dashi_pack', label: '🍲 秘制高汤 ×1' },
+        { key: 'gift_bag', label: '🎁 暖光礼袋 ×1' },
+        { key: 'lucky_bell', label: '🎐 祈愿风铃 ×1' }
+      ];
+      const pick = buffs[Math.floor(Math.random() * buffs.length)];
+      data.activeBuffs[pick.key] = (data.activeBuffs[pick.key] || 0) + 1;
+      dupRewardText = `重复挂件已兑换为「${pick.label}」`;
+    }
+  }
+
+  let cashback = 0;
+  if (hasUpgrade(data, 'retro_gacha')) {
+    cashback = 3;
+    data.balance = (data.balance || 0) + cashback;
+  }
+
+  const newlyUnlocked = checkAndUnlockSpecials(data);
+  saveStoreData(data);
+
+  return {
+    ok: true,
+    charm,
+    isDuplicate,
+    usedFree,
+    spinCost,
+    cashback,
+    dupRewardText,
+    newlyUnlocked
+  };
 }
 
 export function getUnlockedLetters(data) {

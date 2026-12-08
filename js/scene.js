@@ -79,6 +79,9 @@ export class WindowScene {
     this.hasNeonSign = false;
     this.hasCopperPot = false;
     this.hasStarProjector = false;
+    this.hasAwningLights = false;
+    this.hasWindowPlants = false;
+    this.hasWindChime = false;
     this.projectedStars = Array.from({ length: 18 }, (_, i) => ({
       rx: ((i * 61 + 13) % 92 + 4) / 100,
       ry: ((i * 37 + 7) % 44 + 8) / 100,
@@ -121,11 +124,14 @@ export class WindowScene {
     }
   }
 
-  setState({ period, weather, hasNeonSign, hasCopperPot, hasStarProjector }) {
+  setState({ period, weather, hasNeonSign, hasCopperPot, hasStarProjector, hasAwningLights, hasWindowPlants, hasWindChime }) {
     if (period) this.period = period;
     if (typeof hasNeonSign === 'boolean') this.hasNeonSign = hasNeonSign;
     if (typeof hasCopperPot === 'boolean') this.hasCopperPot = hasCopperPot;
     if (typeof hasStarProjector === 'boolean') this.hasStarProjector = hasStarProjector;
+    if (typeof hasAwningLights === 'boolean') this.hasAwningLights = hasAwningLights;
+    if (typeof hasWindowPlants === 'boolean') this.hasWindowPlants = hasWindowPlants;
+    if (typeof hasWindChime === 'boolean') this.hasWindChime = hasWindChime;
     if (weather && weather !== this.weather) {
       this.weather = weather;
       this.seedWeatherParticles();
@@ -490,6 +496,105 @@ export class WindowScene {
         ctx.arc(px, py, ps.r, 0, Math.PI * 2);
         ctx.fill();
       });
+    }
+
+    // 6d. Warm awning fairy string lights along top eave
+    if (this.hasAwningLights) {
+      const bulbCount = Math.max(8, Math.floor(w / 72));
+      ctx.strokeStyle = 'rgba(42, 30, 22, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= bulbCount; i++) {
+        const bx = (i / bulbCount) * w;
+        const sag = Math.sin((i / bulbCount) * Math.PI * 3) * 5;
+        const by = 18 + Math.abs(sag);
+        if (i === 0) ctx.moveTo(bx, by);
+        else ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+
+      for (let i = 1; i < bulbCount; i++) {
+        const bx = (i / bulbCount) * w;
+        const sag = Math.sin((i / bulbCount) * Math.PI * 3) * 5;
+        const by = 20 + Math.abs(sag);
+        const glow = 0.55 + 0.35 * Math.sin(this.time * 2.4 + i * 0.9);
+        const rad = ctx.createRadialGradient(bx, by, 1, bx, by, 13);
+        rad.addColorStop(0, `rgba(255, 232, 168, ${0.72 * glow})`);
+        rad.addColorStop(0.5, `rgba(240, 176, 84, ${0.24 * glow})`);
+        rad.addColorStop(1, 'rgba(240, 176, 84, 0)');
+        ctx.fillStyle = rad;
+        ctx.beginPath();
+        ctx.arc(bx, by, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 246, 214, ${0.88 * glow})`;
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 6e. Cozy windowsill succulent pots on lower-right ledge
+    if (this.hasWindowPlants) {
+      const baseY = h - 10;
+      const pots = [
+        { x: w - 122, w: 18, h: 14, color: '#6f9f78' },
+        { x: w - 96, w: 15, h: 12, color: '#588965' },
+        { x: w - 74, w: 17, h: 13, color: '#84b082' }
+      ];
+      pots.forEach((pt, idx) => {
+        const sway = Math.sin(this.time * 1.1 + idx) * 0.8;
+        ctx.fillStyle = 'rgba(174, 102, 68, 0.78)';
+        ctx.beginPath();
+        ctx.moveTo(pt.x - pt.w * 0.5, baseY - pt.h);
+        ctx.lineTo(pt.x + pt.w * 0.5, baseY - pt.h);
+        ctx.lineTo(pt.x + pt.w * 0.38, baseY);
+        ctx.lineTo(pt.x - pt.w * 0.38, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.ellipse(pt.x + sway, baseY - pt.h - 4, 6, 4.5, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(pt.x + 4 + sway, baseY - pt.h - 5, 5, 4, 0.4, 0, Math.PI * 2);
+        ctx.ellipse(pt.x - 4 + sway, baseY - pt.h - 3.5, 5, 3.8, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 6f. Glass furin wind chime swaying near left awning
+    if (this.hasWindChime) {
+      const cx = w * 0.24;
+      const cy = 22;
+      const sway = Math.sin(this.time * 1.9) * 5;
+      ctx.strokeStyle = 'rgba(246, 239, 226, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, 10);
+      ctx.lineTo(cx + sway * 0.35, cy + 12);
+      ctx.stroke();
+
+      // Translucent glass bell
+      const bellGrad = ctx.createRadialGradient(cx + sway * 0.35 - 2, cy + 15, 1, cx + sway * 0.35, cy + 16, 10);
+      bellGrad.addColorStop(0, 'rgba(210, 240, 255, 0.52)');
+      bellGrad.addColorStop(1, 'rgba(130, 198, 232, 0.18)');
+      ctx.fillStyle = bellGrad;
+      ctx.beginPath();
+      ctx.arc(cx + sway * 0.35, cy + 17, 8, Math.PI, 0, false);
+      ctx.lineTo(cx + sway * 0.35 + 8, cy + 21);
+      ctx.lineTo(cx + sway * 0.35 - 8, cy + 21);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tanzaku paper strip fluttering below
+      ctx.fillStyle = 'rgba(232, 114, 90, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(cx + sway * 0.45 - 2.5, cy + 23);
+      ctx.lineTo(cx + sway * 0.45 + 2.5, cy + 23);
+      ctx.lineTo(cx + sway + 2.5, cy + 44);
+      ctx.lineTo(cx + sway - 2.5, cy + 44);
+      ctx.closePath();
+      ctx.fill();
     }
 
     // 7. Interactive tap ripples & warm sparks
