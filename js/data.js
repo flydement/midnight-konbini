@@ -1526,7 +1526,7 @@ export const CUSTOMERS = [
     request: '“刚结束今晚最后一场《北境极光》球幕放映，喉咙发干。能给我一份柚香流心巴斯克、桂花冷萃美式，或者极光水晶球吗？”',
     hints: ['天文馆夜场', '桂花冷萃/柚香蛋糕', '极光与星空'],
     perfectItems: ['osmanthus_cold_brew', 'yuzu_cheesecake', 'aurora_snowglobe', 'starlight_jar'],
-    warmItems: ['hot_cocoa', 'starry_tiramisu', 'lozenge', 'mini_lantern'],
+    warmItems: ['hot_cocoa', 'starry_tiramisu', 'lozenge', 'mini_lantern', 'cheesecake', 'black_coffee'],
     responses: {
       perfect: '“太合心意了！一口桂花冷萃配柚香奶酪，比穹顶投影还让人清醒又治愈！”',
       warm: '“清甜顺口，正好带回值班室写明晚的星图解说词。”',
@@ -1560,7 +1560,7 @@ export const CUSTOMERS = [
     request: '“刚帮晚归的邻居烘干两筐大衣，闻着柔顺剂香味反而饿了。想吃黑松露关东煮串、柚香巴斯克，或者来杯温热鲜奶！”',
     hints: ['洗衣房夜守', '暖胃松露串', '柚香巴斯克或热奶'],
     perfectItems: ['truffle_oden_skewer', 'yuzu_cheesecake', 'hot_milk', 'hand_cream'],
-    warmItems: ['croissant', 'apple_pie', 'hot_cocoa', 'eye_mask'],
+    warmItems: ['croissant', 'apple_pie', 'hot_cocoa', 'eye_mask', 'oden', 'cheesecake'],
     responses: {
       perfect: '“哇，热乎乎又香喷喷！像刚从烘干机里抱出来的羽绒服一样让人幸福！”',
       warm: '“好暖和，谢谢店长，今晚的滚筒声听起来都温柔多了。”',
@@ -1829,11 +1829,15 @@ export const GUEST_NOTES = {
   naicha: '“🐾🍀（一枚软绵绵的兔爪印，旁边压着一片新鲜的四叶三叶草）” —— 奶茶',
   chenxi: '“末班车平安归库，街角暖灯亮着，整座城市就可以放心睡个好觉啦。” —— 陈曦',
   shiyue: '“在天台数到了三十六颗流星，最亮的那一颗刚好落进你们家招牌后面！” —— 拾月',
-  qinglan: '“风铃叮当一响，我把整条老街最温柔的灯火都画进了折扇里。” —— 青岚'
+  qinglan: '“风铃叮当一响，我把整条老街最温柔的灯火都画进了折扇里。” —— 青岚',
+  shenqing: '“散场后走进这盏暖灯，比天文馆穹顶的极光还要让人心安。” —— 沈青',
+  linmu: '“把门铃声和雨声压进黑胶 A 面，这是整条街最耐听的深夜专辑。” —— 林木',
+  suyan: '“刚烘好的大衣和这口热乎关东煮一样，都是凌晨街角的小奇迹。” —— 苏砚',
+  starlight_postman: '“所有晚了十年的心意，最终都在你亮着暖灯的柜台前按时抵达了。” —— 星夜邮差'
 };
 
 // ============================================================================
-// 店铺成就徽章 (14 枚)
+// 店铺成就徽章 (30 枚)
 // ============================================================================
 
 export const ACHIEVEMENTS = [
@@ -1907,7 +1911,7 @@ export const ACHIEVEMENTS = [
     id: 'rare_visitor',
     name: '星光奇遇记',
     desc: '在柜台邂逅任意 1 位 ✨ 稀有访客',
-    check: (d) => ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan'].some((id) => Boolean(d.metCustomers?.[id]))
+    check: (d) => ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan', 'starlight_postman'].some((id) => Boolean(d.metCustomers?.[id]))
   },
   {
     id: 'buff_master',
@@ -2622,7 +2626,7 @@ export const CHAPTER3_STORIES = {
     perfectReply: '“风铃声、提灯光与画笔，全都汇集在这方温暖柜台前啦，谢谢你，店长！”'
   },
   shenqing: {
-    request: '“我把时月手绘的星图做进了天文馆新片头，林木还替我们配了黑胶原声！今晚必须点份极光水晶球和桂花冷萃举杯庆祝！”',
+    request: '“我把拾月手绘的星图做进了天文馆新片头，林木还替我们配了黑胶原声！今晚必须点份极光水晶球和桂花冷萃举杯庆祝！”',
     perfectReply: '“抬头是星海，低头是微光便利店，这大概就是城市里最浪漫的坐标吧！”'
   },
   linmu: {
