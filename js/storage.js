@@ -323,7 +323,8 @@ export function spinGachaCapsule(data) {
   const usedFree = freeLeft > 0;
   const spinCost = usedFree ? 0 : 25;
   if (!usedFree && (data.balance || 0) < spinCost) {
-    return { ok: false, reason: '可用零钱不足 ¥25，接待客人或安静值班攒点零钱再来吧！' };
+    const msg = '可用零钱不足 ¥25，接待客人或安静值班攒点零钱再来吧！';
+    return { ok: false, error: msg, reason: msg };
   }
 
   if (usedFree) {
@@ -334,12 +335,14 @@ export function spinGachaCapsule(data) {
 
   data.gachaSpins = (data.gachaSpins || 0) + 1;
   if (!Array.isArray(data.collectedCharms)) data.collectedCharms = [];
+  if (!data.activeBuffs || typeof data.activeBuffs !== 'object') data.activeBuffs = {};
 
   const charm = CAPSULE_CHARMS[Math.floor(Math.random() * CAPSULE_CHARMS.length)];
   const isDuplicate = data.collectedCharms.includes(charm.id);
+  const isNew = !isDuplicate;
   let dupRewardText = '';
 
-  if (!isDuplicate) {
+  if (isNew) {
     data.collectedCharms.push(charm.id);
   } else {
     if (Math.random() < 0.65) {
@@ -370,10 +373,12 @@ export function spinGachaCapsule(data) {
   return {
     ok: true,
     charm,
+    isNew,
     isDuplicate,
     usedFree,
     spinCost,
     cashback,
+    duplicateNote: dupRewardText,
     dupRewardText,
     newlyUnlocked
   };

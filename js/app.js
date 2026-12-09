@@ -50,7 +50,7 @@ import {
   resetStoreData,
   exportSaveJSON,
   importSaveJSON
-} from './storage.js?v=20';
+} from './storage.js?v=21';
 import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=16';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha']);
@@ -690,14 +690,16 @@ function renderGachaModal(lastResult = null) {
     dom.spinGachaBtn.textContent = canAfford ? '投币 ¥25 扭一颗扭蛋' : `零钱不足（需 ¥25，当前 ¥${storeData.balance || 0}）`;
   }
 
-  if (lastResult && lastResult.ok) {
+  if (lastResult && lastResult.ok && lastResult.charm) {
+    const isNew = Boolean(lastResult.isNew ?? !lastResult.isDuplicate);
+    const dupNote = lastResult.duplicateNote || lastResult.dupRewardText || '重复挂件已返还街角好运';
     dom.gachaResultBox.classList.add('is-pop');
     dom.gachaResultBox.innerHTML = `
       <div class="gacha-result-card">
         <div class="gacha-result-icon">${lastResult.charm.icon}</div>
         <div class="gacha-result-meta">
-          <h4>${lastResult.isNew ? '✨ 新收集：' : '重复挂件：'}${lastResult.charm.name}</h4>
-          <p>${lastResult.isNew ? `永久效果：${lastResult.charm.perk}` : lastResult.duplicateNote}${lastResult.cashback > 0 ? ` · 扭蛋机返现 +¥${lastResult.cashback}` : ''}</p>
+          <h4>${isNew ? '✨ 新收集：' : '重复挂件：'}${lastResult.charm.name}</h4>
+          <p>${isNew ? `永久效果：${lastResult.charm.perk}` : dupNote}${lastResult.cashback > 0 ? ` · 扭蛋机返现 +¥${lastResult.cashback}` : ''}</p>
         </div>
       </div>
     `;
@@ -734,26 +736,32 @@ function closeGachaModal() {
 function handleSpinGacha() {
   const res = spinGachaCapsule(storeData);
   if (!res.ok) {
-    showToast(res.error || '零钱不足');
+    showToast(res.error || res.reason || '零钱不足');
     return;
   }
-  const newlyUnlocked = checkAndUnlockSpecials(storeData);
+  const newlyUnlocked = [...(res.newlyUnlocked || []), ...checkAndUnlockSpecials(storeData)];
   const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
-  audioEngine.playLuckyBagChime();
+  try {
+    audioEngine.playLuckyBagChime();
+  } catch {
+    // Ignore audio errors on restricted browsers
+  }
   updateHeaderAndLedger();
   renderShelf();
   renderGachaModal(res);
 
+  const isNew = Boolean(res.isNew ?? !res.isDuplicate);
+  const dupNote = res.duplicateNote || res.dupRewardText || '重复挂件已返还街角好运';
   if (newlyUnlocked.length > 0) {
     showToast(`✨ 解锁新藏品：${newlyUnlocked.join('、')}`);
   } else if (earnedAch.length > 0) {
     showToast(`🏆 解锁成就「${earnedAch[0].name}」奖金 +¥${earnedAch.length * 15}！`);
-  } else if (res.isNew) {
+  } else if (isNew) {
     showToast(`🎴 扭出全新挂件「${res.charm.name}」：${res.charm.perk}`);
   } else {
-    showToast(`🎴 扭出重复挂件「${res.charm.name}」：${res.duplicateNote}`);
+    showToast(`🎴 扭出重复挂件「${res.charm.name}」：${dupNote}`);
   }
 }
 
