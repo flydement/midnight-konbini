@@ -4292,6 +4292,158 @@ a:focus-visible,
   }
 }
 
+/* =========================================================
+   v20: Stained Glass Lamp, Aurora Curtain, Rush Hour & Invite
+   ========================================================= */
+.decor-stained-lamp {
+  position: absolute;
+  top: 0;
+  left: 34%;
+  width: 50px;
+  height: 48px;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 14px rgba(246, 198, 108, 0.55));
+  animation: lampGentleSway 6s ease-in-out infinite;
+  transform-origin: top center;
+}
+@keyframes lampGentleSway {
+  0%, 100% { transform: rotate(-1.8deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+.decor-aurora-curtain {
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 24px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.78;
+}
+.decor-aurora-curtain .aurora-panel {
+  flex: 1;
+  height: 100%;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, rgba(126, 230, 206, 0.42), rgba(130, 192, 248, 0.24), rgba(176, 154, 246, 0.08));
+  border-bottom: 1px solid rgba(159, 227, 192, 0.45);
+  box-shadow: 0 4px 12px rgba(126, 230, 206, 0.2);
+  animation: auroraBreeze 5.5s ease-in-out infinite;
+}
+.decor-aurora-curtain .aurora-panel:nth-child(even) {
+  height: 82%;
+  animation-delay: -2.4s;
+}
+@keyframes auroraBreeze {
+  0%, 100% { transform: skewX(-2deg); opacity: 0.72; }
+  50% { transform: skewX(2.5deg); opacity: 0.95; }
+}
+
+.counter-live-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  z-index: 6;
+}
+.rush-hour-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff2cc;
+  background: linear-gradient(135deg, rgba(214, 92, 36, 0.86), rgba(240, 158, 56, 0.82));
+  border: 1px solid rgba(255, 224, 132, 0.72);
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 0 16px rgba(240, 158, 56, 0.42);
+  animation: rushPulse 2.2s ease-in-out infinite;
+}
+@keyframes rushPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(240, 158, 56, 0.35); }
+  50% { box-shadow: 0 0 22px rgba(255, 204, 102, 0.72); }
+}
+
+.invite-queue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d9f8eb;
+  background: rgba(34, 66, 62, 0.88);
+  border: 1px solid rgba(138, 224, 192, 0.55);
+  border-radius: 999px;
+  padding: 3px 10px 3px 12px;
+}
+.invite-cancel-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f6efe2;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+}
+.invite-cancel-btn:hover {
+  background: rgba(255, 118, 96, 0.45);
+}
+
+.almanac-card-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+.btn-invite-guest {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f6e6c4;
+  background: rgba(246, 198, 122, 0.12);
+  border: 1px solid rgba(246, 198, 122, 0.36);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-invite-guest:hover {
+  background: rgba(246, 198, 122, 0.24);
+  border-color: rgba(246, 198, 122, 0.7);
+}
+.btn-invite-guest.is-queued {
+  color: #c7f3dc;
+  background: rgba(126, 214, 168, 0.18);
+  border-color: rgba(159, 227, 192, 0.65);
+}
+
+@media (max-width: 680px) {
+  .decor-stained-lamp {
+    left: 42%;
+    width: 38px;
+    height: 36px;
+  }
+  .decor-aurora-curtain {
+    left: 8%;
+    right: 8%;
+    height: 16px;
+    gap: 5px;
+  }
+  .rush-hour-badge,
+  .invite-queue-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+  }
+}
+
+
 
 
 

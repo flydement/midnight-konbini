@@ -2,10 +2,10 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS } from './data.js?v=12';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS } from './data.js?v=20';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan'];
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan', 'starlight_postman'];
 
 export function todayKey() {
   const d = new Date();
@@ -53,6 +53,8 @@ function defaultState() {
     servedCount: 0,
     heatedCount: 0,
     icedCount: 0,
+    rushHoursTriggered: 0,
+    invitedVisits: 0,
     eventsResolved: 0,
     rushWins: 0,
     supplyUses: 0,
@@ -272,7 +274,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'wind_tape', check: () => (data.claimedStoryArcs || []).length >= 1, name: '留住晚风的磁带' },
     { id: 'paper_crane', check: () => bestFriendCount >= 3 || perfectGuestCount >= 8, name: '装满愿望的千纸鹤瓶' },
     { id: 'firefly_lamp', check: () => (data.repliedLetters || []).length >= 3, name: '萤火提灯玻璃瓶' },
-    { id: 'moonlight_musicbox', check: () => (data.gachaSpins || 0) >= 5 || (data.collectedCharms || []).length >= 6, name: '月光街角八音盒' }
+    { id: 'moonlight_musicbox', check: () => (data.gachaSpins || 0) >= 5 || (data.collectedCharms || []).length >= 6, name: '月光街角八音盒' },
+    { id: 'aurora_snowglobe', check: () => (data.servedCount || 0) >= 35 || (data.collectedCharms || []).length >= 8, name: '装满极光雪夜的水晶球' }
   ];
 
   curioRules.forEach((rule) => {
@@ -288,7 +291,8 @@ export function checkAndUnlockSpecials(data) {
     { id: 'berry_sundae', check: () => (data.totalRevenue || 0) >= 80, name: '微光草莓巴斯克圣代' },
     { id: 'neon_bento', check: () => (data.eventsResolved || 0) >= 2, name: '霓虹夜宵关东煮寿喜锅' },
     { id: 'midnight_ramen_pot', check: () => (data.rushWins || 0) >= 1, name: '深夜暖心拉面小火锅' },
-    { id: 'starry_tiramisu', check: () => (data.collectedCharms || []).length >= 4, name: '星夜海盐提拉米苏' }
+    { id: 'starry_tiramisu', check: () => (data.collectedCharms || []).length >= 4, name: '星夜海盐提拉米苏' },
+    { id: 'sakura_bento', check: () => (data.totalRevenue || 0) >= 2200 || (data.ownedUpgrades || []).length >= 12, name: '星光鳗鱼玉子烧御膳' }
   ];
 
   signatureRules.forEach((rule) => {

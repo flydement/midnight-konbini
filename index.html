@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=18" />
+  <link rel="stylesheet" href="./styles/main.css?v=20" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -223,8 +223,34 @@
           </svg>
         </div>
 
+        <div class="decor-stained-lamp is-hidden" id="decorStainedGlassLamp" aria-hidden="true" title="彩绘玻璃柜台吊灯">
+          <svg viewBox="0 0 56 54" fill="none">
+            <path d="M28 0v13" stroke="#d8c29a" stroke-width="1.8"/>
+            <path d="M10 34c0-11 8-21 18-21s18 10 18 21H10Z" fill="#e89c4a" stroke="#f6efe2" stroke-width="1.5"/>
+            <path d="M19 34c0-10 4-18 9-21 5 3 9 11 9 21H19Z" fill="#6fb9a8" opacity=".82"/>
+            <path d="M24 34c0-8 1.8-15 4-21 2.2 6 4 13 4 21H24Z" fill="#f5d27a" opacity=".9"/>
+            <ellipse cx="28" cy="36" rx="10" ry="4" fill="rgba(255,226,148,0.55)"/>
+            <circle cx="28" cy="37" r="3.2" fill="#fff0b8"/>
+          </svg>
+        </div>
+
+        <div class="decor-aurora-curtain is-hidden" id="decorAuroraCurtain" aria-hidden="true" title="极光星砂门帘">
+          <span class="aurora-panel"></span>
+          <span class="aurora-panel"></span>
+          <span class="aurora-panel"></span>
+          <span class="aurora-panel"></span>
+          <span class="aurora-panel"></span>
+        </div>
+
         <!-- Counter Mode Overlay -->
         <div class="stage-overlay" id="counterStage">
+          <div class="counter-live-strip" id="counterLiveStrip">
+            <span class="rush-hour-badge is-hidden" id="rushHourBadge">🔥 深夜微光高峰 +50% · 剩 3 单</span>
+            <span class="invite-queue-badge is-hidden" id="inviteQueueBadge">
+              <span id="inviteQueueText">🔔 已预约下一位</span>
+              <button class="invite-cancel-btn" id="cancelInviteBtn" type="button" title="取消预约">×</button>
+            </span>
+          </div>
           <!-- Idle state when waiting for next customer -->
           <div class="idle-counter" id="idleCounter">
             <div class="idle-card">
@@ -582,6 +608,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=19"></script>
+  <script type="module" src="./js/app.js?v=20"></script>
 </body>
 </html>

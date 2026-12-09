@@ -24,7 +24,7 @@ import {
   DAILY_TASKS,
   MAILBOX_LETTERS,
   CAPSULE_CHARMS
-} from './data.js?v=19';
+} from './data.js?v=20';
 import { audioEngine } from './audio.js?v=12';
 import { WindowScene } from './scene.js?v=16';
 import {
@@ -50,7 +50,7 @@ import {
   resetStoreData,
   exportSaveJSON,
   importSaveJSON
-} from './storage.js?v=12';
+} from './storage.js?v=20';
 import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=16';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha']);
@@ -74,6 +74,10 @@ const state = {
   trayIced: false,
   isIcing: false,
   recentCustomerIds: [],
+  invitedCustomerId: null,
+  currentCustomerWasInvited: false,
+  rushHourLeft: 0,
+  guestsSinceRushHour: 0,
   perfectStreak: 0,
   manekiPettedThisTurn: false,
   chattedThisTurn: false,
@@ -139,6 +143,12 @@ const dom = {
   decorGachaMachine: document.getElementById('decorGachaMachine'),
   decorJukebox: document.getElementById('decorJukebox'),
   decorSucculents: document.getElementById('decorSucculents'),
+  decorStainedGlassLamp: document.getElementById('decorStainedGlassLamp'),
+  decorAuroraCurtain: document.getElementById('decorAuroraCurtain'),
+  rushHourBadge: document.getElementById('rushHourBadge'),
+  inviteQueueBadge: document.getElementById('inviteQueueBadge'),
+  inviteQueueText: document.getElementById('inviteQueueText'),
+  cancelInviteBtn: document.getElementById('cancelInviteBtn'),
 
   // Ledger bar
   todayRevenueVal: document.getElementById('todayRevenueVal'),
@@ -476,6 +486,8 @@ function syncStoreDecorations() {
   const hasWindChime = hasUpgrade(storeData, 'hanging_windchime');
   const hasGachaMachine = hasUpgrade(storeData, 'retro_gacha');
   const hasBrassMailbox = hasUpgrade(storeData, 'brass_mailbox');
+  const hasStainedLamp = hasUpgrade(storeData, 'stained_glass_lamp');
+  const hasAuroraCurtain = hasUpgrade(storeData, 'aurora_curtain');
 
   dom.decorLanterns.classList.toggle('is-hidden', !hasLanterns);
   dom.decorManeki.classList.toggle('is-hidden', !hasManeki);
@@ -485,6 +497,8 @@ function syncStoreDecorations() {
   if (dom.decorMailbox) dom.decorMailbox.classList.toggle('is-hidden', !hasBrassMailbox);
   if (dom.decorGachaMachine) dom.decorGachaMachine.classList.toggle('is-hidden', !hasGachaMachine);
   if (dom.decorSucculents) dom.decorSucculents.classList.toggle('is-hidden', !hasWindowPlants);
+  if (dom.decorStainedGlassLamp) dom.decorStainedGlassLamp.classList.toggle('is-hidden', !hasStainedLamp);
+  if (dom.decorAuroraCurtain) dom.decorAuroraCurtain.classList.toggle('is-hidden', !hasAuroraCurtain);
   if (dom.printerStampBadge) dom.printerStampBadge.classList.toggle('is-hidden', !hasGoldStamp);
   if (dom.shelfTabs) {
     const shelfUpgradeMap = { hot: hasCopperPot, bakery: hasPastryCase, cold: hasIceMaker };
@@ -496,7 +510,7 @@ function syncStoreDecorations() {
     });
   }
   // Reserve clean top sky clearance on mobile when top decorations are active
-  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasUpgrade(storeData, 'jukebox'));
+  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasStainedLamp || hasAuroraCurtain || hasUpgrade(storeData, 'jukebox'));
 
   if (sceneInstance) {
     sceneInstance.setState({
@@ -1033,22 +1047,40 @@ function handleIceTray() {
 }
 
 // ---- Sync Mobile Floating Checkout Dock ----
+function syncCounterLiveStrip() {
+  if (dom.rushHourBadge) {
+    const active = state.rushHourLeft > 0;
+    dom.rushHourBadge.classList.toggle('is-hidden', !active);
+    if (active) {
+      dom.rushHourBadge.textContent = `🔥 深夜微光高峰 +50% · 剩 ${state.rushHourLeft} 单`;
+    }
+  }
+  if (dom.inviteQueueBadge && dom.inviteQueueText) {
+    const invited = state.invitedCustomerId ? CUSTOMERS.find((c) => c.id === state.invitedCustomerId) : null;
+    dom.inviteQueueBadge.classList.toggle('is-hidden', !invited);
+    if (invited) {
+      dom.inviteQueueText.textContent = `🔔 已预约下一位：${invited.name}`;
+    }
+  }
+}
+
 function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
   dom.mobileDockCount.textContent = `托盘 ${items.length}/${MAX_TRAY_ITEMS}`;
   dom.mobileDockPrice.textContent = `¥${subtotal.toFixed(2)}`;
+  const rushPrefix = state.rushHourLeft > 0 ? `🔥高峰(${state.rushHourLeft}) · ` : '';
 
   if (state.activeCounterEvent) {
     dom.mobileDockSub.textContent = '请先在上方橱窗处理「街角小插曲」';
   } else if (combo) {
-    dom.mobileDockSub.textContent = `✨ ${combo.name} (+¥${combo.bonus})`;
+    dom.mobileDockSub.textContent = `${rushPrefix}✨ ${combo.name} (+¥${combo.bonus})`;
   } else if (state.customerServed && state.currentCustomer) {
-    dom.mobileDockSub.textContent = `已接待 ${state.currentCustomer.name} · 可看小票或迎下一位`;
+    dom.mobileDockSub.textContent = `${rushPrefix}已接待 ${state.currentCustomer.name} · 可看小票或迎下一位`;
   } else if (state.currentCustomer && items.length === 0) {
-    dom.mobileDockSub.textContent = `正为 ${state.currentCustomer.name} 挑选小物`;
+    dom.mobileDockSub.textContent = `${rushPrefix}正为 ${state.currentCustomer.name} 挑选小物`;
   } else if (state.currentCustomer && items.length > 0) {
-    dom.mobileDockSub.textContent = items.map((it) => it.name).join(' + ');
+    dom.mobileDockSub.textContent = `${rushPrefix}${items.map((it) => it.name).join(' + ')}`;
   } else {
-    dom.mobileDockSub.textContent = '轻点右侧「迎接客人」开始营业';
+    dom.mobileDockSub.textContent = `${rushPrefix}轻点右侧「迎接客人」开始营业`;
   }
 
   const showReceiptShortcut = Boolean(state.currentReceipt && (!state.currentCustomer || state.customerServed));
@@ -1295,6 +1327,18 @@ function pickWeightedCustomer(candidates) {
 }
 
 function pickNextCustomer() {
+  // Priority 0: Player-invited regular guest from Customer Almanac
+  if (state.invitedCustomerId) {
+    const invited = CUSTOMERS.find((c) => c.id === state.invitedCustomerId);
+    state.invitedCustomerId = null;
+    syncCounterLiveStrip();
+    if (invited) {
+      state.currentCustomerWasInvited = true;
+      return invited;
+    }
+  }
+  state.currentCustomerWasInvited = false;
+
   const currentId = state.currentCustomer ? state.currentCustomer.id : null;
   const pool = CUSTOMERS.filter((c) => c.id !== currentId);
   const rarePool = pool.filter((c) => c.isRare);
@@ -1317,8 +1361,8 @@ function pickNextCustomer() {
     }
   }
 
-  // Natural ~24% (or ~32% with Star Compass charm) Rare VIP surprise after 2 served guests
-  const rareRate = hasCharm('charm_star_compass') ? 0.32 : 0.24;
+  // Natural ~24% (+8% Star Compass charm, +8% Aurora Curtain) Rare VIP surprise after 2 served guests
+  const rareRate = 0.24 + (hasCharm('charm_star_compass') ? 0.08 : 0) + (hasUpgrade(storeData, 'aurora_curtain') ? 0.08 : 0);
   if (storeData.servedCount >= 2 && rarePool.length > 0 && Math.random() < rareRate) {
     const unmetRare = rarePool.filter((c) => !storeData.metCustomers[c.id]);
     const metRare = rarePool.filter((c) => Boolean(storeData.metCustomers[c.id]));
@@ -1717,6 +1761,10 @@ function handleCheckout() {
     tipBonus += 2;
     bonusReasons.push('玻璃风铃');
   }
+  if (hasUpgrade(storeData, 'stained_glass_lamp')) {
+    tipBonus += 2;
+    bonusReasons.push('彩绘吊灯');
+  }
   if (hasUpgrade(storeData, 'maneki_neko') && Math.random() < 0.3) {
     tipBonus += 5;
     bonusReasons.push('招财猫');
@@ -1751,6 +1799,37 @@ function handleCheckout() {
     tipBonus += 2;
     bonusReasons.push('街角皇冠');
   }
+  if (hasCharm('charm_rush_bell') && state.rushHourLeft > 0) {
+    tipBonus += 3;
+    bonusReasons.push('高峰摇铃');
+  }
+  if (hasCharm('charm_aurora_prism') && (customer.isRare || state.currentCustomerWasInvited)) {
+    tipBonus += 4;
+    bonusReasons.push('极光棱镜');
+  }
+
+  if (state.currentCustomerWasInvited) {
+    storeData.invitedVisits = (storeData.invitedVisits || 0) + 1;
+    state.currentCustomerWasInvited = false;
+  }
+
+  // Midnight Rush Hour (+50% tip & combo boost for 3 orders)
+  if (state.rushHourLeft > 0) {
+    const rushExtra = Math.max(2, Math.round(tipBonus * 0.5));
+    tipBonus += rushExtra;
+    bonusReasons.push('🔥深夜高峰+50%');
+    state.rushHourLeft -= 1;
+  } else {
+    state.guestsSinceRushHour += 1;
+    if (state.guestsSinceRushHour >= 6 || (state.perfectStreak >= 3 && state.guestsSinceRushHour >= 4)) {
+      state.rushHourLeft = 3;
+      state.guestsSinceRushHour = 0;
+      storeData.rushHoursTriggered = (storeData.rushHoursTriggered || 0) + 1;
+      audioEngine.playEventChime();
+      setTimeout(() => showToast('🔥 街角灯火大亮！触发「深夜微光高峰」（接下来 3 单小费与套餐加成 +50%）！'), 450);
+    }
+  }
+  syncCounterLiveStrip();
 
   if (prevBond.isBestFriend && matchType !== 'curious') {
     tipBonus += 3;
@@ -2835,6 +2914,11 @@ function renderAlmanac() {
             <span>光顾 ${record.count} 次${storyProgress}</span>
             <span>${matchMap[record.bestMatch]}</span>
           </div>
+          <div class="almanac-card-actions">
+            <button class="btn-invite-guest ${state.invitedCustomerId === c.id ? 'is-queued' : ''}" type="button" data-invite-customer="${c.id}">
+              ${state.invitedCustomerId === c.id ? '✓ 已预约下一位来店' : '🔔 预约下一位来店'}
+            </button>
+          </div>
         </article>
       `;
     }).join('');
@@ -2843,6 +2927,17 @@ function renderAlmanac() {
       btn.addEventListener('click', () => {
         state.customerAlmanacFilter = btn.dataset.custFilter;
         renderAlmanac();
+      });
+    });
+    dom.almanacContent.querySelectorAll('[data-invite-customer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.inviteCustomer;
+        const target = CUSTOMERS.find((c) => c.id === cid);
+        if (!target) return;
+        state.invitedCustomerId = cid;
+        syncCounterLiveStrip();
+        switchMode('counter');
+        showToast(`🔔 已预约「${target.name}」下一位来店，摇响门铃即可相见！`);
       });
     });
   } else if (state.almanacTab === 'items') {
@@ -3181,6 +3276,15 @@ function init() {
       showToast('招财胖橘猫正在舒服地打盹～');
     }
   });
+
+  if (dom.cancelInviteBtn) {
+    dom.cancelInviteBtn.addEventListener('click', () => {
+      state.invitedCustomerId = null;
+      syncCounterLiveStrip();
+      showToast('已取消熟客预约。');
+    });
+  }
+  syncCounterLiveStrip();
 
   if (dom.decorWindChime) {
     dom.decorWindChime.addEventListener('click', () => {
