@@ -24,7 +24,7 @@ import {
   DAILY_TASKS,
   MAILBOX_LETTERS,
   CAPSULE_CHARMS
-} from './data.js?v=12';
+} from './data.js?v=19';
 import { audioEngine } from './audio.js?v=12';
 import { WindowScene } from './scene.js?v=16';
 import {
@@ -73,6 +73,7 @@ const state = {
   isHeating: false,
   trayIced: false,
   isIcing: false,
+  recentCustomerIds: [],
   perfectStreak: 0,
   manekiPettedThisTurn: false,
   chattedThisTurn: false,
@@ -814,9 +815,21 @@ function getIceBonusAmount() {
   return base + (hasUpgrade(storeData, 'ice_maker') ? 1 : 0) + (hasCharm('charm_ice_cube') ? 1 : 0);
 }
 
+function detectMatchingCombos(itemIds) {
+  if (itemIds.length < 2) return [];
+  const discoveredSet = new Set(storeData.discoveredCombos || []);
+  return COMBOS
+    .filter((c) => c.match(itemIds))
+    .sort((a, b) => {
+      const aNew = discoveredSet.has(a.id) ? 0 : 1;
+      const bNew = discoveredSet.has(b.id) ? 0 : 1;
+      if (bNew !== aNew) return bNew - aNew;
+      return b.bonus - a.bonus;
+    });
+}
+
 function detectActiveCombo(itemIds) {
-  if (itemIds.length < 2) return null;
-  return COMBOS.find((c) => c.match(itemIds)) || null;
+  return detectMatchingCombos(itemIds)[0] || null;
 }
 
 function updateShelfCountBadges() {
@@ -1121,9 +1134,18 @@ function renderTray() {
   } else if (state.trayItemIds.length === 1) {
     const heldId = state.trayItemIds[0];
     const discoveredSet = new Set(storeData.discoveredCombos || []);
-    const hintCombo = COMBOS.find(
-      (c) => discoveredSet.has(c.id) && Array.isArray(c.quickItems) && c.quickItems.includes(heldId)
-    ) || COMBOS.find((c) => Array.isArray(c.quickItems) && c.quickItems.includes(heldId));
+    const eligibleCombos = COMBOS.filter((c) => {
+      if (!Array.isArray(c.quickItems) || !c.quickItems.includes(heldId)) return false;
+      const pid = c.quickItems.find((id) => id !== heldId);
+      const pit = pid ? ITEMS.find((it) => it.id === pid) : null;
+      return Boolean(pit && isItemUnlocked(pit));
+    }).sort((a, b) => {
+      const aNew = discoveredSet.has(a.id) ? 0 : 1;
+      const bNew = discoveredSet.has(b.id) ? 0 : 1;
+      if (bNew !== aNew) return bNew - aNew;
+      return b.bonus - a.bonus;
+    });
+    const hintCombo = eligibleCombos[0] || null;
     const partnerId = hintCombo ? hintCombo.quickItems.find((id) => id !== heldId) : null;
     const partnerItem = partnerId ? ITEMS.find((it) => it.id === partnerId) : null;
     if (hintCombo && partnerItem && isItemUnlocked(partnerItem)) {
@@ -1251,6 +1273,27 @@ function renderTray() {
 }
 
 // ---- Counter Customer Loop (with Rare VIP Visitors & Signboard Supply) ----
+function pickWeightedCustomer(candidates) {
+  if (!candidates || candidates.length === 0) return CUSTOMERS[0];
+  const recentSet = new Set(state.recentCustomerIds || []);
+  const nonRecent = candidates.filter((c) => !recentSet.has(c.id));
+  const activePool = nonRecent.length > 0 ? nonRecent : candidates;
+
+  const weighted = activePool.map((c) => {
+    const count = storeData.metCustomers[c.id]?.count || 0;
+    // Strongly favor 1-visit guests so they return for chapter 2/3 stories instead of vanishing
+    const weight = count === 0 ? 3.5 : count === 1 ? 3.2 : count === 2 ? 2.0 : 1.0;
+    return { c, weight };
+  });
+  const totalWeight = weighted.reduce((sum, entry) => sum + entry.weight, 0);
+  let roll = Math.random() * totalWeight;
+  for (const entry of weighted) {
+    roll -= entry.weight;
+    if (roll <= 0) return entry.c;
+  }
+  return weighted[weighted.length - 1].c;
+}
+
 function pickNextCustomer() {
   const currentId = state.currentCustomer ? state.currentCustomer.id : null;
   const pool = CUSTOMERS.filter((c) => c.id !== currentId);
@@ -1264,13 +1307,13 @@ function pickNextCustomer() {
     const unmetRare = rarePool.filter((c) => !storeData.metCustomers[c.id]);
     const unmetAll = pool.filter((c) => !storeData.metCustomers[c.id]);
     if (unmetRare.length > 0) {
-      return unmetRare[Math.floor(Math.random() * unmetRare.length)];
+      return pickWeightedCustomer(unmetRare);
     }
     if (unmetAll.length > 0) {
-      return unmetAll[Math.floor(Math.random() * unmetAll.length)];
+      return pickWeightedCustomer(unmetAll);
     }
     if (rarePool.length > 0) {
-      return rarePool[Math.floor(Math.random() * rarePool.length)];
+      return pickWeightedCustomer(rarePool);
     }
   }
 
@@ -1278,24 +1321,32 @@ function pickNextCustomer() {
   const rareRate = hasCharm('charm_star_compass') ? 0.32 : 0.24;
   if (storeData.servedCount >= 2 && rarePool.length > 0 && Math.random() < rareRate) {
     const unmetRare = rarePool.filter((c) => !storeData.metCustomers[c.id]);
-    const pickPool = unmetRare.length > 0 ? unmetRare : rarePool;
-    return pickPool[Math.floor(Math.random() * pickPool.length)];
+    const metRare = rarePool.filter((c) => Boolean(storeData.metCustomers[c.id]));
+    // Allow already-met rare guests a 30% chance to revisit even before all rare guests are met
+    const pickPool = unmetRare.length > 0 && (metRare.length === 0 || Math.random() < 0.7)
+      ? unmetRare
+      : rarePool;
+    return pickWeightedCustomer(pickPool);
   }
 
   const periodMatches = regularPool.filter((c) => c.periods.includes(state.currentPeriod));
+  const offPeriodPool = regularPool.filter((c) => !c.periods.includes(state.currentPeriod));
   const unmetInPeriod = periodMatches.filter((c) => !storeData.metCustomers[c.id]);
   const unmetAny = regularPool.filter((c) => !storeData.metCustomers[c.id]);
 
   let candidates = periodMatches;
   if (unmetInPeriod.length > 0) {
     candidates = unmetInPeriod;
-  } else if (unmetAny.length > 0 && Math.random() < 0.6) {
+  } else if (unmetAny.length > 0 && Math.random() < 0.55) {
     candidates = unmetAny;
+  } else if (offPeriodPool.length > 0 && Math.random() < 0.35) {
+    // Let cross-period guests revisit instead of disappearing after their 1st visit
+    candidates = offPeriodPool;
   } else if (candidates.length === 0) {
     candidates = regularPool;
   }
 
-  return candidates[Math.floor(Math.random() * candidates.length)];
+  return pickWeightedCustomer(candidates);
 }
 
 function getFamiliarityLabel(customer, count) {
@@ -1416,6 +1467,7 @@ function inviteCustomer(skipEvent = false) {
   dom.eventStage.classList.add('is-hidden');
 
   const customer = pickNextCustomer();
+  state.recentCustomerIds = [...(state.recentCustomerIds || []).filter((id) => id !== customer.id), customer.id].slice(-6);
   const visitInfo = storeData.metCustomers[customer.id];
   const visitCount = visitInfo ? visitInfo.count : 0;
   const bondInfo = getCustomerBondInfo(visitInfo);
@@ -1614,6 +1666,7 @@ function handleCheckout() {
   }
 
   let newlyDiscoveredCombo = null;
+  const allMatchedCombos = detectMatchingCombos(state.trayItemIds);
   if (activeCombo) {
     tipBonus += activeCombo.bonus;
     bonusReasons.push('黄金套餐');
@@ -1621,10 +1674,12 @@ function handleCheckout() {
       tipBonus += 2;
       bonusReasons.push('黄金券');
     }
-    if (!storeData.discoveredCombos.includes(activeCombo.id)) {
-      storeData.discoveredCombos.push(activeCombo.id);
-      newlyDiscoveredCombo = activeCombo.name;
-    }
+    allMatchedCombos.forEach((c) => {
+      if (!storeData.discoveredCombos.includes(c.id)) {
+        storeData.discoveredCombos.push(c.id);
+        if (!newlyDiscoveredCombo) newlyDiscoveredCombo = c.name;
+      }
+    });
   }
 
   if (items.some((it) => isDailySpecial(it.id)) && baseSubtotal > 0) {

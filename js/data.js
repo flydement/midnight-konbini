@@ -855,7 +855,7 @@ export const CUSTOMERS = [
     id: 'laozhou',
     name: '老周',
     role: '开第一班 05:30 公交车的老师傅',
-    periods: ['dawn'],
+    periods: ['dawn', 'predawn'],
     request: '“早啊小老板！还有二十分钟发首班车，路上风大，给我拿份顶饱又能提提神的早饭吧。”',
     hints: ['清晨早班', '顶饱扎实', '提神醒脑'],
     perfectItems: ['onigiri', 'black_coffee', 'croissant', 'oden'],
@@ -1915,7 +1915,7 @@ export const COMBOS = [
     hint: '热食柜的滚烫主食 + 午夜冷萃黑咖啡（或饭团配关东煮）',
     desc: '打工人深夜里最默契的双向奔赴，胃暖了，思绪也跟着亮堂起来。',
     match: (ids) =>
-      (ids.includes('oden') && (ids.includes('black_coffee') || ids.includes('onigiri'))) ||
+      ((ids.includes('oden') || ids.includes('oden_rice')) && (ids.includes('black_coffee') || ids.includes('onigiri'))) ||
       (ids.includes('onigiri') && ids.includes('black_coffee'))
   },
   {
@@ -1923,11 +1923,11 @@ export const COMBOS = [
     name: '雨夜归途暖身组',
     bonus: 5,
     quickItems: ['umbrella', 'ginger_cola'],
-    hint: '晴雨伞配热姜汁可乐，或暖手贴配烤红薯 / 柚子茶',
+    hint: '晴雨伞配热姜汁可乐 / 柚子茶，或暖手贴配烤红薯 / 姜汁可乐 / 柚子茶',
     desc: '就算外头下着瓢泼大雨，揣着这份温暖也敢一头扎进夜风里。',
     match: (ids) =>
       (ids.includes('umbrella') && (ids.includes('ginger_cola') || ids.includes('yuzu_tea'))) ||
-      (ids.includes('hand_warmer') && (ids.includes('sweet_potato') || ids.includes('ginger_cola')))
+      (ids.includes('hand_warmer') && (ids.includes('sweet_potato') || ids.includes('ginger_cola') || ids.includes('yuzu_tea')))
   },
   {
     id: 'morning_bakery',
@@ -1947,9 +1947,10 @@ export const COMBOS = [
     hint: '冰摇抹茶拿铁配铜锣烧，或草莓三明治配白桃气泡苏打',
     desc: '把一整天的小小疲惫，都轻轻揉进奶油与气泡的脆响里。',
     match: (ids) =>
-      (ids.includes('matcha_latte') && (ids.includes('dorayaki') || ids.includes('daifuku'))) ||
-      (ids.includes('strawberry_sando') && ids.includes('peach_soda')) ||
-      (ids.includes('cheesecake') && (ids.includes('plum_wine') || ids.includes('peach_soda')))
+      (ids.includes('matcha_latte') && (ids.includes('dorayaki') || ids.includes('daifuku') || ids.includes('matcha_parfait'))) ||
+      (ids.includes('strawberry_sando') && (ids.includes('peach_soda') || ids.includes('white_peach_oolong'))) ||
+      (ids.includes('berry_sundae') && (ids.includes('peach_soda') || ids.includes('plum_wine') || ids.includes('white_peach_oolong'))) ||
+      (ids.includes('cheesecake') && (ids.includes('plum_wine') || ids.includes('peach_soda') || ids.includes('sparkling_plum')))
   },
   {
     id: 'goodnight_kit',
@@ -2009,19 +2010,20 @@ export const COMBOS = [
     hint: '焦糖酥皮葡式蛋挞 + 冰镇燕麦焦糖拿铁（或复古蜜瓜苏打 / 掌心暖光小灯）',
     desc: '刚出炉的蛋挞配冰拿铁或掌心小灯，夜归的每一步都甜丝丝亮堂堂。',
     match: (ids) =>
-      ids.includes('egg_tart') &&
-      (ids.includes('oat_latte') || ids.includes('melon_soda') || ids.includes('mini_lantern'))
+      (ids.includes('egg_tart') &&
+        (ids.includes('oat_latte') || ids.includes('pudding_latte') || ids.includes('melon_soda') || ids.includes('mini_lantern'))) ||
+      (ids.includes('pudding') && (ids.includes('oat_latte') || ids.includes('pudding_latte')))
   },
   {
     id: 'cocoa_winter_hug',
     name: '热可可暖冬拥抱组',
     bonus: 6,
     quickItems: ['hot_cocoa', 'apple_pie'],
-    hint: '棉花糖海盐热可可 + 肉桂苹果派（或葡式蛋挞 / 宇治抹茶生巧大福杯）',
+    hint: '棉花糖海盐热可可 + 肉桂苹果派（或葡式蛋挞 / 宇治抹茶生巧大福杯 / 芋泥麻薯派）',
     desc: '融化的棉花糖香气混着酥脆肉桂与可可甜香，把整夜寒风都挡在玻璃门外。',
     match: (ids) =>
       ids.includes('hot_cocoa') &&
-      (ids.includes('apple_pie') || ids.includes('egg_tart') || ids.includes('matcha_parfait'))
+      (ids.includes('apple_pie') || ids.includes('egg_tart') || ids.includes('matcha_parfait') || ids.includes('taro_mochi_pie'))
   },
   {
     id: 'citrus_spark_set',
@@ -2043,18 +2045,18 @@ export const COMBOS = [
     desc: '滚烫鲜甜的寿喜锅配一口冰爽解腻气泡饮，是街角深夜档的最高规格礼遇。',
     match: (ids) =>
       ids.includes('neon_bento') &&
-      (ids.includes('sparkling_plum') || ids.includes('melon_soda') || ids.includes('plum_wine') || ids.includes('iced_yuzu_americano'))
+      (ids.includes('sparkling_plum') || ids.includes('melon_soda') || ids.includes('plum_wine') || ids.includes('iced_yuzu_americano') || ids.includes('oden') || ids.includes('corn_cup') || ids.includes('lychee_soda'))
   },
   {
     id: 'cat_midnight_bar',
     name: '猫咪午夜小酒馆',
     bonus: 5,
     quickItems: ['fish_snack', 'daifuku'],
-    hint: '低温柴鱼小鱼干 + 棉花糖热可可（或黑芝麻大福 / 芒果雪媚娘）',
+    hint: '低温柴鱼小鱼干 + 棉花糖热可可（或黑芝麻大福 / 芒果雪媚娘 / 抹茶大福杯）',
     desc: '街区猫猫巡逻队与值夜班人类共享的秘密宵夜菜单。',
     match: (ids) =>
       ids.includes('fish_snack') &&
-      (ids.includes('hot_cocoa') || ids.includes('daifuku') || ids.includes('mochi'))
+      (ids.includes('hot_cocoa') || ids.includes('daifuku') || ids.includes('mochi') || ids.includes('matcha_parfait'))
   },
   {
     id: 'art_studio_supper',
@@ -2087,7 +2089,7 @@ export const COMBOS = [
     desc: '滚烫味增豚骨拉面小火锅配冰爽鲜茶，三连单高峰后的传奇满汉席。',
     match: (ids) =>
       ids.includes('midnight_ramen_pot') &&
-      (ids.includes('white_peach_oolong') || ids.includes('sparkling_plum') || ids.includes('melon_soda'))
+      (ids.includes('white_peach_oolong') || ids.includes('sparkling_plum') || ids.includes('melon_soda') || ids.includes('takoyaki') || ids.includes('black_coffee'))
   },
   {
     id: 'osmanthus_care_kit',
@@ -2131,7 +2133,7 @@ export const COMBOS = [
     desc: '护颈热敷配上一口暖胃饭卷或清冽花茶，让熬夜赶稿也能被温柔托住。',
     match: (ids) =>
       ids.includes('mugwort_patch') &&
-      (ids.includes('mentaiko_riceball') || ids.includes('eye_mask') || ids.includes('jasmine_lemon_tea'))
+      (ids.includes('mentaiko_riceball') || ids.includes('onigiri') || ids.includes('eye_mask') || ids.includes('hand_warmer') || ids.includes('jasmine_lemon_tea'))
   },
   {
     id: 'starry_tiramisu_feast',
