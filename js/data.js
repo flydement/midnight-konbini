@@ -1587,6 +1587,77 @@ export const CUSTOMERS = [
     },
     bio: '只在街角灯火最暖的午夜现身，据说他能把人没来得及寄出的思念悄悄送到明天。',
     portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#1d2e47"/><path d="M46 126l24 22 24-22" fill="#f2cf75"/><circle cx="70" cy="78" r="31" fill="#f5dfca"/><path d="M36 58c6-16 20-24 34-24s28 8 34 24H36Z" fill="#223859" stroke="#f2cf75" stroke-width="2"/><path d="M66 44h8v6h-8z" fill="#ffe084"/><circle cx="58" cy="80" r="2.7" fill="#1d2233"/><circle cx="82" cy="80" r="2.7" fill="#1d2233"/><path d="M62 92c5 3.5 11 3.5 16 0" stroke="#8e5446" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  // ---- v23 新增 4 位奇妙顾客 (含第 11 位 ✨ 稀有访客，总计 48 位) ----
+  {
+    id: 'yutang',
+    name: '渔棠',
+    role: '刚锁好地铁老站卷闸门的夜班售票员',
+    periods: ['night', 'predawn', 'dawn'],
+    request: '“最后一位乘客也平安出站啦！在售票亭坐了一整晚，手脚都有点凉，想吃碗热豚骨拉面或关东煮，再挑盏暖光钥匙扣小灯照路回家。”',
+    hints: ['老站夜班', '热拉面/关东煮', '暖光小灯或明信片'],
+    perfectItems: ['ramen_cup', 'oden', 'mini_lantern', 'postcard'],
+    warmItems: ['takoyaki', 'hot_milk', 'hand_warmer', 'mentaiko_riceball'],
+    responses: {
+      perfect: '“哇，捧在手心里连指尖都暖过来了！送你一枚剪成星形的旧站台票当纪念！”',
+      warm: '“舒坦多了！有这股热气垫着，走回老宿舍的路一点也不冷啦。”',
+      curious: '“咦，没想到收工还能收到这么有趣的惊喜小物，谢谢店长！”'
+    },
+    bio: '制服口袋里装着一把黄铜打孔钳，喜欢替深夜末班车的乘客在纪念票角剪出一颗小星星。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#2e4a5e"/><path d="M52 126l18 20 18-20" fill="#f3d8a0"/><circle cx="70" cy="77" r="32" fill="#f6e0cc"/><path d="M36 74c2-24 16-38 34-38s32 14 34 38c-8-14-18-18-34-18s-26 4-34 18Z" fill="#2b2421"/><path d="M40 54c8-10 52-10 60 0" stroke="#355770" stroke-width="8" stroke-linecap="round"/><circle cx="70" cy="48" r="3.5" fill="#f2cf75"/><circle cx="58" cy="79" r="2.6" fill="#241e1b"/><circle cx="82" cy="79" r="2.6" fill="#241e1b"/><path d="M63 91c4 3 10 3 14 0" stroke="#8a5448" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'qiaomu',
+    name: '乔木',
+    role: '扛着 16 毫米老胶片放映机的露天电影放映员',
+    periods: ['dusk', 'night'],
+    request: '“刚把巷口的白色银幕收进布袋！放胶片最讲究氛围，能给我来份明太子烤玉米杯、复古蜜瓜冰淇淋苏打，或者肉桂焦糖苹果派吗？”',
+    hints: ['露天电影', '烤玉米/蜜瓜苏打', '苹果派或黑胶杯垫'],
+    perfectItems: ['corn_cup', 'melon_soda', 'apple_pie', 'vinyl_coaster'],
+    warmItems: ['takoyaki', 'lychee_soda', 'hot_cocoa', 'old_summer'],
+    responses: {
+      perfect: '“太有老影院散场那股浪漫味了！下周五街角免费露天夜场，前排一定给你留座！”',
+      warm: '“好味！伴着胶片咔哒咔哒的余音吃这个，今晚特别圆满。”',
+      curious: '“哈哈，很有独立电影彩蛋气质的选品，我收进器材箱里！”'
+    },
+    bio: '旧帆布包里装着三卷手写片名的老胶片，最爱把老街白墙变成免费的深夜电影院。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#5b4332"/><rect x="52" y="126" width="36" height="22" rx="6" fill="#c9853b"/><circle cx="70" cy="77" r="32" fill="#edd1b5"/><path d="M35 74c2-24 16-38 35-38 19 0 33 14 35 38-8-12-18-16-35-16s-27 4-35 16Z" fill="#32251f"/><path d="M40 50c10-12 50-12 60 0" stroke="#7d593e" stroke-width="6" stroke-linecap="round"/><circle cx="58" cy="78" r="2.7" fill="#261e1a"/><circle cx="82" cy="78" r="2.7" fill="#261e1a"/><path d="M62 91c5 3 11 3 16 0" stroke="#7a4c3b" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'doubao',
+    name: '豆包',
+    role: '戴着小草帽替邮局跑腿的小刺猬助手',
+    periods: ['afternoon', 'dusk'],
+    request: '“叽叽！（一只背着帆布小邮袋的小刺猬踮起脚尖，圆溜溜的眼睛盯着糖炒栗子蒙布朗、芒果雪媚娘、温热鲜奶和星光贴纸！）”',
+    hints: ['毛孩跑腿员', '栗子甜点/雪媚娘', '温热鲜奶或贴纸'],
+    perfectItems: ['chestnut_cake', 'mochi', 'hot_milk', 'stickers'],
+    warmItems: ['egg_tart', 'pudding', 'sweet_potato', 'daifuku'],
+    responses: {
+      perfect: '“叽叽~！（豆包开心得把小草帽顶歪了，认真从邮袋里摸出一枚四叶草印章按在你手背上！）”',
+      warm: '“叽~（小刺猬抱紧温暖的小点心，冲你礼貌地点了三下圆脑袋！）”',
+      curious: '“叽？（它嗅了嗅这个新奇小物，还是小心翼翼装进小邮袋准备带回去研究！）”'
+    },
+    bio: '住在街角旧邮筒旁的树洞里，每天下午戴着迷你草帽帮白羽和花卷传递小纸条。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="144" rx="42" ry="24" fill="#8b6647"/><circle cx="70" cy="84" r="38" fill="#6b4e37"/><ellipse cx="70" cy="92" rx="28" ry="24" fill="#f3dfc6"/><path d="M36 56c10-12 58-12 68 0" stroke="#e5b865" stroke-width="7" stroke-linecap="round"/><ellipse cx="70" cy="48" rx="22" ry="10" fill="#e5b865"/><path d="M50 51h40" stroke="#c94e35" stroke-width="3"/><circle cx="57" cy="86" r="3.4" fill="#231c18"/><circle cx="83" cy="86" r="3.4" fill="#231c18"/><circle cx="70" cy="94" r="3.2" fill="#2b211b"/><path d="M64 100c3 2.5 9 2.5 12 0" stroke="#6e4b3a" stroke-width="2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'chenxing',
+    name: '晨星旅人',
+    role: '只在破晓与星夜交界靠岸的候鸟航海士',
+    isRare: true,
+    rareBonus: 20,
+    periods: ['dawn', 'predawn', 'night'],
+    request: '“雾潮退去，罗盘又一次指向你这盏不熄的街角暖灯。临行靠岸前，可否替我备一份星光鳗鱼御膳、桂花蜜冷萃、极光水晶球或留住晚风的磁带？”',
+    hints: ['✨ 稀有航海士', '御膳/桂花冷萃', '极光球或晚风磁带'],
+    perfectItems: ['sakura_bento', 'osmanthus_cold_brew', 'aurora_snowglobe', 'wind_tape', 'time_ticket'],
+    warmItems: ['yuzu_cheesecake', 'starlight_jar', 'rain_chime', 'mini_lantern', 'truffle_oden_skewer'],
+    responses: {
+      perfect: '“灯塔之味，足以抵御万顷寒潮！这枚北境远洋星币权作厚礼，后会有期，掌灯人！”',
+      warm: '“清润又暖心，已够我伴着晓风驶向下一座港口了。”',
+      curious: '“哈哈，岸上小店的奇巧心思果然不凡，我带去船长室细细品鉴！”'
+    },
+    bio: '身披深蓝星纹航海披风，随身携带着一只永远指向最温暖灯火的黄铜罗盘。',
+    portrait: `<svg viewBox="0 0 140 160" fill="none"><ellipse cx="70" cy="148" rx="48" ry="26" fill="#1c354c"/><path d="M44 126l26 24 26-24" fill="#7ec4b8"/><circle cx="70" cy="77" r="32" fill="#f3dcc6"/><path d="M34 72c4-24 18-38 36-38s32 14 36 38c-9-14-19-18-36-18s-27 4-36 18Z" fill="#dce4ec"/><path d="M40 46c12-12 48-12 60 0" stroke="#e6a84f" stroke-width="4" stroke-linecap="round"/><circle cx="58" cy="79" r="2.7" fill="#1c2738"/><circle cx="82" cy="79" r="2.7" fill="#1c2738"/><path d="M62 91c5 3.5 11 3.5 16 0" stroke="#855143" stroke-width="2" stroke-linecap="round"/></svg>`
   }
 ];
 
@@ -1833,11 +1904,15 @@ export const GUEST_NOTES = {
   shenqing: '“散场后走进这盏暖灯，比天文馆穹顶的极光还要让人心安。” —— 沈青',
   linmu: '“把门铃声和雨声压进黑胶 A 面，这是整条街最耐听的深夜专辑。” —— 林木',
   suyan: '“刚烘好的大衣和这口热乎关东煮一样，都是凌晨街角的小奇迹。” —— 苏砚',
-  starlight_postman: '“所有晚了十年的心意，最终都在你亮着暖灯的柜台前按时抵达了。” —— 星夜邮差'
+  starlight_postman: '“所有晚了十年的心意，最终都在你亮着暖灯的柜台前按时抵达了。” —— 星夜邮差',
+  yutang: '“把剪成星星的旧站台票夹在小票旁，愿每一位夜归人都有车可乘、有灯可归。” —— 渔棠',
+  qiaomu: '“胶片会旧，但街角露天电影和这杯蜜瓜苏打的味道永远鲜活。” —— 乔木',
+  doubao: '“🐾🌰（一枚迷你刺猬脚印，旁边盖着一枚工整的四叶草邮戳）” —— 豆包',
+  chenxing: '“万顷海雾散尽时，最先映入望远镜的，仍是这间 24H 不眠灯塔。” —— 晨星旅人'
 };
 
 // ============================================================================
-// 店铺成就徽章 (30 枚)
+// 店铺成就徽章 (33 枚)
 // ============================================================================
 
 export const ACHIEVEMENTS = [
@@ -1911,7 +1986,7 @@ export const ACHIEVEMENTS = [
     id: 'rare_visitor',
     name: '星光奇遇记',
     desc: '在柜台邂逅任意 1 位 ✨ 稀有访客',
-    check: (d) => ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan', 'starlight_postman'].some((id) => Boolean(d.metCustomers?.[id]))
+    check: (d) => CUSTOMERS.some((c) => c.isRare && Boolean(d.metCustomers?.[c.id]))
   },
   {
     id: 'buff_master',
@@ -2020,6 +2095,24 @@ export const ACHIEVEMENTS = [
     name: '全境美学殿堂',
     desc: '购置 14 项及以上小店永久装潢设施',
     check: (d) => (d.ownedUpgrades || []).length >= 14
+  },
+  {
+    id: 'customers_45',
+    name: '街角传奇大掌柜',
+    desc: '邂逅 45 位不同的奇妙顾客',
+    check: (d) => Object.keys(d.metCustomers || {}).length >= 45
+  },
+  {
+    id: 'story_arc_12',
+    name: '街角史诗收藏家',
+    desc: '完成 12 条及以上「街角连载故事」终章',
+    check: (d) => (d.claimedStoryArcs || []).length >= 12
+  },
+  {
+    id: 'combo_20',
+    name: '黄金菜单传奇',
+    desc: '发现 20 组及以上隐藏黄金套餐',
+    check: (d) => (d.discoveredCombos || []).length >= 20
   }
 ];
 
@@ -2350,6 +2443,43 @@ export const COMBOS = [
     match: (ids) =>
       ids.includes('sakura_bento') &&
       (ids.includes('osmanthus_cold_brew') || ids.includes('aurora_snowglobe') || ids.includes('yuzu_cheesecake'))
+  },
+  {
+    id: 'clockwork_recharge',
+    name: '旧时光续航补给包',
+    bonus: 6,
+    quickItems: ['battery', 'mint_water'],
+    hint: '两节备用五号电池 + 青柠薄荷气泡水（或午夜冷萃黑咖啡 / 掌心暖光小灯 / 暂停沙漏）',
+    desc: '老怀表、街区机器人与深夜维修师最信赖的万能续航套餐，一秒恢复满格活力。',
+    match: (ids) =>
+      ids.includes('battery') &&
+      (ids.includes('mint_water') ||
+        ids.includes('black_coffee') ||
+        ids.includes('mini_lantern') ||
+        ids.includes('old_summer') ||
+        ids.includes('pause_hourglass'))
+  },
+  {
+    id: 'cinema_night_pack',
+    name: '露天电影夜宵盒',
+    bonus: 6,
+    quickItems: ['corn_cup', 'melon_soda'],
+    hint: '明太子奶油烤玉米杯 + 复古蜜瓜冰淇淋苏打（或肉桂焦糖苹果派 / 海盐荔枝气泡）',
+    desc: '胶片放映机哒哒转动时，一手捧着奶油烤玉米，一手举着冰蜜瓜苏打最惬意。',
+    match: (ids) =>
+      ids.includes('corn_cup') &&
+      (ids.includes('melon_soda') || ids.includes('apple_pie') || ids.includes('lychee_soda'))
+  },
+  {
+    id: 'autumn_hedgehog_tea',
+    name: '栗香暖绒下午茶',
+    bonus: 6,
+    quickItems: ['chestnut_cake', 'hot_milk'],
+    hint: '糖炒栗子蒙布朗 + 温热北海道鲜奶（或冰皮芒果雪媚娘 / 复古星光贴纸手账包）',
+    desc: '带着烤栗子甜香与柔和奶香的午后小茶点，毛孩和甜品控都会眼睛发亮。',
+    match: (ids) =>
+      ids.includes('chestnut_cake') &&
+      (ids.includes('hot_milk') || ids.includes('mochi') || ids.includes('stickers'))
   }
 ];
 
@@ -2533,6 +2663,22 @@ export const REVISIT_STORIES = {
   starlight_postman: {
     request: '“又在子夜铃声响起时重逢了，店长。今晚邮路格外漫长，请再为我备一份星光鳗鱼御膳、极光水晶球或空白明信片吧！”',
     perfectReply: '“善哉！有了这份人间暖意，今晚每一封迟到的思念都能准时抵达！”'
+  },
+  yutang: {
+    request: '“今天地铁老站来了位背胶片机的年轻人问路，我顺手把你家便利店指给了他！刚下夜班饿坏啦，照旧来碗热拉面、关东煮或暖光小灯吧。”',
+    perfectReply: '“哈哈，果然每晚最期待的就是推开你家门听见门铃的那一刻！”'
+  },
+  qiaomu: {
+    request: '“昨晚试放 1996 年老胶片效果超棒，好几个晚归街坊都站着看完了片尾字幕！帮我来份烤玉米杯配蜜瓜苏打或肉桂苹果派吧！”',
+    perfectReply: '“香气配胶片声，简直像老电影院门口的黄金时代回来了！”'
+  },
+  doubao: {
+    request: '“叽叽！（小刺猬今天自己背着邮差小包跑来啦，草帽上别着一颗亮晶晶的星星贴纸，伸出小爪子指向栗子蒙布朗和芒果雪媚娘！）”',
+    perfectReply: '“叽叽~！（豆包满足地蹭了蹭草帽檐，把一枚印着小刺猬的纪念邮戳送给了你！）”'
+  },
+  chenxing: {
+    request: '“海雾散去，又见此间暖灯如故。今夜靠岸稍作补给，想品一品星光鳗鱼御膳、桂花蜜冷萃，或携一枚极光水晶球继续航行。”',
+    perfectReply: '“星海虽阔，唯此间微光最解乡愁。这枚远洋星币请务必收下！”'
   }
 };
 
@@ -2640,6 +2786,98 @@ export const CHAPTER3_STORIES = {
   starlight_postman: {
     request: '“最后一封寄给十年前少年的信终于投递成功，他在回信里写：谢谢当年街角那盏亮着灯的便利店。今晚请赐我一份星光鳗鱼御膳吧！”',
     perfectReply: '“这便是人间最珍贵的邮戳——愿你与这间小店，永远照亮每一个深夜归途！”'
+  },
+  suqing: {
+    request: '“刚和洗衣房的苏砚交完夜班接力，她替我烘暖了外套，老周的早班车也刚好停在门口！来份热牛奶和蒸汽眼罩，庆祝我们整条街的守夜同盟！”',
+    perfectReply: '“暖呼呼的真好呀，有这间 24H 小店在，连十二小时夜班都变得柔软起来了。”'
+  },
+  laozhou: {
+    request: '“今天陈曦交完地铁末班车，特意跑来车站请我喝热茶！林川还帮我们写了个发车提醒牌。小老板，老规矩来份热饭团配黑咖啡，发车！”',
+    perfectReply: '“地道！二十八个站台从头亮到尾，第一声早安永远留给你们家玻璃窗！”'
+  },
+  chenmo: {
+    request: '“大新闻！莫小梨把我的便利店推理小说改成了话剧，白露还帮我们安排在美术馆首演！快给我来杯冷萃或抹茶拿铁，我要赶完谢幕彩蛋！”',
+    perfectReply: '“灵感爆棚！首演第一排 VIP 门票已经留好你的名字，一定要来呀！”'
+  },
+  xinghe: {
+    request: '“今晚拾月和文晏把古星图叠在了我的望远镜星表上，英仙座流星雨轨迹分毫不差！小屿和顾澄已经在天台占位了，快备上暖手贴和姜汁可乐！”',
+    perfectReply: '“太完美了！等流星划过你家 24H 招牌上方，我一定拍一张最清晰的合影送你！”'
+  },
+  huajuan: {
+    request: '“汪汪！（花卷脖子上别着阿满婆婆送的小雏菊，身后跟着胖橘团子和萨摩耶冰糖，三只毛孩整齐地把零钱袋拍在了柜台上！）”',
+    perfectReply: '“汪呜~！（花卷骄傲地把小鱼干分给两位盟友，尾巴摇成了幸福的小螺旋桨！）”'
+  },
+  bailu: {
+    request: '“我替陈默和莫小梨策划的《街角微光夜》沉浸式话剧大获成功！今天特意换上平底鞋来庆祝，照旧给我一份巴斯克蛋糕和青梅气泡饮！”',
+    perfectReply: '“太畅快了！把糟糕相亲夜变成城市里最浪漫的剧场，这杯敬我们的小店！”'
+  },
+  aman: {
+    request: '“今天巷口的栀子花被青岚画进了折扇里，花卷和团子还帮我守了一下午花摊！小老板，来个烤红薯和热柚子茶，婆婆顺便送你一束新鲜洋桔梗！”',
+    perfectReply: '“哎哟甜到心坎里咯！有花香有热薯，咱们这条老街真是越活越年轻！”'
+  },
+  qiyuan: {
+    request: '“好消息！我和林川合做的街角便利店互动模型拿了系里金奖，导师说你家暖灯比例绝佳！快给两位功臣来碗深夜拉面或冷萃黑咖庆祝！”',
+    perfectReply: '“太爽啦！奖杯底座上我悄悄刻了你家小店的坐标，改天抱来给你看！”'
+  },
+  xiaoli: {
+    request: '“我主演的《24H 街角密室》连演七场场场爆满！散场后大家全跑来这条街打卡呢。给我杯热蜂蜜柚子茶配铜锣烧，让我好好润润嗓子！”',
+    perfectReply: '“谢幕后的这一口温润，比满场掌声还要让人心动，谢谢你一直在这里！”'
+  },
+  k09: {
+    request: '“哔哔——街区巡逻第 1000 天纪念！刚才遇到星筑师阿岚帮我抛光了外壳，电量充沛！请求补充五号电池与薄荷冰饮作为庆典燃料！^_^”',
+    perfectReply: '“叮咚！幸福指数突破 999%！K-09 宣布永久守护本便利店门口每一声门铃！”'
+  },
+  gucheng: {
+    request: '“转正通知刚发下来啦！今晚约了小屿和陆星河上天台看星星，还想请大家吃巴斯克蛋糕和葡式蛋挞！老板，给我装满仪式感吧！”',
+    perfectReply: '“满载幸福出发！从第一笔实习工资到正式转正，谢谢你见证我长大！”'
+  },
+  baiyu: {
+    request: '“叮铃~ 季言把 1998 年的信顺利送回沈爷爷书店后，星夜邮差还送了我一枚镀金邮铃！今晚再出发前，给我来杯热柚子茶和空白明信片吧！”',
+    perfectReply: '“一路顺风！只要这盏微光不灭，全城迷路的思念就永远找得到归途！”'
+  },
+  jiangtang: {
+    request: '“老板！我拍到银狐老板和小云朵绵绵同框的绝美胶片啦！虽然答应他们不公开，但今晚必须用一份招牌热食或章鱼小丸子庆祝这期私藏神作！”',
+    perfectReply: '“哇塞太绝了！我要把这张洗出来的宝藏拍立得贴在你收银机最显眼的位置！”'
+  },
+  mianmian: {
+    request: '“呼哇~ 刚才在屋檐下和姜糖姐姐拍了亮晶晶的合照，银狐爷爷还请我闻了肉桂香！今晚想吃云朵软糖和温热鲜奶，把整朵云都泡得暖呼呼的！”',
+    perfectReply: '“嘻嘻，幸福得要冒金色小泡泡啦！明天我也悄悄替你挡住门口的大雨！”'
+  },
+  heijiao: {
+    request: '“哈哈，阿哲的《街角 24H》十张限量黑胶刚压完，林木又录了一张门铃雨声纪念盘！今晚唱片行大聚会，来份冷萃黑咖和蜜瓜冰淇淋苏打助兴！”',
+    perfectReply: '“绝佳音色！改天搬台老唱机到你门口，整条街一起听着黑胶喝热汤！”'
+  },
+  chengche: {
+    request: '“破个人最好成绩啦！今天沿着滨江跑完半马，花卷和奶茶在终点线摇着尾巴迎接我呢！快给我来份照烧鸡排便当配海盐荔枝气泡庆祝！”',
+    perfectReply: '“满血登顶！下一场城市马拉松，我打算把便利店招牌印在号码布旁边！”'
+  },
+  douding: {
+    request: '“老板！今天我和小刺猬豆包一起在乔木叔叔的露天电影摊帮忙发贴纸，全班同学都说这家便利店是秘密基地！我要葡式蛋挞和星光贴纸！”',
+    perfectReply: '“太棒啦！！我要把今天的小票和电影票一起夹进我的探险日记本里！”'
+  },
+  shanshan: {
+    request: '“刚落地就直奔巷口啦！这次把你们家小票拍进航线杂志专栏，好多机组同事都成了回头客！照旧来杯冰摇柚子美式配暖颈贴或饭团吧！”',
+    perfectReply: '“跨越一万公里回到这盏暖灯前，这一口清爽就是最踏实的着陆信号！”'
+  },
+  laotang: {
+    request: '“哈哈，今早我蒸的蟹黄包和你们家关东煮做了街角早餐联名，老周、陈曦和夏雨全来捧场！来份热食或护手霜歇口气，咱们两条街灯火长明！”',
+    perfectReply: '“痛快！凌晨四点半的烟火气，有你这家 24H 小店搭伴真是越干越有劲！”'
+  },
+  yutang: {
+    request: '“昨晚把剪了星形孔的纪念站台票分给了乔木的露天电影观众，陈曦还顺路搭了末班车来捧场！快给我来碗热豚骨拉面和暖光小灯暖暖手！”',
+    perfectReply: '“热乎乎的真安心！以后地铁老站出口的晚风，再也不会觉得清冷啦！”'
+  },
+  qiaomu: {
+    request: '“大成功！晨星旅人把远洋拍到的极光胶片交给了我，渔棠和豆包帮忙布置好了街角露天银幕！开映前快给我来份烤玉米杯和蜜瓜苏打！”',
+    perfectReply: '“胶片转动起来啦！今晚街角墙壁上放的，就是整座城市最温柔的电影！”'
+  },
+  doubao: {
+    request: '“叽叽！（豆包戴着崭新的草帽，领着垂耳兔奶茶和胖橘团子送来一篮热腾腾的栗子，圆眼睛亮晶晶地望着栗子蒙布朗和温热鲜奶！）”',
+    perfectReply: '“叽叽~！（豆包抱着栗子甜点高兴地转了两个圈，送了你一枚小小的四叶草邮戳！）”'
+  },
+  chenxing: {
+    request: '“远洋航线暂告一段落，我将北境极光胶片留在了乔木的放映机里，星夜邮差也替我捎来了回音。临别前，请再赐一份星光鳗鱼御膳或极光水晶球！”',
+    perfectReply: '“灯塔长明，航路有归。无论驶向哪片星海，我都会循着你这缕暖光再度靠岸！”'
   }
 };
 
@@ -2691,7 +2929,11 @@ export const CUSTOMER_CHATTER = {
   shenqing: '“值完天文馆夜场，最馋一杯桂花蜜冷萃冰美式配柚香流心巴斯克，若能捧着极光雪夜水晶球就更圆满了。”',
   linmu: '“修黑胶讲究仪式感：黑胶软木杯垫配桂花冷萃，饿了再来一串黑松露关东煮，简直无敌。”',
   suyan: '“守着洗衣房总想吃点热乎软糯的，黑松露关东煮串、柚香巴斯克或者温热北海道鲜奶都是我的心头好！”',
-  starlight_postman: '“漫长星夜邮路上，星光鳗鱼御膳、极光雪夜水晶球、月光八音盒与空白明信片是最珍贵的同行之物。”'
+  starlight_postman: '“漫长星夜邮路上，星光鳗鱼御膳、极光雪夜水晶球、月光八音盒与空白明信片是最珍贵的同行之物。”',
+  yutang: '“坐了一整晚售票亭，最馋热乎的深夜豚骨拉面杯或关东煮，再捎一盏掌心暖光钥匙扣小灯或空白明信片就太暖心了！”',
+  qiaomu: '“放露天电影最配明太子烤玉米杯、复古蜜瓜冰淇淋苏打和肉桂焦糖苹果派，有黑胶软木杯垫就更有胶片味啦！”',
+  doubao: '“叽叽~（小刺猬举着小草帽，眼神亮晶晶地盯着糖炒栗子蒙布朗、冰皮芒果雪媚娘、温热鲜奶和复古星光贴纸！）”',
+  chenxing: '“破晓启航前，最愿带走一份星光鳗鱼玉子烧御膳、极光雪夜水晶球、留住晚风的磁带，或一杯桂花蜜冷萃冰美式。”'
 };
 
 // ============================================================================
@@ -2914,6 +3156,78 @@ export const STORY_ARCS = [
         text: '终章：萤火婆婆提着旧铜灯走进画框，三人合绘的《街角微光百景图》被裱起来挂进了便利店最温暖的角落。'
       }
     ]
+  },
+  {
+    id: 'arc_midnight_stage',
+    title: '连载十三 · 《午夜推理与舞台幕后》',
+    cast: ['chenmo', 'xiaoli', 'bailu'],
+    castNames: '陈默 × 莫小梨 × 白露',
+    reward: 35,
+    chapters: [
+      {
+        need: ['chenmo', 'xiaoli'],
+        text: '第一幕：悬疑小说家陈默在便利店喝冷萃找灵感时，偶遇刚卸妆的话剧演员莫小梨，聊着聊着竟碰撞出一部街角密室舞台剧剧本。'
+      },
+      {
+        need: ['chenmo', 'xiaoli', 'bailu'],
+        text: '终章：青年策展人白露替他们把剧场搬进老美术馆中庭，首演谢幕那天，三人把便利店小票印成了纪念场刊的彩蛋页。'
+      }
+    ]
+  },
+  {
+    id: 'arc_planetarium_vinyl',
+    title: '连载十四 · 《球幕下的黑胶星夜》',
+    cast: ['shenqing', 'linmu', 'suyan'],
+    castNames: '沈青 × 林木 × 苏砚',
+    reward: 36,
+    chapters: [
+      {
+        need: ['shenqing', 'linmu'],
+        text: '第一幕：天文馆讲解员沈青走进旧唱片店寻找极光放映配乐，黑胶修复师林木翻出一张 1984 年的北境夜曲测试盘。'
+      },
+      {
+        need: ['shenqing', 'linmu', 'suyan'],
+        text: '终章：洗衣房守夜姑娘苏砚送来刚烘暖的羊毛披肩，三人并肩坐在天文馆球幕下，听着便利店门铃采样与极光音乐缓缓响起。'
+      }
+    ]
+  },
+  {
+    id: 'arc_silver_fox_vlog',
+    title: '连载十五 · 《老巷银狐与探店奇谈》',
+    cast: ['yinhu', 'jiangtang', 'mianmian'],
+    castNames: '银狐老板 × 姜糖 × 绵绵',
+    reward: 40,
+    chapters: [
+      {
+        need: ['jiangtang', 'mianmian'],
+        text: '第一幕：探店博主姜糖在雨夜抓拍便利店暖灯时，镜头里意外闯入了一朵发出柔光的小云朵精灵绵绵，照片美得像童话。'
+      },
+      {
+        need: ['yinhu', 'jiangtang', 'mianmian'],
+        text: '终章：古董铺掌柜银狐老板捧着肉桂苹果派现身合影，叮嘱姜糖只把这张照片留在街角便签墙，作为懂行旅人的秘密暗号。'
+      }
+    ]
+  },
+  {
+    id: 'arc_open_air_dawn',
+    title: '连载十六 · 《露天银幕与破晓航线》',
+    cast: ['qiaomu', 'yutang', 'doubao', 'chenxing'],
+    castNames: '乔木 × 渔棠 × 豆包 × 晨星旅人',
+    reward: 45,
+    chapters: [
+      {
+        need: ['qiaomu', 'yutang'],
+        text: '第一幕：露天电影放映员乔木在巷口试机，地铁老站售票员渔棠送来一沓印着星形孔的怀旧观影票，吸引满街晚归人驻足。'
+      },
+      {
+        need: ['qiaomu', 'yutang', 'doubao'],
+        text: '第二幕：戴草帽的小刺猬豆包抱着满篮热栗子和明信片挨个递给观众，成了街角露天影院最受欢迎的检票小助手。'
+      },
+      {
+        need: ['qiaomu', 'yutang', 'doubao', 'chenxing'],
+        text: '终章：散场时天边泛起鱼肚白，破晓航海士晨星旅人把远洋拍到的极光胶片交给了乔木——下周五的街角银幕，将映出整片星海。'
+      }
+    ]
   }
 ];
 
@@ -3020,6 +3334,17 @@ export const SHOP_SUPPLIES = [
     effect: '接下来 3 位客人必定附带「⭐ 特别心愿委托」且达成奖金翻倍 (+¥8)',
     desc: '挂在门楣上叮当轻响，客人们推门时总会忍不住多说出一点小心愿。',
     icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M20 7v4" stroke="#f6efe2" stroke-width="1.6"/><path d="M12 22a8 8 0 0 1 16 0H12Z" fill="#e6a84f" stroke="#f6efe2" stroke-width="1.5"/><path d="M20 22v5" stroke="#f6efe2" stroke-width="1.4"/><rect x="17" y="27" width="6" height="8" rx="1" fill="#c94e35"/></svg>`
+  },
+  {
+    id: 'rush_bell_charm',
+    name: '街角热卖高峰铜铃',
+    price: 28,
+    charges: 3,
+    isInstantRush: true,
+    badge: '🔥 高峰铜铃',
+    effect: '立即点亮或延长 3 单「🔥 深夜微光高峰」（小费与套餐加成 +50%）',
+    desc: '在柜台前轻轻一摇，暖灯骤亮如节庆夜市，可与高汤包和礼袋叠加打出超高单笔收益。',
+    icon: `<svg viewBox="0 0 40 40" fill="none"><path d="M20 8c-5.5 0-9 4.2-9 10v5l-2.5 3h23L29 23v-5c0-5.8-3.5-10-9-10Z" fill="#f09c38" stroke="#f6efe2" stroke-width="1.5"/><circle cx="20" cy="29" r="3" fill="#ffe29e"/><path d="M10 10l-3-2M30 10l3-2" stroke="#ffe29e" stroke-width="1.5" stroke-linecap="round"/></svg>`
   }
 ];
 
@@ -3515,6 +3840,61 @@ export const COUNTER_EVENTS = [
         }
       }
     ]
+  },
+  {
+    id: 'open_air_cinema',
+    kicker: '街角小插曲 · 胶片夜场',
+    title: '乔木在便利店侧墙挂起了一块白色露天电影幕布',
+    desc: '老式胶片机哒哒转起来，路过的街坊们纷纷端着饮料停下脚步，乔木笑着冲你眨眨眼：“店长，要不要一起做个电影散场小摊？”',
+    choices: [
+      {
+        label: '端出热玉米杯与蜜瓜苏打做联名观影套餐',
+        sub: '影迷好评如潮，立即 +¥18 联名营业额',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 18;
+          return '露天电影座无虚席，烤玉米与气泡水瞬间售罄，净赚 ¥18 零钱！';
+        }
+      },
+      {
+        label: '免费给观影街坊发几张微光手写明信片',
+        sub: '街区口碑飙升：获得「🪧 招客立牌 ×1」+ 接下来 3 单每单 +¥4',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 1;
+          data.activeBuffs.event_tip_bonus = (data.activeBuffs.event_tip_bonus || 0) + 3;
+          return '电影散场后大家全涌进了便利店（招客立牌×1、接下来 3 单口碑 +¥4）！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'hedgehog_errand',
+    kicker: '街角小插曲 · 毛孩求助',
+    title: '戴草帽的小刺猬豆包抱着撒了一地的糖炒栗子跑来求助',
+    desc: '豆包圆溜溜的眼睛里满是着急，小背包的纸袋破了个洞，几颗热乎乎的栗子滚到了便利店玻璃门边。',
+    choices: [
+      {
+        label: '递给它一只结实的暖光手提袋重新打包',
+        sub: '豆包开心地回赠「🎁 暖光礼袋 ×2」+「🍲 秘制高汤 ×1」',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 2;
+          data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 1;
+          return '豆包郑重地鞠了一躬，把一袋幸运补给留在了柜台上（暖光礼袋×2、秘制高汤×1）！';
+        }
+      },
+      {
+        label: '帮它把多出来的热栗子做成试吃盘招待客人',
+        sub: '香气扑鼻：接下来 2 单小费翻倍 + 立即 +¥10',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 10;
+          data.activeBuffs.event_double_tip = (data.activeBuffs.event_double_tip || 0) + 2;
+          return '热栗子香飘满半条街，豆包领了 ¥10 零花钱，接下来 2 单还能享双倍小费！';
+        }
+      }
+    ]
   }
 ];
 
@@ -3807,7 +4187,7 @@ export const MAILBOX_LETTERS = [
   },
   {
     id: 'letter_linmu',
-    sender: '林木 · 旧唱片店黑胶修复师',
+    from: '林木 · 旧唱片店黑胶修复师',
     avatar: '💿',
     title: '《街角微光 24H》午夜黑胶精选单',
     unlockDesc: '邂逅林木或累计接待 25 位顾客后投递',
@@ -3835,7 +4215,7 @@ export const MAILBOX_LETTERS = [
   },
   {
     id: 'letter_postman',
-    sender: '星夜邮差 · 午夜邮路',
+    from: '星夜邮差 · 午夜邮路',
     avatar: '📮',
     title: '第 0 号未寄明信片 · 致永远亮灯的人',
     unlockDesc: '邂逅星夜邮差或累计营业额达到 ¥1500 后投递',
@@ -3857,6 +4237,90 @@ export const MAILBOX_LETTERS = [
           data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 2;
           data.activeBuffs.lucky_bell = (data.activeBuffs.lucky_bell || 0) + 2;
           return '邮差沿着夜路洒下星光请柬（招客立牌×2、幸运摇铃×2）！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'mail_yutang',
+    from: '老站售票员 · 渔棠',
+    avatar: '🎫',
+    title: '一枚剪成星星形状的旧纸质站台票',
+    unlockDesc: '邂逅渔棠或累计接待 20 位顾客后投递',
+    check: (d) => Boolean(d.metCustomers?.yutang) || (d.servedCount || 0) >= 20,
+    body: '店长你好呀！整理老地铁站旧票箱时，翻出一张印着「街角微光站」的纪念硬板票。我用打孔钳在票角剪了一颗小星星夹在信里，谢谢你每晚都在出站口替夜归人亮着暖灯。',
+    replies: [
+      {
+        label: '回信：把这张星形车票贴在收银机旁当护身符！',
+        rewardText: '+¥28 零钱',
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 28;
+          return '渔棠笑盈盈地回赠了 ¥28 晚班热汤基金！';
+        }
+      },
+      {
+        label: '回信：今晚下班来喝碗热豚骨拉面吧',
+        rewardText: '🍲 高汤 ×2 + 🎁 礼袋 ×1',
+        apply: (data) => {
+          data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 2;
+          data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 1;
+          return '渔棠在地铁出站口安利了你们家热食柜（秘制高汤×2、暖光礼袋×1）！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'mail_qiaomu',
+    from: '露天放映员 · 乔木',
+    avatar: '🎞️',
+    title: '本周五天台露天电影邀请函',
+    unlockDesc: '邂逅乔木或累计营业额达到 ¥900 后投递',
+    check: (d) => Boolean(d.metCustomers?.qiaomu) || (d.totalRevenue || 0) >= 900,
+    body: '老朋友，本周五晚九点我打算在街角巷口挂起白色幕布，放映一部 1996 年修复版老胶片《雨夜街车》。随信留了前排最佳观影席，记得带上烤玉米杯和蜜瓜苏打一起看呀！',
+    replies: [
+      {
+        label: '回信：我负责承包全场观众的烤玉米与热苹果派！',
+        rewardText: '+¥34 放映分成',
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 34;
+          return '露天电影座无虚席，热食小食大卖，净赚 ¥34 零钱！';
+        }
+      },
+      {
+        label: '回信：在片头帮小店放一张 5 秒暖光片花吧',
+        rewardText: '🪧 立牌 ×2 + 🎐 风铃 ×2',
+        apply: (data) => {
+          data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 2;
+          data.activeBuffs.lucky_bell = (data.activeBuffs.lucky_bell || 0) + 2;
+          return '放映前暖光片花好评如潮（招客立牌×2、祈愿风铃×2）！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'mail_chenxing',
+    from: '候鸟航海士 · 晨星旅人',
+    avatar: '🧭',
+    title: '来自破晓海平线的航海日志残页',
+    unlockDesc: '邂逅晨星旅人或完成 8 条街角连载后投递',
+    check: (d) => Boolean(d.metCustomers?.chenxing) || (d.claimedStoryArcs || []).length >= 8,
+    body: '掌舵者安好：我在远洋浓雾里航行时，总把罗盘刻度对准陆地上最暖的那一盏街角灯。如今潮声渐息，寄上一枚晒干的北境星贝与海风祝福，愿你的小店永远迎风长明。',
+    replies: [
+      {
+        label: '回信：愿你下一次靠岸，依然闻到熟悉的暖灯香气',
+        rewardText: '+¥48 远洋谢礼',
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 48;
+          return '晨星旅人在信箱里留下一枚镀金航海罗盘币与 ¥48 谢礼！';
+        }
+      },
+      {
+        label: '回信：请替我点亮今晚街角的双倍好运吧',
+        rewardText: '🕯 双倍小费 ×2 + 🍲 高汤 ×2',
+        apply: (data) => {
+          data.activeBuffs.event_double_tip = (data.activeBuffs.event_double_tip || 0) + 2;
+          data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 2;
+          return '破晓星光映照在玻璃橱窗上（奇遇双倍小费×2、秘制高汤×2）！';
         }
       }
     ]

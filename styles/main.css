@@ -4450,6 +4450,16 @@ a:focus-visible,
   border: 1px solid rgba(230, 168, 79, 0.45);
 }
 
+.fav-hint-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(94, 143, 107, 0.16);
+  border: 1px solid rgba(94, 143, 107, 0.36);
+  color: #2f5b3c;
+}
+
 @media (max-width: 680px) {
   .decor-stained-lamp {
     left: 184px;

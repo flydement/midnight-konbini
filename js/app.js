@@ -24,7 +24,7 @@ import {
   DAILY_TASKS,
   MAILBOX_LETTERS,
   CAPSULE_CHARMS
-} from './data.js?v=22';
+} from './data.js?v=23';
 import { audioEngine } from './audio.js?v=12';
 import { WindowScene } from './scene.js?v=16';
 import {
@@ -50,10 +50,10 @@ import {
   resetStoreData,
   exportSaveJSON,
   importSaveJSON
-} from './storage.js?v=22';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=16';
+} from './storage.js?v=23';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=23';
 
-const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha']);
+const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao']);
 
 const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();
@@ -91,6 +91,7 @@ const state = {
   currentReceipt: null,
   modalReceipt: null,
   almanacTab: 'upgrades',
+  storyAlmanacFilter: 'all',
   customerAlmanacFilter: 'all',
   receiptFilter: 'all',
   confirmResetPending: false,
@@ -1628,11 +1629,18 @@ function inviteCustomer(skipEvent = false) {
   const hintHtml = customer.hints
     .map((h) => `<span class="hint-chip"># ${h}</span>`)
     .join('');
+  const rememberedFavs = (Array.isArray(visitInfo?.favoriteItems) ? visitInfo.favoriteItems : [])
+    .slice(0, 2)
+    .map((fid) => ITEMS.find((it) => it.id === fid))
+    .filter((it) => it && isItemUnlocked(it));
+  const favHtml = rememberedFavs
+    .map((it) => `<span class="fav-hint-chip">♥ 常点：${it.name}</span>`)
+    .join('');
   const wishLabel = wish
     ? (wishBoosted ? wish.label.replace('+¥4', '+¥8 🎐') : wish.label)
     : '';
   const wishHtml = wish ? `<span class="wish-chip">${wishLabel}</span>` : '';
-  dom.dialogueHints.innerHTML = hintHtml + wishHtml;
+  dom.dialogueHints.innerHTML = hintHtml + favHtml + wishHtml;
 
   updateHeaderAndLedger();
   renderShelf();
@@ -2195,16 +2203,34 @@ function buySupply(supplyId) {
   }
 
   storeData.balance -= sup.price;
-  storeData.activeBuffs[sup.id] = (storeData.activeBuffs[sup.id] || 0) + sup.charges;
   storeData.supplyUses = (storeData.supplyUses || 0) + 1;
+
+  if (sup.isInstantRush) {
+    state.rushHourLeft += sup.charges;
+    state.guestsSinceRushHour = 0;
+    storeData.rushHoursTriggered = (storeData.rushHoursTriggered || 0) + 1;
+    syncCounterLiveStrip();
+  } else {
+    storeData.activeBuffs[sup.id] = (storeData.activeBuffs[sup.id] || 0) + sup.charges;
+  }
+
   const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
-  audioEngine.playCashRegister();
+  try {
+    if (sup.isInstantRush) audioEngine.playEventChime();
+    else audioEngine.playCashRegister();
+  } catch {
+    // Ignore audio errors
+  }
   updateHeaderAndLedger();
+  renderTray();
   renderAlmanac();
+
   if (earnedAch.length > 0) {
-    showToast(`进货成功！「${sup.name}」生效，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
+    showToast(`${sup.isInstantRush ? '🔥 高峰铜铃已摇响' : `进货成功！「${sup.name}」生效`}，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
+  } else if (sup.isInstantRush) {
+    showToast(`🔥 摇响「${sup.name}」！深夜微光高峰 +50% 立即点亮（当前剩 ${state.rushHourLeft} 单）！`);
   } else {
     showToast(`进货成功！「${sup.name}」已生效（+${sup.charges}次）`);
   }
@@ -2311,13 +2337,17 @@ function completeFocusSession(minutesCompleted) {
 
   storeData.receipts.unshift(receipt);
   if (storeData.receipts.length > 40) storeData.receipts.pop();
+  const newlyUnlocked = checkAndUnlockSpecials(storeData);
   const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
   displayReceipt(receipt);
   updateHeaderAndLedger();
+  renderShelf();
   if (isMobileViewport()) {
     openReceiptModal(receipt);
+  } else if (newlyUnlocked.length > 0) {
+    showToast(`完成 ${mins} 分钟值班 (+¥${focusReward})，解锁新藏品：${newlyUnlocked.join('、')}`);
   } else if (earnedAch.length > 0) {
     showToast(`完成 ${mins} 分钟值班 (+¥${focusReward})，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
   } else {
@@ -2828,8 +2858,11 @@ function renderAlmanac() {
 
   if (state.almanacTab === 'upgrades') {
     const supplyCards = SHOP_SUPPLIES.map((sup) => {
-      const activeCount = storeData.activeBuffs?.[sup.id] || 0;
+      const activeCount = sup.isInstantRush ? state.rushHourLeft : (storeData.activeBuffs?.[sup.id] || 0);
       const canAfford = (storeData.balance || 0) >= sup.price;
+      const statusBadge = sup.isInstantRush
+        ? (activeCount > 0 ? `🔥 高峰生效中 · 剩 ${activeCount} 单` : `主动触发 · ¥${sup.price}`)
+        : (activeCount > 0 ? `生效中 · 剩余 ${activeCount} 次` : `可重复进货 · ¥${sup.price}`);
       return `
         <article class="almanac-card ${activeCount > 0 ? 'is-owned' : ''}">
           <div class="almanac-card-head">
@@ -2841,8 +2874,8 @@ function renderAlmanac() {
           </div>
           <p class="almanac-story">${sup.desc}</p>
           <div class="almanac-meta-row">
-            <span class="badge-pill-supply">${activeCount > 0 ? `生效中 · 剩余 ${activeCount} 次` : `可重复进货 · ¥${sup.price}`}</span>
-            <button class="btn-primary btn-sm" data-buy-supply="${sup.id}" ${canAfford ? '' : 'disabled'}>${canAfford ? `进货 ¥${sup.price}` : `还差 ¥${sup.price - (storeData.balance || 0)}`}</button>
+            <span class="badge-pill-supply">${statusBadge}</span>
+            <button class="btn-primary btn-sm" data-buy-supply="${sup.id}" ${canAfford ? '' : 'disabled'}>${canAfford ? (sup.isInstantRush ? `摇铃 ¥${sup.price}` : `进货 ¥${sup.price}`) : `还差 ¥${sup.price - (storeData.balance || 0)}`}</button>
           </div>
         </article>
       `;
@@ -2874,7 +2907,7 @@ function renderAlmanac() {
     dom.almanacContent.innerHTML = `
       <div class="almanac-section-divider">
         <span>街角进货补给（经营策略）</span>
-        <span>随时可买，立即提升接下来数单收益或招揽新客</span>
+        <span>随时可买，立即提升收益、招揽新客或主动点亮高峰</span>
       </div>
       ${supplyCards}
       <div class="almanac-section-divider">
@@ -2926,7 +2959,7 @@ function renderAlmanac() {
               <div class="letter-avatar">${letter.avatar}</div>
               <div>
                 <h3 class="almanac-title">${letter.title}</h3>
-                <p class="almanac-sub">寄件人：${letter.from}</p>
+                <p class="almanac-sub">寄件人：${letter.from || letter.sender || '街角邻居'}</p>
               </div>
             </div>
             <p class="letter-body">${letter.body}</p>
@@ -2948,8 +2981,41 @@ function renderAlmanac() {
       btn.addEventListener('click', () => replyToLetter(btn.dataset.replyLetter, Number(btn.dataset.replyIdx)));
     });
   } else if (state.almanacTab === 'stories') {
-    dom.almanacContent.innerHTML = STORY_ARCS.map((arc) => {
-      const completed = (storeData.claimedStoryArcs || []).includes(arc.id);
+    const doneArcIds = new Set(storeData.claimedStoryArcs || []);
+    const doneCount = STORY_ARCS.filter((a) => doneArcIds.has(a.id)).length;
+    const storyFilterDefs = [
+      { id: 'all', label: `全部 (${STORY_ARCS.length})` },
+      { id: 'ongoing', label: `进行中 (${STORY_ARCS.length - doneCount})` },
+      { id: 'done', label: `已完结 (${doneCount})` }
+    ];
+    const filteredArcs = STORY_ARCS.filter((arc) => {
+      const done = doneArcIds.has(arc.id);
+      if (state.storyAlmanacFilter === 'ongoing') return !done;
+      if (state.storyAlmanacFilter === 'done') return done;
+      return true;
+    }).sort((a, b) => {
+      const aDone = doneArcIds.has(a.id) ? 1 : 0;
+      const bDone = doneArcIds.has(b.id) ? 1 : 0;
+      if (aDone !== bDone) return aDone - bDone;
+      const aMet = a.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length / a.cast.length;
+      const bMet = b.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length / b.cast.length;
+      return bMet - aMet;
+    });
+    const storyFilterHtml = `
+      <div class="almanac-filter-bar">
+        <div class="almanac-filter-pills">
+          ${storyFilterDefs
+            .map(
+              (f) => `<button class="filter-chip ${state.storyAlmanacFilter === f.id ? 'is-active' : ''}" type="button" data-story-filter="${f.id}">${f.label}</button>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+    const arcCardsHtml = filteredArcs.length === 0
+      ? `<article class="almanac-card"><h3 class="almanac-title">当前筛选下暂无连载</h3><p class="almanac-story">回柜台迎接更多街坊邻居，解锁新的《街角连载》故事吧！</p></article>`
+      : filteredArcs.map((arc) => {
+      const completed = doneArcIds.has(arc.id);
       const metInArc = arc.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length;
       const chaptersHtml = arc.chapters.map((ch, idx) => {
         const unlocked = ch.need.every((cid) => Boolean(storeData.metCustomers?.[cid]));
@@ -2980,6 +3046,13 @@ function renderAlmanac() {
         </article>
       `;
     }).join('');
+    dom.almanacContent.innerHTML = storyFilterHtml + arcCardsHtml;
+    dom.almanacContent.querySelectorAll('[data-story-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.storyAlmanacFilter = btn.dataset.storyFilter;
+        renderAlmanac();
+      });
+    });
   } else if (state.almanacTab === 'combos') {
     dom.almanacContent.innerHTML = COMBOS.map((combo) => {
       const found = storeData.discoveredCombos.includes(combo.id);
@@ -3080,7 +3153,7 @@ function renderAlmanac() {
           </div>
           <div class="almanac-card-actions">
             <button class="btn-invite-guest ${state.invitedCustomerId === c.id ? 'is-queued' : ''}" type="button" data-invite-customer="${c.id}">
-              ${state.invitedCustomerId === c.id ? '✓ 已预约下一位来店' : '🔔 预约下一位来店'}
+              ${state.invitedCustomerId === c.id ? '✓ 已预约下一位（点击取消）' : '🔔 预约下一位来店'}
             </button>
           </div>
         </article>
@@ -3098,6 +3171,13 @@ function renderAlmanac() {
         const cid = btn.dataset.inviteCustomer;
         const target = CUSTOMERS.find((c) => c.id === cid);
         if (!target) return;
+        if (state.invitedCustomerId === cid) {
+          state.invitedCustomerId = null;
+          syncCounterLiveStrip();
+          renderAlmanac();
+          showToast(`已取消「${target.name}」的预约。`);
+          return;
+        }
         state.invitedCustomerId = cid;
         syncCounterLiveStrip();
         switchMode('counter');

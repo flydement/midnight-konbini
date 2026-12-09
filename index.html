@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待44位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角扭蛋机、三连单挑战、街角信箱、18个随机小插曲、25组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待48位拥有三段完整故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角扭蛋机、三连单挑战、15封街角信箱来信、20个随机小插曲、16篇街角连载与28组黄金套餐，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./favicon.svg" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=22" />
+  <link rel="stylesheet" href="./styles/main.css?v=23" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -37,7 +37,7 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">装潢与图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/44</span>
+          <span class="tab-badge" id="almanacBadge">0/48</span>
           <span class="upgrade-ready-dot is-hidden" id="upgradeReadyDot" title="零钱足够购置新装潢或有未读来信"></span>
         </button>
       </nav>
@@ -503,8 +503,8 @@
             <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 44</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/25</span></span>
+            <span class="stat-num" id="almanacCustomers">0 / 48</span>
+            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/28</span></span>
           </div>
           <div class="summary-stat">
             <span class="stat-num" id="almanacCurios">2 / 13</span>
@@ -516,14 +516,14 @@
         <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (20)</button>
+          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (21)</button>
           <button class="subtab-btn" data-almanac-tab="mailbox">📮 街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
-          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (12)</button>
-          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (25)</button>
-          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (44)</button>
+          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (16)</button>
+          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (28)</button>
+          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (48)</button>
           <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (74)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (30)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (33)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
@@ -608,6 +608,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=22"></script>
+  <script type="module" src="./js/app.js?v=23"></script>
 </body>
 </html>
