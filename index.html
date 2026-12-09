@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=17" />
+  <link rel="stylesheet" href="./styles/main.css?v=18" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -444,6 +444,7 @@
           <div class="printer-unit">
             <div class="printer-mouth" aria-hidden="true">
               <span class="printer-slot-label">THERMAL RECEIPT PRINTER</span>
+              <span class="printer-stamp-badge is-hidden" id="printerStampBadge">★ 街角名店</span>
             </div>
 
             <div class="receipt-stage" id="receiptStage">
@@ -485,6 +486,7 @@
           </div>
         </div>
 
+        <div class="completion-card" id="almanacCompletionCard" aria-label="便利店总收集进度"></div>
         <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
 
         <div class="almanac-subtabs" role="tablist">
@@ -515,6 +517,7 @@
       </div>
       <div class="mobile-dock-actions">
         <button class="btn-quick-match btn-sm mobile-match-btn is-hidden" id="mobileSmartMatchBtn" type="button" title="按当前客人喜好一键搭配">✨ 搭配</button>
+        <button class="btn-quick-combo btn-sm mobile-combo-btn is-hidden" id="mobileComboBtn" type="button" title="打开黄金套餐速选菜单">🍱 套餐</button>
         <button class="btn-warm-heat btn-sm mobile-heat-btn" id="mobileHeatBtn" type="button" disabled>♨ 加热</button>
         <button class="btn-cool-ice btn-sm mobile-heat-btn is-hidden" id="mobileIceBtn" type="button" disabled>🧊 加冰</button>
         <button class="btn-secondary btn-sm is-hidden" id="mobileReceiptBtn" type="button">看小票</button>
@@ -563,10 +566,22 @@
       </div>
     </div>
 
+    <!-- Mobile Quick Combo Modal -->
+    <div class="receipt-modal is-hidden" id="comboModal" role="dialog" aria-modal="true" aria-labelledby="comboModalTitle">
+      <div class="receipt-modal-backdrop" id="comboModalBackdrop"></div>
+      <div class="receipt-modal-sheet combo-modal-sheet">
+        <div class="receipt-modal-head">
+          <span id="comboModalTitle">🍱 黄金套餐速选</span>
+          <button class="btn-ghost btn-sm" id="closeComboModalBtn" type="button">关闭</button>
+        </div>
+        <div class="combo-modal-body" id="comboModalBody"></div>
+      </div>
+    </div>
+
     <!-- Toast Notification -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=17"></script>
+  <script type="module" src="./js/app.js?v=18"></script>
 </body>
 </html>

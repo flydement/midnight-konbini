@@ -4102,4 +4102,172 @@ input {
   }
 }
 
+/* =========================================================
+   v18: Upgrade Visuals, Mobile Combo Modal & Almanac Progress
+   ========================================================= */
+.shelf-tab.is-upgraded {
+  position: relative;
+  border-color: rgba(246, 198, 122, 0.52);
+  box-shadow: 0 0 12px rgba(246, 198, 122, 0.16), inset 0 1px 0 rgba(255, 240, 200, 0.18);
+}
+.shelf-tab.is-upgraded::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f6c67a;
+  box-shadow: 0 0 6px rgba(246, 198, 122, 0.9);
+}
+.shelf-tab[data-shelf="hot"].is-upgraded {
+  border-color: rgba(255, 166, 92, 0.62);
+  box-shadow: 0 0 12px rgba(255, 146, 72, 0.22);
+}
+.shelf-tab[data-shelf="hot"].is-upgraded::after {
+  background: #ff9f5a;
+  box-shadow: 0 0 6px rgba(255, 159, 90, 0.95);
+}
+.shelf-tab[data-shelf="bakery"].is-upgraded {
+  border-color: rgba(247, 208, 138, 0.62);
+  box-shadow: 0 0 12px rgba(247, 208, 138, 0.22);
+}
+.shelf-tab[data-shelf="cold"].is-upgraded {
+  border-color: rgba(126, 214, 248, 0.62);
+  box-shadow: 0 0 12px rgba(126, 214, 248, 0.22);
+}
+.shelf-tab[data-shelf="cold"].is-upgraded::after {
+  background: #7ed6f8;
+  box-shadow: 0 0 6px rgba(126, 214, 248, 0.95);
+}
+
+.printer-mouth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.printer-stamp-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fce2a6;
+  background: linear-gradient(135deg, rgba(180, 128, 42, 0.35), rgba(246, 198, 122, 0.2));
+  border: 1px solid rgba(246, 198, 122, 0.55);
+  border-radius: 999px;
+  padding: 2px 8px;
+  text-shadow: 0 1px 4px rgba(246, 198, 122, 0.4);
+  white-space: nowrap;
+}
+
+.completion-card {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(246, 198, 122, 0.22);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.completion-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.completion-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f6e7ce;
+  letter-spacing: 0.03em;
+}
+.completion-pct {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f6c67a;
+  font-variant-numeric: tabular-nums;
+}
+.completion-pct small {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(235, 224, 206, 0.68);
+}
+.completion-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.completion-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e7a75b, #f6d186, #9fe3c0);
+  transition: width 0.35s ease;
+}
+.completion-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.completion-pill {
+  font-size: 11px;
+  color: rgba(238, 228, 212, 0.8);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+}
+.completion-pill strong {
+  color: #f6e3be;
+  font-weight: 700;
+}
+.completion-pill.is-done {
+  border-color: rgba(159, 227, 192, 0.45);
+  background: rgba(159, 227, 192, 0.12);
+  color: #c7f3dc;
+}
+.completion-pill.is-done strong {
+  color: #9fe3c0;
+}
+
+.combo-modal-sheet {
+  max-width: 440px;
+  width: min(94vw, 440px);
+}
+.combo-modal-body {
+  padding: 12px 14px 16px;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+.combo-modal-body .quick-combo-list {
+  max-height: none;
+}
+.mobile-combo-btn {
+  padding: 6px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .mobile-dock-actions {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .mobile-match-btn,
+  .mobile-combo-btn {
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+  .completion-card {
+    padding: 12px;
+  }
+  .completion-pill {
+    font-size: 10.5px;
+    padding: 2px 8px;
+  }
+}
+
+
 

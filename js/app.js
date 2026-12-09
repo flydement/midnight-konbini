@@ -212,6 +212,7 @@ const dom = {
   copyReceiptBtn: document.getElementById('copyReceiptBtn'),
   tearReceiptBtn: document.getElementById('tearReceiptBtn'),
   registerScreen: document.querySelector('.register-screen'),
+  printerStampBadge: document.getElementById('printerStampBadge'),
 
   // Mobile Dock & Receipt Modal
   mobileDock: document.getElementById('mobileDock'),
@@ -219,6 +220,7 @@ const dom = {
   mobileDockPrice: document.getElementById('mobileDockPrice'),
   mobileDockSub: document.getElementById('mobileDockSub'),
   mobileSmartMatchBtn: document.getElementById('mobileSmartMatchBtn'),
+  mobileComboBtn: document.getElementById('mobileComboBtn'),
   mobileHeatBtn: document.getElementById('mobileHeatBtn'),
   mobileIceBtn: document.getElementById('mobileIceBtn'),
   mobileReceiptBtn: document.getElementById('mobileReceiptBtn'),
@@ -239,6 +241,10 @@ const dom = {
   spinGachaBtn: document.getElementById('spinGachaBtn'),
   gachaCollectionCount: document.getElementById('gachaCollectionCount'),
   gachaCharmGrid: document.getElementById('gachaCharmGrid'),
+  comboModal: document.getElementById('comboModal'),
+  comboModalBackdrop: document.getElementById('comboModalBackdrop'),
+  closeComboModalBtn: document.getElementById('closeComboModalBtn'),
+  comboModalBody: document.getElementById('comboModalBody'),
 
   // Focus
   focusTotalLabel: document.getElementById('focusTotalLabel'),
@@ -265,6 +271,7 @@ const dom = {
   almanacCombos: document.getElementById('almanacCombos'),
   almanacCurios: document.getElementById('almanacCurios'),
   almanacFocus: document.getElementById('almanacFocus'),
+  almanacCompletionCard: document.getElementById('almanacCompletionCard'),
   revenueChartCard: document.getElementById('revenueChartCard'),
   subtabBtns: document.querySelectorAll('.subtab-btn'),
   mailboxBadge: document.getElementById('mailboxBadge'),
@@ -459,6 +466,9 @@ function syncStoreDecorations() {
   const hasManeki = hasUpgrade(storeData, 'maneki_neko');
   const hasNeon = hasUpgrade(storeData, 'neon_cat_sign');
   const hasCopperPot = hasUpgrade(storeData, 'copper_pot');
+  const hasPastryCase = hasUpgrade(storeData, 'pastry_case');
+  const hasIceMaker = hasUpgrade(storeData, 'ice_maker');
+  const hasGoldStamp = hasUpgrade(storeData, 'gold_stamp');
   const hasStarProjector = hasUpgrade(storeData, 'star_projector');
   const hasAwningLights = hasUpgrade(storeData, 'warm_awning_lights');
   const hasWindowPlants = hasUpgrade(storeData, 'window_succulents');
@@ -474,6 +484,16 @@ function syncStoreDecorations() {
   if (dom.decorMailbox) dom.decorMailbox.classList.toggle('is-hidden', !hasBrassMailbox);
   if (dom.decorGachaMachine) dom.decorGachaMachine.classList.toggle('is-hidden', !hasGachaMachine);
   if (dom.decorSucculents) dom.decorSucculents.classList.toggle('is-hidden', !hasWindowPlants);
+  if (dom.printerStampBadge) dom.printerStampBadge.classList.toggle('is-hidden', !hasGoldStamp);
+  if (dom.shelfTabs) {
+    const shelfUpgradeMap = { hot: hasCopperPot, bakery: hasPastryCase, cold: hasIceMaker };
+    dom.shelfTabs.forEach((tab) => {
+      const key = tab.dataset.shelf;
+      if (key in shelfUpgradeMap) {
+        tab.classList.toggle('is-upgraded', Boolean(shelfUpgradeMap[key]));
+      }
+    });
+  }
   // Reserve clean top sky clearance on mobile when top decorations are active
   dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasUpgrade(storeData, 'jukebox'));
 
@@ -1018,10 +1038,22 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
     dom.mobileDockSub.textContent = '轻点右侧「迎接客人」开始营业';
   }
 
+  const showReceiptShortcut = Boolean(state.currentReceipt && (!state.currentCustomer || state.customerServed));
+
   if (dom.mobileSmartMatchBtn) {
     const showMobileMatch = Boolean(state.currentCustomer && !state.customerServed && !state.activeCounterEvent && items.length < 2);
     dom.mobileSmartMatchBtn.classList.toggle('is-hidden', !showMobileMatch);
     dom.mobileSmartMatchBtn.disabled = state.isHeating || state.isIcing;
+  }
+
+  if (dom.mobileComboBtn) {
+    const showMobileCombo = Boolean(
+      !state.activeCounterEvent &&
+      ((!state.currentCustomer && !showReceiptShortcut) ||
+        (state.currentCustomer && !state.customerServed && items.length === 0))
+    );
+    dom.mobileComboBtn.classList.toggle('is-hidden', !showMobileCombo);
+    dom.mobileComboBtn.disabled = state.isHeating || state.isIcing;
   }
 
   dom.mobileHeatBtn.classList.toggle('is-heating', state.isHeating);
@@ -1054,7 +1086,6 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
     dom.mobileIceBtn.textContent = '🧊 加冰';
   }
 
-  const showReceiptShortcut = Boolean(state.currentReceipt && (!state.currentCustomer || state.customerServed));
   dom.mobileReceiptBtn.classList.toggle('is-hidden', !showReceiptShortcut);
 
   if (state.activeCounterEvent) {
@@ -2193,6 +2224,7 @@ function applyQuickCombo(comboId) {
   state.trayIced = false;
   audioEngine.playScanBeep();
   closeQuickComboPanel();
+  closeComboModal();
   if (state.mode !== 'counter') {
     switchMode('counter');
   } else {
@@ -2209,6 +2241,8 @@ function handleSmartMatch() {
 
   if (state.currentCustomer && !state.customerServed) {
     const cust = state.currentCustomer;
+    const wishId = state.currentWish ? state.currentWish.id : null;
+    const unlockedAll = ITEMS.filter(isItemUnlocked);
     const perfectUnlocked = cust.perfectItems
       .map((id) => ITEMS.find((it) => it.id === id))
       .filter((it) => it && isItemUnlocked(it));
@@ -2223,13 +2257,25 @@ function handleSmartMatch() {
       ? perfectComboPool
       : unlockedCombos.filter((c) => c.quickItems.some((id) => cust.warmItems.includes(id)));
 
+    const filterByWish = (pool) => {
+      if (wishId === 'wish_heat') {
+        const heatedPool = pool.filter((c) => c.quickItems.some(isHeatable));
+        if (heatedPool.length > 0) return heatedPool;
+      } else if (wishId === 'wish_ice') {
+        const icedPool = pool.filter((c) => c.quickItems.some(isIceable));
+        if (icedPool.length > 0) return icedPool;
+      }
+      return pool;
+    };
+
     let chosenIds = [];
     let matchedCombo = null;
 
     if (bestComboPool.length > 0) {
       const discoveredBest = bestComboPool.filter((c) => discoveredSet.has(c.id));
-      const pool = discoveredBest.length > 0 ? discoveredBest : bestComboPool;
-      matchedCombo = pool[Math.floor(Math.random() * pool.length)];
+      const basePool = discoveredBest.length > 0 ? discoveredBest : bestComboPool;
+      const wishPool = filterByWish(basePool);
+      matchedCombo = wishPool[Math.floor(Math.random() * wishPool.length)];
       chosenIds = [...matchedCombo.quickItems];
     } else if (perfectUnlocked.length > 0) {
       chosenIds = perfectUnlocked.slice(0, 2).map((it) => it.id);
@@ -2240,14 +2286,21 @@ function handleSmartMatch() {
     } else if (warmUnlocked.length > 0) {
       chosenIds = warmUnlocked.slice(0, 2).map((it) => it.id);
     } else {
-      const fallback = ITEMS.filter(isItemUnlocked).slice(0, 2);
-      chosenIds = fallback.map((it) => it.id);
+      chosenIds = unlockedAll.slice(0, 2).map((it) => it.id);
     }
 
-    if (state.currentWish && state.currentWish.id === 'wish_three' && chosenIds.length < 3) {
-      const extraCandidate = [...perfectUnlocked, ...warmUnlocked, ...ITEMS.filter(isItemUnlocked)]
-        .find((it) => !chosenIds.includes(it.id));
-      if (extraCandidate) chosenIds.push(extraCandidate.id);
+    const candidateOrder = [...perfectUnlocked, ...warmUnlocked, ...unlockedAll];
+    if (wishId === 'wish_heat' && !chosenIds.some(isHeatable) && chosenIds.length < MAX_TRAY_ITEMS) {
+      const heatPick = candidateOrder.find((it) => isHeatable(it.id) && !chosenIds.includes(it.id));
+      if (heatPick) chosenIds.push(heatPick.id);
+    } else if (wishId === 'wish_ice' && !chosenIds.some(isIceable) && chosenIds.length < MAX_TRAY_ITEMS) {
+      const icePick = candidateOrder.find((it) => isIceable(it.id) && !chosenIds.includes(it.id));
+      if (icePick) chosenIds.push(icePick.id);
+    }
+
+    if (wishId === 'wish_two_items' && chosenIds.length < 2) {
+      const extraPick = candidateOrder.find((it) => !chosenIds.includes(it.id));
+      if (extraPick) chosenIds.push(extraPick.id);
     }
 
     state.trayItemIds = chosenIds.slice(0, MAX_TRAY_ITEMS);
@@ -2255,14 +2308,26 @@ function handleSmartMatch() {
     state.trayIced = false;
     audioEngine.playScanBeep();
     closeQuickComboPanel();
+    closeComboModal();
     renderShelf();
     renderTray();
 
-    const heatTip = state.trayItemIds.some(isHeatable) ? '（可顺手点加热♨）' : state.trayItemIds.some(isIceable) ? '（可顺手点加冰🧊）' : '';
+    let actionTip = '';
+    if (wishId === 'wish_heat' && state.trayItemIds.some(isHeatable)) {
+      actionTip = '（记得点♨加热完成心愿！）';
+    } else if (wishId === 'wish_ice' && state.trayItemIds.some(isIceable)) {
+      actionTip = '（记得点🧊加冰完成心愿！）';
+    } else if (state.trayItemIds.some(isHeatable)) {
+      actionTip = '（可顺手点加热♨）';
+    } else if (state.trayItemIds.some(isIceable)) {
+      actionTip = '（可顺手点加冰🧊）';
+    }
+    const chatTip = wishId === 'wish_chat' && !state.chattedThisTurn ? '（别忘了点「💬 聊两句」完成心愿）' : '';
+
     if (matchedCombo) {
-      showToast(`✨ 已为「${cust.name}」一键搭配「${matchedCombo.name}」(+¥${matchedCombo.bonus})${heatTip}`);
+      showToast(`✨ 已为「${cust.name}」一键搭配「${matchedCombo.name}」(+¥${matchedCombo.bonus})${actionTip}${chatTip}`);
     } else {
-      showToast(`✨ 已为「${cust.name}」一键搭配合意小物${heatTip}`);
+      showToast(`✨ 已为「${cust.name}」一键搭配合意小物${actionTip}${chatTip}`);
     }
     return;
   }
@@ -2277,8 +2342,8 @@ function handleSmartMatch() {
   }
 }
 
-function renderQuickComboPanel() {
-  if (!dom.quickComboPanel) return;
+function renderQuickComboPanel(targetEl = dom.quickComboPanel) {
+  if (!targetEl) return;
   const unlockedCombos = getUnlockedCombos();
   const discoveredSet = new Set(storeData.discoveredCombos || []);
   const activeCust = state.currentCustomer && !state.customerServed ? state.currentCustomer : null;
@@ -2315,10 +2380,10 @@ function renderQuickComboPanel() {
     `;
   };
 
-  dom.quickComboPanel.innerHTML = `
+  targetEl.innerHTML = `
     <div class="quick-combo-head">
       <span>🍱 黄金套餐速选 (已发现 ${discoveredSet.size}/${COMBOS.length})</span>
-      <button class="btn-ghost btn-xs" type="button" id="randomComboPickBtn">🎲 随机装盘</button>
+      <button class="btn-ghost btn-xs" type="button" data-random-combo="true">🎲 随机装盘</button>
     </div>
     <div class="quick-combo-list">
       ${discoveredList.map((c) => renderRow(c, true)).join('')}
@@ -2326,11 +2391,11 @@ function renderQuickComboPanel() {
     </div>
   `;
 
-  dom.quickComboPanel.querySelectorAll('[data-pick-combo]').forEach((btn) => {
+  targetEl.querySelectorAll('[data-pick-combo]').forEach((btn) => {
     btn.addEventListener('click', () => applyQuickCombo(btn.dataset.pickCombo));
   });
 
-  const randBtn = dom.quickComboPanel.querySelector('#randomComboPickBtn');
+  const randBtn = targetEl.querySelector('[data-random-combo]');
   if (randBtn) {
     randBtn.addEventListener('click', () => {
       if (unlockedCombos.length === 0) return;
@@ -2346,13 +2411,26 @@ function toggleQuickComboPanel() {
   if (!dom.quickComboPanel) return;
   const willOpen = dom.quickComboPanel.classList.contains('is-hidden');
   if (willOpen) {
-    renderQuickComboPanel();
+    renderQuickComboPanel(dom.quickComboPanel);
     dom.quickComboPanel.classList.remove('is-hidden');
     dom.quickComboBtn?.classList.add('is-open');
     dom.quickComboBtn?.setAttribute('aria-expanded', 'true');
   } else {
     closeQuickComboPanel();
   }
+}
+
+function openComboModal() {
+  if (!dom.comboModal || !dom.comboModalBody) return;
+  renderQuickComboPanel(dom.comboModalBody);
+  dom.comboModal.classList.remove('is-hidden');
+  document.body.classList.add('modal-open');
+}
+
+function closeComboModal() {
+  if (!dom.comboModal || dom.comboModal.classList.contains('is-hidden')) return;
+  dom.comboModal.classList.add('is-hidden');
+  document.body.classList.remove('modal-open');
 }
 
 function replyToLetter(letterId, replyIdx) {
@@ -2388,6 +2466,39 @@ function replyToLetter(letterId, replyIdx) {
 }
 
 // ---- Almanac, Upgrades, Supplies, Combos, Notes, Achievements & Settings ----
+function renderAlmanacCompletion() {
+  if (!dom.almanacCompletionCard) return;
+  const categories = [
+    { label: '顾客', current: Object.keys(storeData.metCustomers || {}).length, total: CUSTOMERS.length },
+    { label: '套餐', current: (storeData.discoveredCombos || []).length, total: COMBOS.length },
+    { label: '商品奇物', current: ITEMS.filter(isItemUnlocked).length, total: ITEMS.length },
+    { label: '扭蛋挂件', current: (storeData.collectedCharms || []).length, total: CAPSULE_CHARMS.length },
+    { label: '永久装潢', current: (storeData.ownedUpgrades || []).length, total: UPGRADES.length },
+    { label: '成就徽章', current: ACHIEVEMENTS.filter((a) => a.check(storeData)).length, total: ACHIEVEMENTS.length },
+    { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length }
+  ];
+  const earned = categories.reduce((sum, c) => sum + Math.min(c.current, c.total), 0);
+  const total = categories.reduce((sum, c) => sum + c.total, 0);
+  const pct = total > 0 ? Math.round((earned / total) * 100) : 0;
+
+  dom.almanacCompletionCard.innerHTML = `
+    <div class="completion-head">
+      <span class="completion-title">✦ 街角便利店全图鉴进度</span>
+      <span class="completion-pct">${pct}% <small>(${earned}/${total})</small></span>
+    </div>
+    <div class="completion-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+      <div class="completion-fill" style="width:${pct}%"></div>
+    </div>
+    <div class="completion-pills">
+      ${categories.map((c) => `
+        <span class="completion-pill ${c.current >= c.total ? 'is-done' : ''}">
+          ${c.label} <strong>${Math.min(c.current, c.total)}/${c.total}</strong>
+        </span>
+      `).join('')}
+    </div>
+  `;
+}
+
 function renderAlmanac() {
   const metCount = Object.keys(storeData.metCustomers).length;
   const totalCurios = ITEMS.filter((it) => it.isCurio).length;
@@ -2400,6 +2511,7 @@ function renderAlmanac() {
   dom.almanacCombos.textContent = `${storeData.discoveredCombos.length}/${COMBOS.length}`;
   dom.almanacCurios.textContent = `${storeData.unlockedCurios.length} / ${totalCurios}`;
   dom.almanacFocus.textContent = `${storeData.focusMinutes} min`;
+  renderAlmanacCompletion();
   renderRevenueChart();
 
   const tabLabels = {
@@ -3145,6 +3257,15 @@ function init() {
   if (dom.mobileSmartMatchBtn) {
     dom.mobileSmartMatchBtn.addEventListener('click', handleSmartMatch);
   }
+  if (dom.mobileComboBtn) {
+    dom.mobileComboBtn.addEventListener('click', openComboModal);
+  }
+  if (dom.closeComboModalBtn) {
+    dom.closeComboModalBtn.addEventListener('click', closeComboModal);
+  }
+  if (dom.comboModalBackdrop) {
+    dom.comboModalBackdrop.addEventListener('click', closeComboModal);
+  }
   dom.mobileHeatBtn.addEventListener('click', handleHeatTray);
   dom.mobileIceBtn.addEventListener('click', handleIceTray);
   dom.mobileReceiptBtn.addEventListener('click', () => {
@@ -3263,6 +3384,10 @@ function init() {
   const shelfOrder = ['hot', 'bakery', 'cold', 'sundries', 'special'];
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (dom.comboModal && !dom.comboModal.classList.contains('is-hidden')) {
+        closeComboModal();
+        return;
+      }
       if (dom.gachaModal && !dom.gachaModal.classList.contains('is-hidden')) {
         closeGachaModal();
         return;
