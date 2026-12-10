@@ -23,7 +23,8 @@ import {
   SPECIAL_WISHES,
   DAILY_TASKS,
   MAILBOX_LETTERS,
-  CAPSULE_CHARMS
+  CAPSULE_CHARMS,
+  STORE_THEMES
 } from './data.js?v=23';
 import { audioEngine } from './audio.js?v=12';
 import { WindowScene } from './scene.js?v=16';
@@ -47,13 +48,16 @@ import {
   claimDailyLuckyBag,
   getFreeGachaLeft,
   spinGachaCapsule,
+  getTodayFortune,
+  drawDailyFortune,
   resetStoreData,
   exportSaveJSON,
-  importSaveJSON
+  importSaveJSON,
+  claimMilestoneGift
 } from './storage.js?v=23';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=23';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=16';
 
-const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao']);
+const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'yoyo', 'tangyuan', 'zhima']);
 
 const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();
@@ -68,6 +72,8 @@ const state = {
   shelfFilter: 'all',       // 'all' | 'special' | 'heatable' | 'iceable' | 'rare'
   shelfSearch: '',
   activeEventIndex: Math.floor(Math.random() * STORE_EVENTS.length),
+  spotlightItemId: null,
+  spotlightOrdersLeft: 3,
   trayItemIds: [],          // Up to 3 item IDs
   trayHeated: false,
   isHeating: false,
@@ -91,7 +97,6 @@ const state = {
   currentReceipt: null,
   modalReceipt: null,
   almanacTab: 'upgrades',
-  storyAlmanacFilter: 'all',
   customerAlmanacFilter: 'all',
   receiptFilter: 'all',
   confirmResetPending: false,
@@ -146,7 +151,16 @@ const dom = {
   decorSucculents: document.getElementById('decorSucculents'),
   decorStainedGlassLamp: document.getElementById('decorStainedGlassLamp'),
   decorAuroraCurtain: document.getElementById('decorAuroraCurtain'),
-  counterLiveStrip: document.getElementById('counterLiveStrip'),
+  decorShojiScreen: document.getElementById('decorShojiScreen'),
+  decorOmikujiBox: document.getElementById('decorOmikujiBox'),
+  decorNorenCurtain: document.getElementById('decorNorenCurtain'),
+  decorVinylWall: document.getElementById('decorVinylWall'),
+  decorNeonOpen: document.getElementById('decorNeonOpen'),
+  decorCatCushion: document.getElementById('decorCatCushion'),
+  themeToggleBtn: document.getElementById('themeToggleBtn'),
+  milestoneGiftBtn: document.getElementById('milestoneGiftBtn'),
+  spotlightBtn: document.getElementById('spotlightBtn'),
+  checkoutFloatLayer: document.getElementById('checkoutFloatLayer'),
   rushHourBadge: document.getElementById('rushHourBadge'),
   inviteQueueBadge: document.getElementById('inviteQueueBadge'),
   inviteQueueText: document.getElementById('inviteQueueText'),
@@ -164,6 +178,7 @@ const dom = {
   eventTitle: document.getElementById('eventTitle'),
   eventDesc: document.getElementById('eventDesc'),
   gachaOpenBtn: document.getElementById('gachaOpenBtn'),
+  fortuneBtn: document.getElementById('fortuneBtn'),
   dailyLuckyBagBtn: document.getElementById('dailyLuckyBagBtn'),
   rushChallengeBtn: document.getElementById('rushChallengeBtn'),
   openShopShortcutBtn: document.getElementById('openShopShortcutBtn'),
@@ -490,6 +505,12 @@ function syncStoreDecorations() {
   const hasBrassMailbox = hasUpgrade(storeData, 'brass_mailbox');
   const hasStainedLamp = hasUpgrade(storeData, 'stained_glass_lamp');
   const hasAuroraCurtain = hasUpgrade(storeData, 'aurora_curtain');
+  const hasShojiScreen = hasUpgrade(storeData, 'shoji_screen');
+  const hasOmikujiBox = hasUpgrade(storeData, 'lucky_omikuji_box');
+  const hasNorenCurtain = hasUpgrade(storeData, 'noren_curtain');
+  const hasVinylWall = hasUpgrade(storeData, 'music_vinyl_wall');
+  const hasNeonOpen = hasUpgrade(storeData, 'neon_open_sign');
+  const hasCatCushion = hasUpgrade(storeData, 'cat_bed_cushion');
 
   dom.decorLanterns.classList.toggle('is-hidden', !hasLanterns);
   dom.decorManeki.classList.toggle('is-hidden', !hasManeki);
@@ -501,6 +522,12 @@ function syncStoreDecorations() {
   if (dom.decorSucculents) dom.decorSucculents.classList.toggle('is-hidden', !hasWindowPlants);
   if (dom.decorStainedGlassLamp) dom.decorStainedGlassLamp.classList.toggle('is-hidden', !hasStainedLamp);
   if (dom.decorAuroraCurtain) dom.decorAuroraCurtain.classList.toggle('is-hidden', !hasAuroraCurtain);
+  if (dom.decorShojiScreen) dom.decorShojiScreen.classList.toggle('is-hidden', !hasShojiScreen);
+  if (dom.decorOmikujiBox) dom.decorOmikujiBox.classList.toggle('is-hidden', !hasOmikujiBox);
+  if (dom.decorNorenCurtain) dom.decorNorenCurtain.classList.toggle('is-hidden', !hasNorenCurtain);
+  if (dom.decorVinylWall) dom.decorVinylWall.classList.toggle('is-hidden', !hasVinylWall);
+  if (dom.decorNeonOpen) dom.decorNeonOpen.classList.toggle('is-hidden', !hasNeonOpen);
+  if (dom.decorCatCushion) dom.decorCatCushion.classList.toggle('is-hidden', !hasCatCushion);
   if (dom.printerStampBadge) dom.printerStampBadge.classList.toggle('is-hidden', !hasGoldStamp);
   if (dom.shelfTabs) {
     const shelfUpgradeMap = { hot: hasCopperPot, bakery: hasPastryCase, cold: hasIceMaker };
@@ -512,7 +539,8 @@ function syncStoreDecorations() {
     });
   }
   // Reserve clean top sky clearance on mobile when top decorations are active
-  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasStainedLamp || hasAuroraCurtain || hasUpgrade(storeData, 'jukebox'));
+  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasStainedLamp || hasAuroraCurtain || hasShojiScreen || hasOmikujiBox || hasNorenCurtain || hasVinylWall || hasNeonOpen || hasUpgrade(storeData, 'jukebox'));
+  syncStoreTheme();
 
   if (sceneInstance) {
     sceneInstance.setState({
@@ -623,6 +651,9 @@ function updateHeaderAndLedger() {
   syncStreakBadge();
   syncRushButton();
   syncGachaButton();
+  syncFortuneUI();
+  syncMilestoneGiftUI();
+  syncSpotlightUI();
   syncAutoBellButton();
   renderChalkboardAndTasks();
 }
@@ -692,16 +723,14 @@ function renderGachaModal(lastResult = null) {
     dom.spinGachaBtn.textContent = canAfford ? '投币 ¥25 扭一颗扭蛋' : `零钱不足（需 ¥25，当前 ¥${storeData.balance || 0}）`;
   }
 
-  if (lastResult && lastResult.ok && lastResult.charm) {
-    const isNew = Boolean(lastResult.isNew ?? !lastResult.isDuplicate);
-    const dupNote = lastResult.duplicateNote || lastResult.dupRewardText || '重复挂件已返还街角好运';
+  if (lastResult && lastResult.ok) {
     dom.gachaResultBox.classList.add('is-pop');
     dom.gachaResultBox.innerHTML = `
       <div class="gacha-result-card">
         <div class="gacha-result-icon">${lastResult.charm.icon}</div>
         <div class="gacha-result-meta">
-          <h4>${isNew ? '✨ 新收集：' : '重复挂件：'}${lastResult.charm.name}</h4>
-          <p>${isNew ? `永久效果：${lastResult.charm.perk}` : dupNote}${lastResult.cashback > 0 ? ` · 扭蛋机返现 +¥${lastResult.cashback}` : ''}</p>
+          <h4>${lastResult.isNew ? '✨ 新收集：' : '重复挂件：'}${lastResult.charm.name}</h4>
+          <p>${lastResult.isNew ? `永久效果：${lastResult.charm.perk}` : lastResult.duplicateNote}${lastResult.cashback > 0 ? ` · 扭蛋机返现 +¥${lastResult.cashback}` : ''}</p>
         </div>
       </div>
     `;
@@ -738,32 +767,26 @@ function closeGachaModal() {
 function handleSpinGacha() {
   const res = spinGachaCapsule(storeData);
   if (!res.ok) {
-    showToast(res.error || res.reason || '零钱不足');
+    showToast(res.error || '零钱不足');
     return;
   }
-  const newlyUnlocked = [...(res.newlyUnlocked || []), ...checkAndUnlockSpecials(storeData)];
+  const newlyUnlocked = checkAndUnlockSpecials(storeData);
   const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
-  try {
-    audioEngine.playLuckyBagChime();
-  } catch {
-    // Ignore audio errors on restricted browsers
-  }
+  audioEngine.playLuckyBagChime();
   updateHeaderAndLedger();
   renderShelf();
   renderGachaModal(res);
 
-  const isNew = Boolean(res.isNew ?? !res.isDuplicate);
-  const dupNote = res.duplicateNote || res.dupRewardText || '重复挂件已返还街角好运';
   if (newlyUnlocked.length > 0) {
     showToast(`✨ 解锁新藏品：${newlyUnlocked.join('、')}`);
   } else if (earnedAch.length > 0) {
     showToast(`🏆 解锁成就「${earnedAch[0].name}」奖金 +¥${earnedAch.length * 15}！`);
-  } else if (isNew) {
+  } else if (res.isNew) {
     showToast(`🎴 扭出全新挂件「${res.charm.name}」：${res.charm.perk}`);
   } else {
-    showToast(`🎴 扭出重复挂件「${res.charm.name}」：${dupNote}`);
+    showToast(`🎴 扭出重复挂件「${res.charm.name}」：${res.duplicateNote}`);
   }
 }
 
@@ -879,6 +902,16 @@ function renderShelf() {
       const haystack = `${it.name} ${it.desc} ${it.tags.join(' ')}`.toLowerCase();
       return haystack.includes(query);
     });
+  } else if (state.shelfFilter === 'guest') {
+    if (state.currentCustomer && !state.customerServed) {
+      const targetIds = new Set([
+        ...(state.currentCustomer.perfectItems || []),
+        ...(state.currentCustomer.warmItems || [])
+      ]);
+      shelfItems = ITEMS.filter((it) => targetIds.has(it.id) && isItemUnlocked(it));
+    } else {
+      shelfItems = ITEMS.filter((it) => (it.id === state.spotlightItemId || isDailySpecial(it.id)) && isItemUnlocked(it));
+    }
   } else if (state.shelfFilter === 'special') {
     shelfItems = ITEMS.filter((it) => isDailySpecial(it.id) && isItemUnlocked(it));
   } else if (state.shelfFilter === 'heatable') {
@@ -919,6 +952,7 @@ function renderShelf() {
     const heatable = isHeatable(item.id);
     const iceable = isIceable(item.id);
     const isGuestFav = activeGuestFavs.includes(item.id);
+    const isSpotlight = item.id === state.spotlightItemId;
     const effPrice = getEffectiveItemPrice(item, storeData);
     const priceLabel = effPrice === 0 ? '故事交换' : `¥${effPrice}`;
 
@@ -938,8 +972,9 @@ function renderShelf() {
     }
 
     return `
-      <button class="item-card ${isSelected ? 'is-selected' : ''}" type="button" data-item-id="${item.id}">
+      <button class="item-card ${isSelected ? 'is-selected' : ''} ${isSpotlight ? 'is-spotlight' : ''}" type="button" data-item-id="${item.id}">
         ${isSelected ? '<span class="item-selected-check" aria-hidden="true">✓</span>' : ''}
+        ${isSpotlight ? '<span class="item-spotlight-badge">✨ 特推 +¥4</span>' : ''}
         ${item.isSignature ? '<span class="item-signature-badge">★ 招牌限定</span>' : ''}
         ${special ? '<span class="item-special-badge">今日推荐 +20%</span>' : ''}
         ${isGuestFav ? '<span class="item-fav-badge" title="你曾用这件小物与TA达成绝配">♥ 常点</span>' : ''}
@@ -1058,27 +1093,178 @@ function handleIceTray() {
 
 // ---- Sync Mobile Floating Checkout Dock ----
 function syncCounterLiveStrip() {
-  const rushActive = state.rushHourLeft > 0;
-  const invited = state.invitedCustomerId ? CUSTOMERS.find((c) => c.id === state.invitedCustomerId) : null;
-
-  if (dom.windowStage) {
-    dom.windowStage.classList.toggle('is-rush-hour', rushActive);
-  }
-  if (dom.counterLiveStrip) {
-    dom.counterLiveStrip.classList.toggle('is-hidden', !rushActive && !invited);
-  }
   if (dom.rushHourBadge) {
-    dom.rushHourBadge.classList.toggle('is-hidden', !rushActive);
-    if (rushActive) {
+    const active = state.rushHourLeft > 0;
+    dom.rushHourBadge.classList.toggle('is-hidden', !active);
+    if (active) {
       dom.rushHourBadge.textContent = `🔥 深夜微光高峰 +50% · 剩 ${state.rushHourLeft} 单`;
     }
   }
   if (dom.inviteQueueBadge && dom.inviteQueueText) {
+    const invited = state.invitedCustomerId ? CUSTOMERS.find((c) => c.id === state.invitedCustomerId) : null;
     dom.inviteQueueBadge.classList.toggle('is-hidden', !invited);
     if (invited) {
       dom.inviteQueueText.textContent = `🔔 已预约下一位：${invited.name}`;
     }
   }
+}
+
+
+function syncFortuneUI() {
+  const fortune = getTodayFortune(storeData);
+  if (dom.fortuneBtn) {
+    dom.fortuneBtn.classList.toggle('is-drawn', Boolean(fortune));
+    dom.fortuneBtn.textContent = fortune ? `🎋 ${fortune.rank}·${fortune.title}` : '🎋 今日运势';
+    dom.fortuneBtn.title = fortune
+      ? `${fortune.poem}（${fortune.buffText}）`
+      : '每日免费摇一次街角御神签，获得全天营业好运加成';
+  }
+  if (dom.decorOmikujiBox) {
+    dom.decorOmikujiBox.classList.toggle('is-drawn', Boolean(fortune));
+  }
+}
+
+function handleDrawFortune() {
+  const res = drawDailyFortune(storeData);
+  const { fortune, alreadyDrawn, newlyUnlocked } = res;
+  if (!fortune) return;
+  if (alreadyDrawn) {
+    showToast(`🎋 今日运势【${fortune.rank}·${fortune.title}】：${fortune.buffText}`);
+    return;
+  }
+  audioEngine.playLuckyBagChime();
+  const earnedAch = checkNewAchievements(false);
+  saveStoreData(storeData);
+  syncFortuneUI();
+  updateHeaderAndLedger();
+  renderShelf();
+  showToast(`🎋 摇出【${fortune.rank}·${fortune.title}】${fortune.poem} ${fortune.buffText}`);
+  if (newlyUnlocked && newlyUnlocked.length > 0) {
+    const names = newlyUnlocked.map((id) => ITEMS.find((it) => it.id === id)?.name || id).join('、');
+    setTimeout(() => showToast(`✨ 解锁新珍藏：${names}！`), 1600);
+  } else if (earnedAch.length > 0) {
+    setTimeout(() => showToast(`🏆 解锁成就「${earnedAch[0].name}」奖金 +¥${earnedAch.length * 15}！`), 1600);
+  }
+}
+
+function spawnCheckoutFloat(amountText, isHighlight = false) {
+  if (!dom.checkoutFloatLayer) return;
+  const el = document.createElement('span');
+  el.className = `checkout-float-pop${isHighlight ? ' is-highlight' : ''}`;
+  el.textContent = amountText;
+  dom.checkoutFloatLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1150);
+}
+
+function syncStoreTheme() {
+  const currentId = storeData.storeTheme || 'classic';
+  const theme = STORE_THEMES.find((t) => t.id === currentId) || STORE_THEMES[0];
+  if (dom.appShell) {
+    dom.appShell.dataset.theme = theme.id;
+  }
+  if (dom.themeToggleBtn) {
+    dom.themeToggleBtn.textContent = `${theme.icon} ${theme.label}`;
+    dom.themeToggleBtn.title = `当前氛围主题：${theme.label}（点击切换）`;
+  }
+}
+
+function cycleStoreTheme() {
+  const currentId = storeData.storeTheme || 'classic';
+  const idx = STORE_THEMES.findIndex((t) => t.id === currentId);
+  const next = STORE_THEMES[(idx + 1) % STORE_THEMES.length];
+  storeData.storeTheme = next.id;
+  saveStoreData(storeData);
+  syncStoreTheme();
+  audioEngine.playScanBeep();
+  showToast(`已切换店铺氛围主题：${next.icon} ${next.label}`);
+}
+
+function syncMilestoneGiftUI() {
+  if (!dom.milestoneGiftBtn) return;
+  const prog = storeData.milestoneProgress || 0;
+  const isReady = prog >= 5;
+  dom.milestoneGiftBtn.classList.toggle('is-ready', isReady);
+  dom.milestoneGiftBtn.textContent = isReady ? '🎁 拆开满5单礼盒！' : `🎁 礼盒 ${prog}/5`;
+  dom.milestoneGiftBtn.title = isReady
+    ? '满 5 单营业分红礼盒已就绪，点击立即拆开！'
+    : `每接待 5 位客人可拆开一次营业分红礼盒（当前 ${prog}/5）`;
+}
+
+function handleClaimMilestoneGift() {
+  const res = claimMilestoneGift(storeData);
+  if (!res.ok) {
+    const left = Math.max(1, 5 - (storeData.milestoneProgress || 0));
+    showToast(`再接待 ${left} 位客人即可拆开满 5 单营业分红礼盒！`);
+    return;
+  }
+  audioEngine.playLuckyBagChime();
+  const newAch = checkNewAchievements();
+  saveStoreData(storeData);
+  updateHeaderAndLedger();
+  renderShelf();
+  syncMilestoneGiftUI();
+  let msg = res.message;
+  if (res.newlyUnlocked && res.newlyUnlocked.length > 0) {
+    const names = res.newlyUnlocked
+      .map((id) => ITEMS.find((it) => it.id === id)?.name || id)
+      .join('、');
+    msg += ` 同时解锁隐藏商品：${names}！`;
+  } else if (newAch && newAch.length > 0) {
+    msg += ` 解锁新成就「${newAch[0].title}」！`;
+  }
+  showToast(msg);
+}
+
+function pickNextSpotlightItem() {
+  const candidates = ITEMS.filter(
+    (it) => it.price > 0 && isItemUnlocked(it) && it.id !== state.spotlightItemId
+  );
+  if (candidates.length === 0) return;
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  state.spotlightItemId = pick.id;
+  state.spotlightOrdersLeft = 3;
+  syncSpotlightUI();
+}
+
+function syncSpotlightUI() {
+  if (!dom.spotlightBtn) return;
+  if (!state.spotlightItemId) {
+    pickNextSpotlightItem();
+    return;
+  }
+  const item = ITEMS.find((it) => it.id === state.spotlightItemId);
+  if (!item) return;
+  const inTray = state.trayItemIds.includes(item.id);
+  dom.spotlightBtn.classList.toggle('is-in-tray', inTray);
+  const shortName = item.name.length > 7 ? `${item.name.slice(0, 7)}…` : item.name;
+  dom.spotlightBtn.textContent = inTray ? `✨ 已装特推` : `✨ 特推：${shortName}`;
+  dom.spotlightBtn.title = `当前店长特推「${item.name}」（结账 +¥4，剩 ${state.spotlightOrdersLeft} 单轮换），点击一键加入托盘`;
+}
+
+function handleQuickAddSpotlight() {
+  if (!state.spotlightItemId) pickNextSpotlightItem();
+  const item = ITEMS.find((it) => it.id === state.spotlightItemId);
+  if (!item) return;
+  if (state.trayItemIds.includes(item.id)) {
+    showToast(`「${item.name}」已在托盘中，结账即可享 +¥4 店长特推溢价！`);
+    return;
+  }
+  if (state.trayItemIds.length >= MAX_TRAY_ITEMS) {
+    showToast(`托盘已满 ${MAX_TRAY_ITEMS} 件，请先移除一件再加入特推「${item.name}」`);
+    return;
+  }
+  state.activeShelf = item.shelf;
+  state.shelfFilter = 'all';
+  state.shelfSearch = '';
+  if (dom.shelfSearchInput) dom.shelfSearchInput.value = '';
+  dom.shelfTabs.forEach((tab) => {
+    const active = tab.dataset.shelf === state.activeShelf;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  toggleTrayItem(item.id);
+  syncSpotlightUI();
+  showToast(`✨ 已将今日特推「${item.name}」加入托盘（结账额外 +¥4）！`);
 }
 
 function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
@@ -1118,9 +1304,13 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
     dom.mobileComboBtn.disabled = state.isHeating || state.isIcing;
   }
 
+  const needHeatWish = Boolean(state.currentCustomer && !state.customerServed && state.currentWish?.id === 'wish_heat' && hasHeatable && !state.trayHeated);
+  const needIceWish = Boolean(state.currentCustomer && !state.customerServed && state.currentWish?.id === 'wish_ice' && hasIceable && !state.trayIced);
   dom.mobileHeatBtn.classList.toggle('is-heating', state.isHeating);
   dom.mobileHeatBtn.classList.toggle('is-heated', state.trayHeated);
+  dom.mobileHeatBtn.classList.toggle('is-wish-pulse', needHeatWish);
   dom.mobileHeatBtn.classList.toggle('is-hidden', !state.currentCustomer || state.customerServed || !hasHeatable);
+  dom.mobileIceBtn.classList.toggle('is-wish-pulse', needIceWish);
 
   if (state.isHeating) {
     dom.mobileHeatBtn.disabled = true;
@@ -1166,6 +1356,7 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable) {
 }
 
 function renderTray() {
+  syncSpotlightUI();
   const items = getTrayItems();
   dom.trayCount.textContent = String(items.length);
 
@@ -1183,44 +1374,21 @@ function renderTray() {
   } else if (state.trayItemIds.length === 1) {
     const heldId = state.trayItemIds[0];
     const discoveredSet = new Set(storeData.discoveredCombos || []);
-    const activeCust = state.currentCustomer && !state.customerServed ? state.currentCustomer : null;
-    const unlockedItems = ITEMS.filter(isItemUnlocked);
-    const partnerCandidates = [];
-
-    COMBOS.forEach((c) => {
-      let bestPartner = null;
-      let bestPartnerScore = -1;
-      unlockedItems.forEach((cand) => {
-        if (cand.id === heldId) return;
-        if (!c.match([heldId, cand.id])) return;
-        const custScore = activeCust ? getCustomerItemPreferenceScore(activeCust, cand.id) : 0;
-        const quickPref = Array.isArray(c.quickItems) && c.quickItems.includes(cand.id) ? 1 : 0;
-        const score = custScore * 20 + quickPref;
-        if (score > bestPartnerScore) {
-          bestPartnerScore = score;
-          bestPartner = cand;
-        }
-      });
-      if (bestPartner) {
-        const custFit = activeCust ? getCustomerItemPreferenceScore(activeCust, bestPartner.id) : 0;
-        partnerCandidates.push({
-          combo: c,
-          partner: bestPartner,
-          custFit,
-          isUndiscovered: discoveredSet.has(c.id) ? 0 : 1
-        });
-      }
+    const eligibleCombos = COMBOS.filter((c) => {
+      if (!Array.isArray(c.quickItems) || !c.quickItems.includes(heldId)) return false;
+      const pid = c.quickItems.find((id) => id !== heldId);
+      const pit = pid ? ITEMS.find((it) => it.id === pid) : null;
+      return Boolean(pit && isItemUnlocked(pit));
+    }).sort((a, b) => {
+      const aNew = discoveredSet.has(a.id) ? 0 : 1;
+      const bNew = discoveredSet.has(b.id) ? 0 : 1;
+      if (bNew !== aNew) return bNew - aNew;
+      return b.bonus - a.bonus;
     });
-
-    partnerCandidates.sort((a, b) => {
-      if (b.custFit !== a.custFit) return b.custFit - a.custFit;
-      if (b.isUndiscovered !== a.isUndiscovered) return b.isUndiscovered - a.isUndiscovered;
-      return b.combo.bonus - a.combo.bonus;
-    });
-
-    const bestPick = partnerCandidates[0] || null;
-    if (bestPick) {
-      const { combo: hintCombo, partner: partnerItem } = bestPick;
+    const hintCombo = eligibleCombos[0] || null;
+    const partnerId = hintCombo ? hintCombo.quickItems.find((id) => id !== heldId) : null;
+    const partnerItem = partnerId ? ITEMS.find((it) => it.id === partnerId) : null;
+    if (hintCombo && partnerItem && isItemUnlocked(partnerItem)) {
       dom.comboPreviewBanner.classList.remove('is-hidden');
       dom.comboPreviewBanner.classList.add('is-hint');
       dom.comboPreviewBanner.dataset.addPartnerId = partnerItem.id;
@@ -1246,8 +1414,12 @@ function renderTray() {
   const heatBonusPreview = getHeatBonusAmount();
   const iceBonusPreview = getIceBonusAmount();
 
+  const needHeatWish = Boolean(state.currentCustomer && !state.customerServed && state.currentWish?.id === 'wish_heat' && hasHeatable && !state.trayHeated);
+  const needIceWish = Boolean(state.currentCustomer && !state.customerServed && state.currentWish?.id === 'wish_ice' && hasIceable && !state.trayIced);
   dom.heatTrayBtn.classList.toggle('is-heating', state.isHeating);
   dom.heatTrayBtn.classList.toggle('is-heated', state.trayHeated);
+  dom.heatTrayBtn.classList.toggle('is-wish-pulse', needHeatWish);
+  dom.iceTrayBtn.classList.toggle('is-wish-pulse', needIceWish);
   if (state.isHeating) {
     dom.heatTrayBtn.disabled = true;
     dom.heatTrayBtn.textContent = '♨ 加热中…';
@@ -1275,9 +1447,6 @@ function renderTray() {
   // Live bonus preview chips on cash register
   const ev = getActiveEvent();
   const bonusPreviews = [];
-  if (state.rushHourLeft > 0 && items.length > 0) {
-    bonusPreviews.push(`🔥 深夜高峰 +50% (剩${state.rushHourLeft}单)`);
-  }
   if (items.some((it) => it.shelf === ev.bonusShelf || (ev.bonusItem && it.id === ev.bonusItem))) {
     bonusPreviews.push(`黑板报 +¥${ev.bonusAmount}`);
   }
@@ -1405,7 +1574,7 @@ function pickNextCustomer() {
   }
 
   // Natural ~24% (+8% Star Compass charm, +8% Aurora Curtain) Rare VIP surprise after 2 served guests
-  const rareRate = 0.24 + (hasCharm('charm_star_compass') ? 0.08 : 0) + (hasUpgrade(storeData, 'aurora_curtain') ? 0.08 : 0);
+  const rareRate = 0.24 + (hasCharm('charm_star_compass') ? 0.08 : 0) + (hasUpgrade(storeData, 'aurora_curtain') ? 0.08 : 0) + (getTodayFortune(storeData)?.rareBonusRate || 0);
   if (storeData.servedCount >= 2 && rarePool.length > 0 && Math.random() < rareRate) {
     const unmetRare = rarePool.filter((c) => !storeData.metCustomers[c.id]);
     const metRare = rarePool.filter((c) => Boolean(storeData.metCustomers[c.id]));
@@ -1629,18 +1798,11 @@ function inviteCustomer(skipEvent = false) {
   const hintHtml = customer.hints
     .map((h) => `<span class="hint-chip"># ${h}</span>`)
     .join('');
-  const rememberedFavs = (Array.isArray(visitInfo?.favoriteItems) ? visitInfo.favoriteItems : [])
-    .slice(0, 2)
-    .map((fid) => ITEMS.find((it) => it.id === fid))
-    .filter((it) => it && isItemUnlocked(it));
-  const favHtml = rememberedFavs
-    .map((it) => `<span class="fav-hint-chip">♥ 常点：${it.name}</span>`)
-    .join('');
   const wishLabel = wish
     ? (wishBoosted ? wish.label.replace('+¥4', '+¥8 🎐') : wish.label)
     : '';
   const wishHtml = wish ? `<span class="wish-chip">${wishLabel}</span>` : '';
-  dom.dialogueHints.innerHTML = hintHtml + favHtml + wishHtml;
+  dom.dialogueHints.innerHTML = hintHtml + wishHtml;
 
   updateHeaderAndLedger();
   renderShelf();
@@ -1815,6 +1977,10 @@ function handleCheckout() {
     tipBonus += 2;
     bonusReasons.push('彩绘吊灯');
   }
+  if (hasUpgrade(storeData, 'shoji_screen')) {
+    tipBonus += 2;
+    bonusReasons.push('格子窗棂');
+  }
   if (hasUpgrade(storeData, 'maneki_neko') && Math.random() < 0.3) {
     tipBonus += 5;
     bonusReasons.push('招财猫');
@@ -1857,11 +2023,104 @@ function handleCheckout() {
     tipBonus += 4;
     bonusReasons.push('极光棱镜');
   }
+  if (hasCharm('charm_ginkgo_leaf') && items.some((it) => it.shelf === 'bakery' || it.shelf === 'sundries')) {
+    tipBonus += 2;
+    bonusReasons.push('银杏书签');
+  }
+  if (hasCharm('charm_brass_gear') && matchType === 'perfect') {
+    tipBonus += 3;
+    bonusReasons.push('时光齿轮');
+  }
+  if (hasUpgrade(storeData, 'noren_curtain')) {
+    tipBonus += 2;
+    bonusReasons.push('和风暖帘');
+  }
+  if (hasUpgrade(storeData, 'music_vinyl_wall') && (activeCombo || matchType === 'perfect')) {
+    tipBonus += 3;
+    bonusReasons.push('黑胶墙');
+  }
+  if (hasCharm('charm_noren_badge') && items.some((it) => it.shelf === 'hot' || it.shelf === 'cold')) {
+    tipBonus += 2;
+    bonusReasons.push('暖帘徽章');
+  }
+  if (hasCharm('charm_kaleidoscope_drop') && (activeCombo || state.perfectStreak >= 2)) {
+    tipBonus += 3;
+    bonusReasons.push('琉璃万花筒');
+  }
+  const soldSpotlight = Boolean(state.spotlightItemId && items.some((it) => it.id === state.spotlightItemId));
+  if (soldSpotlight) {
+    tipBonus += 4;
+    bonusReasons.push('✨店长特推');
+    if (hasUpgrade(storeData, 'neon_open_sign')) {
+      tipBonus += 2;
+      bonusReasons.push('24H霓虹灯牌');
+    }
+    if (hasCharm('charm_spotlight_star')) {
+      tipBonus += 3;
+      bonusReasons.push('星光特推牌');
+    }
+  }
+  if (
+    hasUpgrade(storeData, 'cat_bed_cushion') &&
+    (PET_CUSTOMER_IDS.has(customer.id) || state.currentPeriod === 'night' || state.currentPeriod === 'predawn')
+  ) {
+    tipBonus += 3;
+    bonusReasons.push('暖绒猫垫');
+  }
+  if (hasCharm('charm_paw_cushion') && (PET_CUSTOMER_IDS.has(customer.id) || state.trayHeated)) {
+    tipBonus += 2;
+    bonusReasons.push('猫爪挂坠');
+  }
+
+  // Daily Fortune Buff
+  const todayFortune = getTodayFortune(storeData);
+  if (todayFortune) {
+    let fortuneExtra = 0;
+    if (todayFortune.tipFlat) fortuneExtra += todayFortune.tipFlat;
+    if (todayFortune.hotBonus && (items.some((it) => it.shelf === 'hot') || state.trayHeated)) {
+      fortuneExtra += todayFortune.hotBonus;
+    }
+    if (todayFortune.coldBakeryBonus && (items.some((it) => it.shelf === 'cold' || it.shelf === 'bakery') || state.trayIced)) {
+      fortuneExtra += todayFortune.coldBakeryBonus;
+    }
+    if (todayFortune.comboBonus && activeCombo) {
+      fortuneExtra += todayFortune.comboBonus;
+    }
+    if (todayFortune.perfectBonus && matchType === 'perfect') {
+      fortuneExtra += todayFortune.perfectBonus;
+    }
+    if (fortuneExtra > 0) {
+      tipBonus += fortuneExtra;
+      bonusReasons.push(`🎋${todayFortune.rank}`);
+    }
+    if (hasUpgrade(storeData, 'lucky_omikuji_box')) {
+      tipBonus += 2;
+      bonusReasons.push('御神签筒');
+    }
+  }
 
   if (state.currentCustomerWasInvited) {
     storeData.invitedVisits = (storeData.invitedVisits || 0) + 1;
     state.currentCustomerWasInvited = false;
   }
+
+  // Midnight Rush Hour (+50% tip & combo boost for 3 orders)
+  if (state.rushHourLeft > 0) {
+    const rushExtra = Math.max(2, Math.round(tipBonus * 0.5));
+    tipBonus += rushExtra;
+    bonusReasons.push('🔥深夜高峰+50%');
+    state.rushHourLeft -= 1;
+  } else {
+    state.guestsSinceRushHour += 1;
+    if (state.guestsSinceRushHour >= 6 || (state.perfectStreak >= 3 && state.guestsSinceRushHour >= 4)) {
+      state.rushHourLeft = 3;
+      state.guestsSinceRushHour = 0;
+      storeData.rushHoursTriggered = (storeData.rushHoursTriggered || 0) + 1;
+      audioEngine.playEventChime();
+      setTimeout(() => showToast('🔥 街角灯火大亮！触发「深夜微光高峰」（接下来 3 单小费与套餐加成 +50%）！'), 450);
+    }
+  }
+  syncCounterLiveStrip();
 
   if (prevBond.isBestFriend && matchType !== 'curious') {
     tipBonus += 3;
@@ -1903,28 +2162,6 @@ function handleCheckout() {
     tipBonus += 4;
     bonusReasons.push('街角口碑');
   }
-
-  // Midnight Rush Hour (+50% tip & combo boost for 3 orders)
-  if (state.rushHourLeft > 0) {
-    const rushExtra = Math.max(2, Math.round(tipBonus * 0.5));
-    tipBonus += rushExtra;
-    bonusReasons.push('🔥深夜高峰+50%');
-    state.rushHourLeft -= 1;
-  } else {
-    state.guestsSinceRushHour += 1;
-    if (state.guestsSinceRushHour >= 6 || (state.perfectStreak >= 3 && state.guestsSinceRushHour >= 4)) {
-      state.rushHourLeft = 3;
-      state.guestsSinceRushHour = 0;
-      storeData.rushHoursTriggered = (storeData.rushHoursTriggered || 0) + 1;
-      try {
-        audioEngine.playEventChime();
-      } catch {
-        // Ignore audio errors
-      }
-      setTimeout(() => showToast('🔥 街角灯火大亮！触发「深夜微光高峰」（接下来 3 单小费与套餐加成 +50%）！'), 450);
-    }
-  }
-  syncCounterLiveStrip();
 
   // Active Viral or Counter-Event Double Tip Buff
   if (!triggeredViral && (storeData.activeBuffs?.viral_double || 0) > 0) {
@@ -1977,6 +2214,18 @@ function handleCheckout() {
 
   const today = todayKey();
   storeData.servedCount += 1;
+  storeData.milestoneProgress = (storeData.milestoneProgress || 0) + 1;
+  storeData.bestSingleOrder = Math.max(storeData.bestSingleOrder || 0, orderTotal);
+  storeData.bestStreak = Math.max(storeData.bestStreak || 0, state.perfectStreak);
+  if (soldSpotlight) {
+    storeData.spotlightSold = (storeData.spotlightSold || 0) + 1;
+    pickNextSpotlightItem();
+  } else {
+    state.spotlightOrdersLeft = (state.spotlightOrdersLeft || 1) - 1;
+    if (state.spotlightOrdersLeft <= 0) {
+      pickNextSpotlightItem();
+    }
+  }
   storeData.receiptCounter += 1;
   storeData.totalRevenue = (storeData.totalRevenue || 0) + orderTotal;
   storeData.balance = (storeData.balance || 0) + orderTotal;
@@ -2086,6 +2335,7 @@ function handleCheckout() {
 
   audioEngine.playCashRegister();
   triggerRevenuePop(orderTotal);
+  spawnCheckoutFloat(`+¥${orderTotal}`, matchType === 'perfect' || Boolean(activeCombo));
   displayReceipt(receipt);
   updateHeaderAndLedger();
   clearTray();
@@ -2148,6 +2398,9 @@ function printDailyReport() {
       { name: '今日接待人次', priceText: `${todayCount} 位` },
       { name: '累计总营业额', priceText: `¥${storeData.totalRevenue || 0}` },
       { name: '黄金套餐发现', priceText: `${storeData.discoveredCombos.length} / ${COMBOS.length}` },
+      { name: '单笔最高营收', priceText: `¥${storeData.bestSingleOrder || 0}` },
+      { name: '最高连绝配', priceText: `${storeData.bestStreak || 0} 连` },
+      { name: '店长特推售出', priceText: `${storeData.spotlightSold || 0} 次` },
       { name: '累计安静值班', priceText: `${storeData.focusMinutes} 分钟` }
     ],
     priceText: `¥${todayRev.toFixed(2)}`,
@@ -2203,34 +2456,16 @@ function buySupply(supplyId) {
   }
 
   storeData.balance -= sup.price;
+  storeData.activeBuffs[sup.id] = (storeData.activeBuffs[sup.id] || 0) + sup.charges;
   storeData.supplyUses = (storeData.supplyUses || 0) + 1;
-
-  if (sup.isInstantRush) {
-    state.rushHourLeft += sup.charges;
-    state.guestsSinceRushHour = 0;
-    storeData.rushHoursTriggered = (storeData.rushHoursTriggered || 0) + 1;
-    syncCounterLiveStrip();
-  } else {
-    storeData.activeBuffs[sup.id] = (storeData.activeBuffs[sup.id] || 0) + sup.charges;
-  }
-
   const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
-  try {
-    if (sup.isInstantRush) audioEngine.playEventChime();
-    else audioEngine.playCashRegister();
-  } catch {
-    // Ignore audio errors
-  }
+  audioEngine.playCashRegister();
   updateHeaderAndLedger();
-  renderTray();
   renderAlmanac();
-
   if (earnedAch.length > 0) {
-    showToast(`${sup.isInstantRush ? '🔥 高峰铜铃已摇响' : `进货成功！「${sup.name}」生效`}，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
-  } else if (sup.isInstantRush) {
-    showToast(`🔥 摇响「${sup.name}」！深夜微光高峰 +50% 立即点亮（当前剩 ${state.rushHourLeft} 单）！`);
+    showToast(`进货成功！「${sup.name}」生效，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
   } else {
     showToast(`进货成功！「${sup.name}」已生效（+${sup.charges}次）`);
   }
@@ -2337,17 +2572,13 @@ function completeFocusSession(minutesCompleted) {
 
   storeData.receipts.unshift(receipt);
   if (storeData.receipts.length > 40) storeData.receipts.pop();
-  const newlyUnlocked = checkAndUnlockSpecials(storeData);
   const earnedAch = checkNewAchievements(false);
   saveStoreData(storeData);
 
   displayReceipt(receipt);
   updateHeaderAndLedger();
-  renderShelf();
   if (isMobileViewport()) {
     openReceiptModal(receipt);
-  } else if (newlyUnlocked.length > 0) {
-    showToast(`完成 ${mins} 分钟值班 (+¥${focusReward})，解锁新藏品：${newlyUnlocked.join('、')}`);
   } else if (earnedAch.length > 0) {
     showToast(`完成 ${mins} 分钟值班 (+¥${focusReward})，并解锁成就「${earnedAch[0].name}」+¥${earnedAch.length * 15}！`);
   } else {
@@ -2408,110 +2639,31 @@ function closeQuickComboPanel() {
   }
 }
 
-function getCustomerItemPreferenceScore(customer, itemId) {
-  if (!customer) return 0;
-  if (customer.perfectItems.includes(itemId)) return 2;
-  if (customer.warmItems.includes(itemId)) return 1;
-  return 0;
-}
-
-function findBestPairForCombo(combo, customer, unlockedItems) {
-  const unlockedIds = new Set(unlockedItems.map((it) => it.id));
-  const wishId = state.currentWish ? state.currentWish.id : null;
-
-  if (customer) {
-    const prefIds = [...new Set([...customer.perfectItems, ...customer.warmItems])].filter((id) => unlockedIds.has(id));
-    let bestPair = null;
-    let bestScore = -1;
-    let bestBothPerfect = false;
-    let bestHasPerfect = false;
-    let bestMatchesWish = false;
-
-    for (let i = 0; i < prefIds.length; i++) {
-      for (let j = i + 1; j < prefIds.length; j++) {
-        const pair = [prefIds[i], prefIds[j]];
-        if (!combo.match(pair)) continue;
-        const s1 = getCustomerItemPreferenceScore(customer, pair[0]);
-        const s2 = getCustomerItemPreferenceScore(customer, pair[1]);
-        const bothPerfect = s1 === 2 && s2 === 2;
-        const hasPerfect = s1 === 2 || s2 === 2;
-        const matchesWish =
-          (wishId === 'wish_heat' && pair.some(isHeatable)) ||
-          (wishId === 'wish_ice' && pair.some(isIceable));
-        const score =
-          (matchesWish ? 100 : 0) +
-          (bothPerfect ? 40 : hasPerfect ? 20 : 0) +
-          (s1 + s2) * 5;
-        if (score > bestScore) {
-          bestScore = score;
-          bestPair = pair;
-          bestBothPerfect = bothPerfect;
-          bestHasPerfect = hasPerfect;
-          bestMatchesWish = matchesWish;
-        }
-      }
-    }
-
-    if (bestPair) {
-      return {
-        pair: bestPair,
-        allFit: true,
-        bothPerfect: bestBothPerfect,
-        hasPerfect: bestHasPerfect,
-        matchesWish: bestMatchesWish,
-        fitCount: 2
-      };
-    }
-  }
-
-  if (Array.isArray(combo.quickItems) && combo.quickItems.length >= 2 && combo.quickItems.every((id) => unlockedIds.has(id))) {
-    const pair = combo.quickItems.slice(0, 2);
-    const fitCount = customer ? pair.filter((id) => getCustomerItemPreferenceScore(customer, id) > 0).length : 0;
-    const hasPerfect = customer ? pair.some((id) => customer.perfectItems.includes(id)) : false;
-    const bothPerfect = customer ? pair.every((id) => customer.perfectItems.includes(id)) : false;
-    const matchesWish =
-      (wishId === 'wish_heat' && pair.some(isHeatable)) ||
-      (wishId === 'wish_ice' && pair.some(isIceable));
-    return {
-      pair,
-      allFit: Boolean(customer) && fitCount === pair.length,
-      bothPerfect,
-      hasPerfect,
-      matchesWish,
-      fitCount
-    };
-  }
-  return null;
-}
-
 function getUnlockedCombos() {
-  const unlockedItems = ITEMS.filter(isItemUnlocked);
-  const unlockedIds = new Set(unlockedItems.map((it) => it.id));
   return COMBOS.filter((c) => {
     if (!Array.isArray(c.quickItems) || c.quickItems.length < 2) return false;
-    return c.quickItems.every((id) => unlockedIds.has(id));
+    return c.quickItems.every((id) => {
+      const it = ITEMS.find((x) => x.id === id);
+      return it && isItemUnlocked(it);
+    });
   });
 }
 
 function applyQuickCombo(comboId) {
   if (state.isHeating || state.isIcing) return;
   const combo = COMBOS.find((c) => c.id === comboId);
-  if (!combo) return;
-  const unlockedItems = ITEMS.filter(isItemUnlocked);
-  const activeCust = state.currentCustomer && !state.customerServed ? state.currentCustomer : null;
-  const resolved = findBestPairForCombo(combo, activeCust, unlockedItems);
-  if (!resolved || resolved.pair.length < 2) {
+  if (!combo || !Array.isArray(combo.quickItems)) return;
+  const validItems = combo.quickItems
+    .map((id) => ITEMS.find((it) => it.id === id))
+    .filter((it) => it && isItemUnlocked(it));
+  if (validItems.length < 2) {
     showToast('该套餐包含尚未解锁的商品，先继续营业解锁吧！');
     return;
   }
-  state.trayItemIds = resolved.pair.slice(0, MAX_TRAY_ITEMS);
+  state.trayItemIds = validItems.slice(0, MAX_TRAY_ITEMS).map((it) => it.id);
   state.trayHeated = false;
   state.trayIced = false;
-  try {
-    audioEngine.playScanBeep();
-  } catch {
-    // Ignore audio errors
-  }
+  audioEngine.playScanBeep();
   closeQuickComboPanel();
   closeComboModal();
   if (state.mode !== 'counter') {
@@ -2525,13 +2677,13 @@ function applyQuickCombo(comboId) {
 
 function handleSmartMatch() {
   if (state.isHeating || state.isIcing) return;
-  const unlockedAll = ITEMS.filter(isItemUnlocked);
   const unlockedCombos = getUnlockedCombos();
   const discoveredSet = new Set(storeData.discoveredCombos || []);
 
   if (state.currentCustomer && !state.customerServed) {
     const cust = state.currentCustomer;
     const wishId = state.currentWish ? state.currentWish.id : null;
+    const unlockedAll = ITEMS.filter(isItemUnlocked);
     const perfectUnlocked = cust.perfectItems
       .map((id) => ITEMS.find((it) => it.id === id))
       .filter((it) => it && isItemUnlocked(it));
@@ -2539,51 +2691,35 @@ function handleSmartMatch() {
       .map((id) => ITEMS.find((it) => it.id === id))
       .filter((it) => it && isItemUnlocked(it));
 
-    // Step 1: Search ONLY 100%-faithful Golden Combos whose BOTH items belong to this customer's preferences
-    const exactComboMatches = [];
-    COMBOS.forEach((combo) => {
-      const res = findBestPairForCombo(combo, cust, unlockedAll);
-      if (res && res.allFit && res.hasPerfect) {
-        exactComboMatches.push({
-          combo,
-          ...res,
-          isUndiscovered: discoveredSet.has(combo.id) ? 0 : 1
-        });
-      }
-    });
+    const perfectComboPool = unlockedCombos.filter((c) =>
+      c.quickItems.some((id) => cust.perfectItems.includes(id))
+    );
+    const bestComboPool = perfectComboPool.length > 0
+      ? perfectComboPool
+      : unlockedCombos.filter((c) => c.quickItems.some((id) => cust.warmItems.includes(id)));
 
-    exactComboMatches.sort((a, b) => {
-      if (Number(b.matchesWish) !== Number(a.matchesWish)) return Number(b.matchesWish) - Number(a.matchesWish);
-      if (Number(b.bothPerfect) !== Number(a.bothPerfect)) return Number(b.bothPerfect) - Number(a.bothPerfect);
-      if (b.isUndiscovered !== a.isUndiscovered) return b.isUndiscovered - a.isUndiscovered;
-      return b.combo.bonus - a.combo.bonus;
-    });
+    const filterByWish = (pool) => {
+      if (wishId === 'wish_heat') {
+        const heatedPool = pool.filter((c) => c.quickItems.some(isHeatable));
+        if (heatedPool.length > 0) return heatedPool;
+      } else if (wishId === 'wish_ice') {
+        const icedPool = pool.filter((c) => c.quickItems.some(isIceable));
+        if (icedPool.length > 0) return icedPool;
+      }
+      return pool;
+    };
 
     let chosenIds = [];
     let matchedCombo = null;
 
-    if (exactComboMatches.length > 0) {
-      const best = exactComboMatches[0];
-      const topTier = exactComboMatches.filter(
-        (m) =>
-          m.matchesWish === best.matchesWish &&
-          m.bothPerfect === best.bothPerfect &&
-          m.isUndiscovered === best.isUndiscovered &&
-          m.combo.bonus === best.combo.bonus
-      );
-      const picked = topTier[Math.floor(Math.random() * topTier.length)];
-      matchedCombo = picked.combo;
-      chosenIds = [...picked.pair];
+    if (bestComboPool.length > 0) {
+      const discoveredBest = bestComboPool.filter((c) => discoveredSet.has(c.id));
+      const basePool = discoveredBest.length > 0 ? discoveredBest : bestComboPool;
+      const wishPool = filterByWish(basePool);
+      matchedCombo = wishPool[Math.floor(Math.random() * wishPool.length)];
+      chosenIds = [...matchedCombo.quickItems];
     } else if (perfectUnlocked.length > 0) {
-      // Step 2: No 100%-faithful combo exists — pick 2 items strictly from this customer's own preferences!
-      const orderedPerfect = [...perfectUnlocked].sort((a, b) => {
-        const aWish =
-          (wishId === 'wish_heat' && isHeatable(a.id)) || (wishId === 'wish_ice' && isIceable(a.id)) ? 1 : 0;
-        const bWish =
-          (wishId === 'wish_heat' && isHeatable(b.id)) || (wishId === 'wish_ice' && isIceable(b.id)) ? 1 : 0;
-        return bWish - aWish;
-      });
-      chosenIds = orderedPerfect.slice(0, 2).map((it) => it.id);
+      chosenIds = perfectUnlocked.slice(0, 2).map((it) => it.id);
       if (chosenIds.length < 2 && warmUnlocked.length > 0) {
         const extra = warmUnlocked.find((it) => !chosenIds.includes(it.id));
         if (extra) chosenIds.push(extra.id);
@@ -2594,7 +2730,6 @@ function handleSmartMatch() {
       chosenIds = unlockedAll.slice(0, 2).map((it) => it.id);
     }
 
-    // Step 3: If customer has a heat/ice wish not yet covered, add a matching item preferring customer's own pool
     const candidateOrder = [...perfectUnlocked, ...warmUnlocked, ...unlockedAll];
     if (wishId === 'wish_heat' && !chosenIds.some(isHeatable) && chosenIds.length < MAX_TRAY_ITEMS) {
       const heatPick = candidateOrder.find((it) => isHeatable(it.id) && !chosenIds.includes(it.id));
@@ -2612,11 +2747,7 @@ function handleSmartMatch() {
     state.trayItemIds = chosenIds.slice(0, MAX_TRAY_ITEMS);
     state.trayHeated = false;
     state.trayIced = false;
-    try {
-      audioEngine.playScanBeep();
-    } catch {
-      // Ignore audio errors
-    }
+    audioEngine.playScanBeep();
     closeQuickComboPanel();
     closeComboModal();
     renderShelf();
@@ -2637,14 +2768,14 @@ function handleSmartMatch() {
     if (matchedCombo) {
       showToast(`✨ 已为「${cust.name}」一键搭配「${matchedCombo.name}」(+¥${matchedCombo.bonus})${actionTip}${chatTip}`);
     } else {
-      showToast(`✨ 已按「${cust.name}」的心愿搭配专属绝配小物${actionTip}${chatTip}`);
+      showToast(`✨ 已为「${cust.name}」一键搭配合意小物${actionTip}${chatTip}`);
     }
     return;
   }
 
   if (unlockedCombos.length > 0) {
-    const undiscoveredPool = unlockedCombos.filter((c) => !discoveredSet.has(c.id));
-    const pool = undiscoveredPool.length > 0 ? undiscoveredPool : unlockedCombos;
+    const discoveredPool = unlockedCombos.filter((c) => discoveredSet.has(c.id));
+    const pool = discoveredPool.length > 0 ? discoveredPool : unlockedCombos;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     applyQuickCombo(pick.id);
   } else {
@@ -2654,51 +2785,34 @@ function handleSmartMatch() {
 
 function renderQuickComboPanel(targetEl = dom.quickComboPanel) {
   if (!targetEl) return;
-  const unlockedItems = ITEMS.filter(isItemUnlocked);
+  const unlockedCombos = getUnlockedCombos();
   const discoveredSet = new Set(storeData.discoveredCombos || []);
   const activeCust = state.currentCustomer && !state.customerServed ? state.currentCustomer : null;
 
-  const entries = COMBOS.map((c) => {
-    const resolved = findBestPairForCombo(c, activeCust, unlockedItems);
-    if (!resolved) return null;
-    const fitTier = !activeCust
-      ? 0
-      : resolved.allFit && resolved.hasPerfect
-        ? 3
-        : resolved.allFit
-          ? 2
-          : resolved.hasPerfect || resolved.fitCount > 0
-            ? 1
-            : 0;
-    return { combo: c, resolved, fitTier, isDiscovered: discoveredSet.has(c.id) };
-  }).filter(Boolean);
+  const isFitForCustomer = (c) => {
+    if (!activeCust) return false;
+    return c.quickItems.some((id) => activeCust.perfectItems.includes(id) || activeCust.warmItems.includes(id));
+  };
 
-  const sortEntries = (list) =>
-    [...list].sort((a, b) => {
-      if (b.fitTier !== a.fitTier) return b.fitTier - a.fitTier;
-      return b.combo.bonus - a.combo.bonus;
-    });
+  const discoveredList = unlockedCombos
+    .filter((c) => discoveredSet.has(c.id))
+    .sort((a, b) => Number(isFitForCustomer(b)) - Number(isFitForCustomer(a)));
+  const undiscoveredList = unlockedCombos
+    .filter((c) => !discoveredSet.has(c.id))
+    .sort((a, b) => Number(isFitForCustomer(b)) - Number(isFitForCustomer(a)))
+    .slice(0, 4);
 
-  const discoveredList = sortEntries(entries.filter((e) => e.isDiscovered));
-  const undiscoveredList = sortEntries(entries.filter((e) => !e.isDiscovered)).slice(0, 6);
-
-  const renderRow = (entry) => {
-    const { combo: c, resolved, fitTier, isDiscovered } = entry;
-    const itemNames = resolved.pair
+  const renderRow = (c, isDiscovered) => {
+    const fit = isFitForCustomer(c);
+    const itemNames = c.quickItems
       .map((id) => ITEMS.find((it) => it.id === id)?.name || id)
       .join(' + ');
-    const badgeHtml =
-      fitTier >= 3
-        ? '<span class="quick-combo-fit-tag is-perfect">★★★ 绝配套餐</span>'
-        : fitTier >= 1
-          ? '<span class="quick-combo-fit-tag">★ 含合意小物</span>'
-          : '';
     return `
-      <button class="quick-combo-item ${fitTier > 0 ? 'is-fit' : ''}" type="button" data-pick-combo="${c.id}">
+      <button class="quick-combo-item ${fit ? 'is-fit' : ''}" type="button" data-pick-combo="${c.id}">
         <div class="quick-combo-main">
           <span class="quick-combo-name">
             ${isDiscovered ? c.name : `🔮 探索：${c.hint}`}
-            ${badgeHtml}
+            ${fit ? '<span class="quick-combo-fit-tag">★ 契合当前客人</span>' : ''}
           </span>
           <span class="quick-combo-items">${isDiscovered ? itemNames : '点击一键装盘解锁此黄金套餐'}</span>
         </div>
@@ -2713,8 +2827,8 @@ function renderQuickComboPanel(targetEl = dom.quickComboPanel) {
       <button class="btn-ghost btn-xs" type="button" data-random-combo="true">🎲 随机装盘</button>
     </div>
     <div class="quick-combo-list">
-      ${discoveredList.map(renderRow).join('')}
-      ${undiscoveredList.map(renderRow).join('')}
+      ${discoveredList.map((c) => renderRow(c, true)).join('')}
+      ${undiscoveredList.map((c) => renderRow(c, false)).join('')}
     </div>
   `;
 
@@ -2725,12 +2839,11 @@ function renderQuickComboPanel(targetEl = dom.quickComboPanel) {
   const randBtn = targetEl.querySelector('[data-random-combo]');
   if (randBtn) {
     randBtn.addEventListener('click', () => {
-      if (entries.length === 0) return;
-      const exactPool = entries.filter((e) => e.fitTier >= 3);
-      const anyFitPool = entries.filter((e) => e.fitTier >= 1);
-      const pool = exactPool.length > 0 ? exactPool : anyFitPool.length > 0 ? anyFitPool : entries;
+      if (unlockedCombos.length === 0) return;
+      const fitPool = unlockedCombos.filter(isFitForCustomer);
+      const pool = fitPool.length > 0 ? fitPool : unlockedCombos;
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      applyQuickCombo(pick.combo.id);
+      applyQuickCombo(pick.id);
     });
   }
 }
@@ -2812,7 +2925,7 @@ function renderAlmanacCompletion() {
   dom.almanacCompletionCard.innerHTML = `
     <div class="completion-head">
       <span class="completion-title">✦ 街角便利店全图鉴进度</span>
-      <span class="completion-pct">${pct}% <small>(${earned}/${total})</small></span>
+      <span class="completion-pct">${pct}% <small>(${earned}/${total}) · 最高单笔 ¥${storeData.bestSingleOrder || 0} · 最高连绝配 ${storeData.bestStreak || 0} · 特推 ${storeData.spotlightSold || 0}次</small></span>
     </div>
     <div class="completion-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
       <div class="completion-fill" style="width:${pct}%"></div>
@@ -2858,11 +2971,8 @@ function renderAlmanac() {
 
   if (state.almanacTab === 'upgrades') {
     const supplyCards = SHOP_SUPPLIES.map((sup) => {
-      const activeCount = sup.isInstantRush ? state.rushHourLeft : (storeData.activeBuffs?.[sup.id] || 0);
+      const activeCount = storeData.activeBuffs?.[sup.id] || 0;
       const canAfford = (storeData.balance || 0) >= sup.price;
-      const statusBadge = sup.isInstantRush
-        ? (activeCount > 0 ? `🔥 高峰生效中 · 剩 ${activeCount} 单` : `主动触发 · ¥${sup.price}`)
-        : (activeCount > 0 ? `生效中 · 剩余 ${activeCount} 次` : `可重复进货 · ¥${sup.price}`);
       return `
         <article class="almanac-card ${activeCount > 0 ? 'is-owned' : ''}">
           <div class="almanac-card-head">
@@ -2874,8 +2984,8 @@ function renderAlmanac() {
           </div>
           <p class="almanac-story">${sup.desc}</p>
           <div class="almanac-meta-row">
-            <span class="badge-pill-supply">${statusBadge}</span>
-            <button class="btn-primary btn-sm" data-buy-supply="${sup.id}" ${canAfford ? '' : 'disabled'}>${canAfford ? (sup.isInstantRush ? `摇铃 ¥${sup.price}` : `进货 ¥${sup.price}`) : `还差 ¥${sup.price - (storeData.balance || 0)}`}</button>
+            <span class="badge-pill-supply">${activeCount > 0 ? `生效中 · 剩余 ${activeCount} 次` : `可重复进货 · ¥${sup.price}`}</span>
+            <button class="btn-primary btn-sm" data-buy-supply="${sup.id}" ${canAfford ? '' : 'disabled'}>${canAfford ? `进货 ¥${sup.price}` : `还差 ¥${sup.price - (storeData.balance || 0)}`}</button>
           </div>
         </article>
       `;
@@ -2907,7 +3017,7 @@ function renderAlmanac() {
     dom.almanacContent.innerHTML = `
       <div class="almanac-section-divider">
         <span>街角进货补给（经营策略）</span>
-        <span>随时可买，立即提升收益、招揽新客或主动点亮高峰</span>
+        <span>随时可买，立即提升接下来数单收益或招揽新客</span>
       </div>
       ${supplyCards}
       <div class="almanac-section-divider">
@@ -2959,7 +3069,7 @@ function renderAlmanac() {
               <div class="letter-avatar">${letter.avatar}</div>
               <div>
                 <h3 class="almanac-title">${letter.title}</h3>
-                <p class="almanac-sub">寄件人：${letter.from || letter.sender || '街角邻居'}</p>
+                <p class="almanac-sub">寄件人：${letter.from}</p>
               </div>
             </div>
             <p class="letter-body">${letter.body}</p>
@@ -2981,41 +3091,8 @@ function renderAlmanac() {
       btn.addEventListener('click', () => replyToLetter(btn.dataset.replyLetter, Number(btn.dataset.replyIdx)));
     });
   } else if (state.almanacTab === 'stories') {
-    const doneArcIds = new Set(storeData.claimedStoryArcs || []);
-    const doneCount = STORY_ARCS.filter((a) => doneArcIds.has(a.id)).length;
-    const storyFilterDefs = [
-      { id: 'all', label: `全部 (${STORY_ARCS.length})` },
-      { id: 'ongoing', label: `进行中 (${STORY_ARCS.length - doneCount})` },
-      { id: 'done', label: `已完结 (${doneCount})` }
-    ];
-    const filteredArcs = STORY_ARCS.filter((arc) => {
-      const done = doneArcIds.has(arc.id);
-      if (state.storyAlmanacFilter === 'ongoing') return !done;
-      if (state.storyAlmanacFilter === 'done') return done;
-      return true;
-    }).sort((a, b) => {
-      const aDone = doneArcIds.has(a.id) ? 1 : 0;
-      const bDone = doneArcIds.has(b.id) ? 1 : 0;
-      if (aDone !== bDone) return aDone - bDone;
-      const aMet = a.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length / a.cast.length;
-      const bMet = b.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length / b.cast.length;
-      return bMet - aMet;
-    });
-    const storyFilterHtml = `
-      <div class="almanac-filter-bar">
-        <div class="almanac-filter-pills">
-          ${storyFilterDefs
-            .map(
-              (f) => `<button class="filter-chip ${state.storyAlmanacFilter === f.id ? 'is-active' : ''}" type="button" data-story-filter="${f.id}">${f.label}</button>`
-            )
-            .join('')}
-        </div>
-      </div>
-    `;
-    const arcCardsHtml = filteredArcs.length === 0
-      ? `<article class="almanac-card"><h3 class="almanac-title">当前筛选下暂无连载</h3><p class="almanac-story">回柜台迎接更多街坊邻居，解锁新的《街角连载》故事吧！</p></article>`
-      : filteredArcs.map((arc) => {
-      const completed = doneArcIds.has(arc.id);
+    dom.almanacContent.innerHTML = STORY_ARCS.map((arc) => {
+      const completed = (storeData.claimedStoryArcs || []).includes(arc.id);
       const metInArc = arc.cast.filter((cid) => Boolean(storeData.metCustomers?.[cid])).length;
       const chaptersHtml = arc.chapters.map((ch, idx) => {
         const unlocked = ch.need.every((cid) => Boolean(storeData.metCustomers?.[cid]));
@@ -3046,13 +3123,6 @@ function renderAlmanac() {
         </article>
       `;
     }).join('');
-    dom.almanacContent.innerHTML = storyFilterHtml + arcCardsHtml;
-    dom.almanacContent.querySelectorAll('[data-story-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.storyAlmanacFilter = btn.dataset.storyFilter;
-        renderAlmanac();
-      });
-    });
   } else if (state.almanacTab === 'combos') {
     dom.almanacContent.innerHTML = COMBOS.map((combo) => {
       const found = storeData.discoveredCombos.includes(combo.id);
@@ -3151,9 +3221,15 @@ function renderAlmanac() {
             <span>光顾 ${record.count} 次${storyProgress}</span>
             <span>${matchMap[record.bestMatch]}</span>
           </div>
+          ${record.count >= 2 && (REVISIT_STORIES[c.id] || (record.count >= 3 && CHAPTER3_STORIES[c.id])) ? `
+          <details class="almanac-story-replay">
+            <summary>📖 回看已解锁熟客故事</summary>
+            ${REVISIT_STORIES[c.id] ? `<div class="story-replay-item"><strong>第二幕 · 熟客重逢</strong><p>${REVISIT_STORIES[c.id].request}</p><p class="story-replay-reply">${REVISIT_STORIES[c.id].perfectReply}</p></div>` : ''}
+            ${record.count >= 3 && CHAPTER3_STORIES[c.id] ? `<div class="story-replay-item"><strong>第三幕 · 街角老友记</strong><p>${CHAPTER3_STORIES[c.id].request}</p><p class="story-replay-reply">${CHAPTER3_STORIES[c.id].perfectReply}</p></div>` : ''}
+          </details>` : ''}
           <div class="almanac-card-actions">
             <button class="btn-invite-guest ${state.invitedCustomerId === c.id ? 'is-queued' : ''}" type="button" data-invite-customer="${c.id}">
-              ${state.invitedCustomerId === c.id ? '✓ 已预约下一位（点击取消）' : '🔔 预约下一位来店'}
+              ${state.invitedCustomerId === c.id ? '✓ 已预约下一位来店' : '🔔 预约下一位来店'}
             </button>
           </div>
         </article>
@@ -3171,13 +3247,6 @@ function renderAlmanac() {
         const cid = btn.dataset.inviteCustomer;
         const target = CUSTOMERS.find((c) => c.id === cid);
         if (!target) return;
-        if (state.invitedCustomerId === cid) {
-          state.invitedCustomerId = null;
-          syncCounterLiveStrip();
-          renderAlmanac();
-          showToast(`已取消「${target.name}」的预约。`);
-          return;
-        }
         state.invitedCustomerId = cid;
         syncCounterLiveStrip();
         switchMode('counter');
@@ -3316,13 +3385,7 @@ function renderAlmanac() {
       reader.onload = () => {
         try {
           storeData = importSaveJSON(String(reader.result));
-          state.invitedCustomerId = null;
-          state.currentCustomerWasInvited = false;
-          syncStoreDecorations();
-          syncCounterLiveStrip();
           updateHeaderAndLedger();
-          renderShelf();
-          renderTray();
           renderAlmanac();
           showToast('存档已成功恢复！欢迎回到你的便利店');
         } catch (err) {
@@ -3343,7 +3406,6 @@ function renderAlmanac() {
       state.confirmResetPending = false;
       storeData = resetStoreData();
       state.currentCustomer = null;
-      state.customerServed = false;
       state.activeCounterEvent = null;
       state.trayItemIds = [];
       state.trayHeated = false;
@@ -3352,18 +3414,7 @@ function renderAlmanac() {
       state.rushActive = false;
       state.rushStep = 0;
       state.rushPerfects = 0;
-      state.rushHourLeft = 0;
-      state.guestsSinceRushHour = 0;
-      state.invitedCustomerId = null;
-      state.currentCustomerWasInvited = false;
-      dom.customerStage.classList.add('is-hidden');
-      dom.eventStage.classList.add('is-hidden');
-      dom.idleCounter.classList.remove('is-hidden');
-      syncStoreDecorations();
-      syncCounterLiveStrip();
       updateHeaderAndLedger();
-      renderShelf();
-      renderTray();
       renderAlmanac();
       showToast('已重置为全新小店，祝你重新开张大吉！');
     });
@@ -3589,6 +3640,42 @@ function init() {
   if (dom.gachaOpenBtn) {
     dom.gachaOpenBtn.addEventListener('click', openGachaModal);
   }
+  if (dom.fortuneBtn) {
+    dom.fortuneBtn.addEventListener('click', handleDrawFortune);
+  }
+  if (dom.decorOmikujiBox) {
+    dom.decorOmikujiBox.addEventListener('click', handleDrawFortune);
+  }
+  if (dom.themeToggleBtn) {
+    dom.themeToggleBtn.addEventListener('click', cycleStoreTheme);
+  }
+  if (dom.milestoneGiftBtn) {
+    dom.milestoneGiftBtn.addEventListener('click', handleClaimMilestoneGift);
+  }
+  if (dom.decorVinylWall) {
+    dom.decorVinylWall.addEventListener('click', () => {
+      audioEngine.playEventChime();
+      showToast('💿 黑胶唱片陈列墙正在轻柔旋转：黄金套餐或绝配可获 +¥3 旋律小费！');
+    });
+  }
+  if (dom.spotlightBtn) {
+    dom.spotlightBtn.addEventListener('click', handleQuickAddSpotlight);
+  }
+  if (dom.decorNeonOpen) {
+    dom.decorNeonOpen.addEventListener('click', () => {
+      dom.decorNeonOpen.classList.toggle('is-pulse-fast');
+      audioEngine.playScanBeep();
+      showToast('✨ 24H 霓虹营业灯牌流光闪烁：售出今日特推商品额外 +¥2 招牌小费！');
+    });
+  }
+  if (dom.decorCatCushion) {
+    dom.decorCatCushion.addEventListener('click', () => {
+      audioEngine.playWarmFeedback();
+      showToast('🐾 轻轻拍了拍暖绒店猫窝垫，暖呼呼的！萌宠与深夜访客额外 +¥3 治愈小费！');
+    });
+  }
+  syncStoreTheme();
+  pickNextSpotlightItem();
   if (dom.closeGachaModalBtn) {
     dom.closeGachaModalBtn.addEventListener('click', closeGachaModal);
   }

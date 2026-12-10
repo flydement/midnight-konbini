@@ -2,10 +2,10 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, CUSTOMERS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS } from './data.js?v=23';
+import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS, DAILY_FORTUNES } from './data.js?v=23';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
+const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan', 'starlight_postman', 'clockmaker_wu', 'lantern_keeper', 'star_cartographer'];
 
 export function todayKey() {
   const d = new Date();
@@ -55,6 +55,14 @@ function defaultState() {
     icedCount: 0,
     rushHoursTriggered: 0,
     invitedVisits: 0,
+    fortuneDraws: 0,
+    dailyFortune: null,
+    storeTheme: 'classic',
+    milestoneProgress: 0,
+    milestonesClaimed: 0,
+    bestSingleOrder: 0,
+    bestStreak: 0,
+    spotlightSold: 0,
     eventsResolved: 0,
     rushWins: 0,
     supplyUses: 0,
@@ -275,7 +283,10 @@ export function checkAndUnlockSpecials(data) {
     { id: 'paper_crane', check: () => bestFriendCount >= 3 || perfectGuestCount >= 8, name: '装满愿望的千纸鹤瓶' },
     { id: 'firefly_lamp', check: () => (data.repliedLetters || []).length >= 3, name: '萤火提灯玻璃瓶' },
     { id: 'moonlight_musicbox', check: () => (data.gachaSpins || 0) >= 5 || (data.collectedCharms || []).length >= 6, name: '月光街角八音盒' },
-    { id: 'aurora_snowglobe', check: () => (data.servedCount || 0) >= 35 || (data.collectedCharms || []).length >= 8, name: '装满极光雪夜的水晶球' }
+    { id: 'aurora_snowglobe', check: () => (data.servedCount || 0) >= 35 || (data.collectedCharms || []).length >= 8, name: '装满极光雪夜的水晶球' },
+    { id: 'nebula_hourglass', check: () => (data.fortuneDraws || 0) >= 3 || Object.keys(data.metCustomers || {}).length >= 35, name: '盛满星云流沙的玻璃沙漏' },
+    { id: 'prism_kaleidoscope', check: () => (data.milestonesClaimed || 0) >= 1 || Object.keys(data.metCustomers || {}).length >= 40, name: '装满街灯倒影的万花筒' },
+    { id: 'moonstone_windbell', check: () => (data.milestonesClaimed || 0) >= 4 || (data.spotlightSold || 0) >= 3, name: '月光石星夜风铃坠' }
   ];
 
   curioRules.forEach((rule) => {
@@ -292,7 +303,10 @@ export function checkAndUnlockSpecials(data) {
     { id: 'neon_bento', check: () => (data.eventsResolved || 0) >= 2, name: '霓虹夜宵关东煮寿喜锅' },
     { id: 'midnight_ramen_pot', check: () => (data.rushWins || 0) >= 1, name: '深夜暖心拉面小火锅' },
     { id: 'starry_tiramisu', check: () => (data.collectedCharms || []).length >= 4, name: '星夜海盐提拉米苏' },
-    { id: 'sakura_bento', check: () => (data.totalRevenue || 0) >= 2200 || (data.ownedUpgrades || []).length >= 12, name: '星光鳗鱼玉子烧御膳' }
+    { id: 'sakura_bento', check: () => (data.totalRevenue || 0) >= 2200 || (data.ownedUpgrades || []).length >= 12, name: '星光鳗鱼玉子烧御膳' },
+    { id: 'midnight_sukiyaki_set', check: () => (data.rushHoursTriggered || 0) >= 2 || (data.servedCount || 0) >= 50, name: '霜降和牛月见寿喜烧锅' },
+    { id: 'aurora_ramen_banquet', check: () => (data.milestonesClaimed || 0) >= 2 || (data.totalRevenue || 0) >= 3500, name: '极光蟹黄溏心拉面御膳' },
+    { id: 'starlight_sukiyaki_pot', check: () => (data.spotlightSold || 0) >= 5 || (data.totalRevenue || 0) >= 4200, name: '星夜和牛寿喜锅御膳' }
   ];
 
   signatureRules.forEach((rule) => {
@@ -303,6 +317,51 @@ export function checkAndUnlockSpecials(data) {
   });
 
   return newlyUnlocked;
+}
+
+export function getTodayFortune(data) {
+  const today = todayKey();
+  if (!data?.dailyFortune || data.dailyFortune.date !== today) return null;
+  return DAILY_FORTUNES.find((f) => f.id === data.dailyFortune.id) || null;
+}
+
+export function drawDailyFortune(data) {
+  const existing = getTodayFortune(data);
+  if (existing) return { alreadyDrawn: true, fortune: existing };
+  const pick = DAILY_FORTUNES[Math.floor(Math.random() * DAILY_FORTUNES.length)];
+  data.dailyFortune = { date: todayKey(), id: pick.id };
+  data.fortuneDraws = (data.fortuneDraws || 0) + 1;
+  const newlyUnlocked = checkAndUnlockSpecials(data);
+  saveStoreData(data);
+  return { alreadyDrawn: false, fortune: pick, newlyUnlocked };
+}
+
+
+export function claimMilestoneGift(data) {
+  if ((data.milestoneProgress || 0) < 5) {
+    return { ok: false };
+  }
+  data.milestoneProgress -= 5;
+  data.milestonesClaimed = (data.milestonesClaimed || 0) + 1;
+  const roll = Math.random();
+  let message = '';
+  if (roll < 0.35) {
+    const coins = 22 + Math.floor(Math.random() * 8);
+    data.balance = (data.balance || 0) + coins;
+    message = `🎁 拆开满5单营业礼盒：获得 ¥${coins} 街角分红零钱！`;
+  } else if (roll < 0.68) {
+    data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 1;
+    data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 2;
+    message = '🎁 拆开满5单营业礼盒：获得「🪧 招客立牌 ×1」与「🍲 秘制高汤 ×2」！';
+  } else {
+    data.balance = (data.balance || 0) + 16;
+    data.activeBuffs.lucky_bell = (data.activeBuffs.lucky_bell || 0) + 2;
+    data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 1;
+    message = '🎁 拆开满5单营业礼盒：获得 ¥16 零钱 +「🎐 祈愿风铃 ×2」+「🎁 暖光礼袋 ×1」！';
+  }
+  const newlyUnlocked = checkAndUnlockSpecials(data);
+  saveStoreData(data);
+  return { ok: true, message, newlyUnlocked };
 }
 
 export function getFreeGachaLeft(data) {
@@ -323,8 +382,7 @@ export function spinGachaCapsule(data) {
   const usedFree = freeLeft > 0;
   const spinCost = usedFree ? 0 : 25;
   if (!usedFree && (data.balance || 0) < spinCost) {
-    const msg = '可用零钱不足 ¥25，接待客人或安静值班攒点零钱再来吧！';
-    return { ok: false, error: msg, reason: msg };
+    return { ok: false, reason: '可用零钱不足 ¥25，接待客人或安静值班攒点零钱再来吧！' };
   }
 
   if (usedFree) {
@@ -335,14 +393,12 @@ export function spinGachaCapsule(data) {
 
   data.gachaSpins = (data.gachaSpins || 0) + 1;
   if (!Array.isArray(data.collectedCharms)) data.collectedCharms = [];
-  if (!data.activeBuffs || typeof data.activeBuffs !== 'object') data.activeBuffs = {};
 
   const charm = CAPSULE_CHARMS[Math.floor(Math.random() * CAPSULE_CHARMS.length)];
   const isDuplicate = data.collectedCharms.includes(charm.id);
-  const isNew = !isDuplicate;
   let dupRewardText = '';
 
-  if (isNew) {
+  if (!isDuplicate) {
     data.collectedCharms.push(charm.id);
   } else {
     if (Math.random() < 0.65) {
@@ -373,12 +429,10 @@ export function spinGachaCapsule(data) {
   return {
     ok: true,
     charm,
-    isNew,
     isDuplicate,
     usedFree,
     spinCost,
     cashback,
-    duplicateNote: dupRewardText,
     dupRewardText,
     newlyUnlocked
   };
