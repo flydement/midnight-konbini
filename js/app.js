@@ -25,7 +25,7 @@ import {
   MAILBOX_LETTERS,
   CAPSULE_CHARMS,
   STORE_THEMES
-} from './data.js?v=23';
+} from './data.js?v=24';
 import { audioEngine } from './audio.js?v=12';
 import { WindowScene } from './scene.js?v=16';
 import {
@@ -54,7 +54,7 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=23';
+} from './storage.js?v=24';
 import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=16';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'yoyo', 'tangyuan', 'zhima']);
@@ -3670,7 +3670,7 @@ function init() {
   }
   if (dom.decorCatCushion) {
     dom.decorCatCushion.addEventListener('click', () => {
-      audioEngine.playWarmFeedback();
+      audioEngine.playLuckyCatChime();
       showToast('🐾 轻轻拍了拍暖绒店猫窝垫，暖呼呼的！萌宠与深夜访客额外 +¥3 治愈小费！');
     });
   }
