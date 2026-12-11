@@ -2614,6 +2614,24 @@ export const ACHIEVEMENTS = [
     name: '街角史诗收藏家',
     desc: '完成 12 条及以上「街角连载故事」终章',
     check: (d) => (d.claimedStoryArcs || []).length >= 12
+  },
+  {
+    id: 'craft_first',
+    name: '深夜料理人',
+    desc: '在「🧪 深夜研味工坊」研发并发现 1 道隐藏神仙吃法',
+    check: (d) => (d.discoveredRecipes || []).length >= 1
+  },
+  {
+    id: 'craft_5',
+    name: '街角研发大师',
+    desc: '累计发现 5 道及以上便利店隐藏神仙吃法',
+    check: (d) => (d.discoveredRecipes || []).length >= 5
+  },
+  {
+    id: 'commission_3',
+    name: '街角团单王',
+    desc: '累计交付 3 笔及以上「📋 街角限时团单」',
+    check: (d) => (d.commissionsCompleted || 0) >= 3
   }
 ];
 
@@ -5706,3 +5724,246 @@ export const STORE_THEMES = [
   { id: 'aurora_blue', label: '北境极光', icon: '🌌' },
   { id: 'retro_amber', label: '昭和琥珀', icon: '🎞️' }
 ];
+
+// ============================================================================
+// 🧪 v29 深夜研味工坊 · 便利店隐藏神仙吃法（10 道隐藏特调配方）
+// ============================================================================
+
+export const CRAFT_METHODS = [
+  { id: 'bake', label: '微波炙烤', icon: '🔥', desc: '激出高汤鲜味与酥香焦边' },
+  { id: 'shake', label: '碎冰摇匀', icon: '🧊', desc: '打出绵密奶泡与冰爽分层' },
+  { id: 'drizzle', label: '桂花蜜淋酱', icon: '🍯', desc: '收尾淋上温润琥珀桂花蜜' }
+];
+
+export const SECRET_RECIPES = [
+  {
+    id: 'recipe_oden_ochazuke',
+    name: '炙烤溏心饭团高汤泡饭',
+    icon: '🍲',
+    ingredients: ['oden', 'onigiri'],
+    method: 'bake',
+    bonus: 14,
+    desc: '把炙烤饭团轻压进滚烫关东煮昆布高汤里，海苔与溏心蛋瞬间化开，深夜胃袋被温柔接住。',
+    hint: '「关东煮」遇上「饭团」，再送进微波炉炙烤回温…'
+  },
+  {
+    id: 'recipe_pudding_affogato',
+    name: '冰火焦糖布丁厚乳拿铁',
+    icon: '🍮',
+    ingredients: ['black_coffee', 'pudding'],
+    method: 'shake',
+    bonus: 14,
+    desc: '把整颗海盐焦糖布丁捣碎摇进冷萃黑咖啡，微苦咖啡与丝滑布丁在碎冰里化出阿芙佳朵般的厚乳香。',
+    hint: '「午夜冷萃黑咖啡」摇入一颗甜丝丝的「焦糖布丁」…'
+  },
+  {
+    id: 'recipe_peach_matcha_fizz',
+    name: '桂花蜜白桃抹茶冰茶',
+    icon: '🍑',
+    ingredients: ['peach_soda', 'matcha_latte'],
+    method: 'drizzle',
+    bonus: 13,
+    desc: '粉嫩白桃气泡与宇治抹茶在杯中划出双层夕阳渐变，收尾淋上一勺琥珀桂花蜜，清甜又解乏。',
+    hint: '「白桃气泡苏打」撞色「宇治抹茶拿铁」，用桂花蜜收尾…'
+  },
+  {
+    id: 'recipe_sweet_croissant_tart',
+    name: '焦糖黄油烤红薯可颂塔',
+    icon: '🥐',
+    ingredients: ['sweet_potato', 'croissant'],
+    method: 'drizzle',
+    bonus: 14,
+    desc: '剖开十六层酥皮可颂塞入滚烫流心红薯泥，淋上温热桂花焦糖蜜，咬下去外酥内糯香气炸开。',
+    hint: '「烤红薯」夹进「黄油可颂」，再淋上一勺桂花蜜…'
+  },
+  {
+    id: 'recipe_ginger_yuzu_brew',
+    name: '热姜汁柚子双倍暖身饮',
+    icon: '🍋',
+    ingredients: ['ginger_cola', 'yuzu_tea'],
+    method: 'bake',
+    bonus: 13,
+    desc: '姜汁微辛撞上晶莹蜂蜜柚子果肉，经微波加热收拢香气，雨夜喝一口从喉咙暖到指尖。',
+    hint: '「热柠檬姜汁可乐」融合「热蜂蜜柚子茶」，微火炙烤升温…'
+  },
+  {
+    id: 'recipe_berry_basque_cup',
+    name: '巴斯克草莓奶油冻杯',
+    icon: '🍓',
+    ingredients: ['strawberry_sando', 'cheesecake'],
+    method: 'shake',
+    bonus: 15,
+    desc: '半熟巴斯克奶酪与草莓鲜奶油在冰杯中摇出绵密冻霜，一口同时吃到焦香奶酪与酸甜果粒。',
+    hint: '「草莓鲜奶油三明治」搭配「半熟巴斯克」，碎冰轻摇…'
+  },
+  {
+    id: 'recipe_mentaiko_corn_ramen',
+    name: '明太子玉米豚骨拌面',
+    icon: '🍜',
+    ingredients: ['ramen_cup', 'corn_cup'],
+    method: 'bake',
+    bonus: 15,
+    desc: '倒出半碗浓汤，把奶油明太子烤玉米铺满豚骨拉面炙烤收汁，奶香咸鲜让人连碗底都不放过。',
+    hint: '「豚骨拉面杯」遇上「明太子烤玉米杯」，微波炙烤收汁…'
+  },
+  {
+    id: 'recipe_melon_cloud_float',
+    name: '蜜瓜奶油云朵漂浮饮',
+    icon: '🍈',
+    ingredients: ['melon_soda', 'hot_milk'],
+    method: 'shake',
+    bonus: 13,
+    desc: '将北海道鲜奶打发成轻盈奶云浮在翡翠蜜瓜苏打顶层，复古昭和咖啡馆里的梦幻口感瞬间复刻。',
+    hint: '「蜜瓜冰淇淋苏打」与「北海道鲜奶」，碎冰摇出云朵层…'
+  },
+  {
+    id: 'recipe_sesame_oat_latte',
+    name: '黑芝麻大福燕麦热拿铁',
+    icon: '🍡',
+    ingredients: ['daifuku', 'oat_latte'],
+    method: 'drizzle',
+    bonus: 14,
+    desc: '现磨黑芝麻大福浸润进醇厚燕麦焦糖拿铁，再淋一圈桂花蜜，谷物、坚果与糯香层层叠叠。',
+    hint: '「黑芝麻大福」搭配「燕麦焦糖拿铁」，桂花蜜淋酱提香…'
+  },
+  {
+    id: 'recipe_tako_teriyaki_don',
+    name: '柴鱼照烧章鱼鸡排盖饭',
+    icon: '🍱',
+    ingredients: ['takoyaki', 'bento'],
+    method: 'bake',
+    bonus: 16,
+    desc: '把会跳舞的柴鱼章鱼小丸子铺满照烧鸡排便当再炙烤一次，酱汁渗入热米饭，深夜饱腹感拉满！',
+    hint: '「章鱼小丸子」盖在「照烧鸡排便当」上，微波炙烤融香…'
+  }
+];
+
+export const CRAFT_POOL_IDS = SECRET_RECIPES.flatMap((r) => r.ingredients);
+
+// ============================================================================
+// 📋 v29 街角限时团单委托（6 笔街坊团购委托，循环接单赢奖金与经营补给）
+// ============================================================================
+
+export const STREET_COMMISSIONS = [
+  {
+    id: 'comm_cinema',
+    icon: '🎬',
+    title: '露天电影加餐团单',
+    reward: 45,
+    rewardLabel: '+¥45 · 🎁暖光礼袋×1',
+    rewardSupply: { key: 'gift_bag', count: 1 },
+    goals: [
+      {
+        label: '热食结账',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((i) => i.shelf === 'hot')
+      },
+      {
+        label: '微波加热',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasHeated)
+      }
+    ]
+  },
+  {
+    id: 'comm_office',
+    icon: '☕',
+    title: '写字楼深夜提神外送',
+    reward: 45,
+    rewardLabel: '+¥45 · 🍲秘制高汤×1',
+    rewardSupply: { key: 'dashi_pack', count: 1 },
+    goals: [
+      {
+        label: '冷饮结账',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((i) => i.shelf === 'cold')
+      },
+      {
+        label: '现调加冰',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasIced)
+      }
+    ]
+  },
+  {
+    id: 'comm_teaparty',
+    icon: '🍰',
+    title: '街坊茶话会甜点拼盘',
+    reward: 50,
+    rewardLabel: '+¥50 · 🪧招客立牌×1',
+    rewardSupply: { key: 'signboard', count: 1 },
+    goals: [
+      {
+        label: '甜点烘焙结账',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((i) => i.shelf === 'bakery')
+      },
+      {
+        label: '触发黄金套餐',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.hasCombo)
+      }
+    ]
+  },
+  {
+    id: 'comm_wordofmouth',
+    icon: '🐾',
+    title: '街角暖心口碑团购',
+    reward: 42,
+    rewardLabel: '+¥42 · 🎐祈愿风铃×1',
+    rewardSupply: { key: 'lucky_bell', count: 1 },
+    goals: [
+      {
+        label: '正中下怀结账',
+        target: 2,
+        check: (e) => e.type === 'checkout' && e.matchType === 'perfect'
+      },
+      {
+        label: '亲切聊两句',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.chatted)
+      }
+    ]
+  },
+  {
+    id: 'comm_craft_tasting',
+    icon: '🧪',
+    title: '深夜手作特调品鉴单',
+    reward: 55,
+    rewardLabel: '+¥55 · 🔥深夜高峰+2单',
+    rewardSupply: { rushOrders: 2 },
+    goals: [
+      {
+        label: '完成深夜研味',
+        target: 1,
+        check: (e) => e.type === 'craft'
+      },
+      {
+        label: '接待任意客人',
+        target: 2,
+        check: (e) => e.type === 'checkout'
+      }
+    ]
+  },
+  {
+    id: 'comm_late_supply',
+    icon: '✨',
+    title: '晚归补给综合小团单',
+    reward: 48,
+    rewardLabel: '+¥48 · 🕯奇遇双倍×1',
+    rewardSupply: { key: 'event_double_tip', count: 1 },
+    goals: [
+      {
+        label: '杂货或奇物结账',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((i) => i.shelf === 'sundries' || i.shelf === 'special')
+      },
+      {
+        label: '单笔购满2件',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.length >= 2
+      }
+    ]
+  }
+];
+

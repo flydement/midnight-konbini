@@ -215,6 +215,17 @@ class KonbiniAudio {
     this.playTone(1318.51, 0.16, 0.36, 'triangle', 0.065);
   }
 
+  // Warm sparkling 4-note chime for Midnight Craft Lab & Group Commissions
+  playCraftChime() {
+    const notes = [
+      { f: 523.25, t: 0.0, d: 0.18, type: 'triangle', g: 0.06 },
+      { f: 659.25, t: 0.08, d: 0.2, type: 'sine', g: 0.062 },
+      { f: 783.99, t: 0.16, d: 0.24, type: 'sine', g: 0.065 },
+      { f: 1046.5, t: 0.25, d: 0.48, type: 'triangle', g: 0.072 }
+    ];
+    notes.forEach((n) => this.playTone(n.f, n.t, n.d, n.type, n.g));
+  }
+
   playSoftChord() {
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;

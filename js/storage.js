@@ -2,7 +2,19 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { CUSTOMERS, ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS, DAILY_FORTUNES } from './data.js?v=28';
+import {
+  CUSTOMERS,
+  ITEMS,
+  STORE_LEVELS,
+  DAILY_TASKS,
+  STORY_ARCS,
+  ACHIEVEMENTS,
+  MAILBOX_LETTERS,
+  CAPSULE_CHARMS,
+  DAILY_FORTUNES,
+  SECRET_RECIPES,
+  STREET_COMMISSIONS
+} from './data.js?v=29';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -42,6 +54,14 @@ function defaultBuffs() {
   };
 }
 
+function createCommissionState(index = 0) {
+  const spec = STREET_COMMISSIONS[index % STREET_COMMISSIONS.length];
+  return {
+    id: spec.id,
+    progress: spec.goals.map(() => 0)
+  };
+}
+
 function defaultState() {
   const today = todayKey();
   return {
@@ -78,6 +98,14 @@ function defaultState() {
     activeBuffs: defaultBuffs(),
     ownedUpgrades: [],
     discoveredCombos: [],
+    discoveredRecipes: [],
+    craftCount: 0,
+    craftedServedCount: 0,
+    freeCraftDate: today,
+    freeCraftUsedToday: 0,
+    activeCraftDish: null,
+    activeCommission: createCommissionState(0),
+    commissionsCompleted: 0,
     unlockedSignatures: [],
     claimedStoryArcs: [],
     unlockedAchievements: [],
@@ -103,6 +131,7 @@ export function normalizeStoreData(parsed) {
   if (typeof parsed?.balance !== 'number') merged.balance = merged.totalRevenue || 0;
   if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
   if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
+  if (!Array.isArray(merged.discoveredRecipes)) merged.discoveredRecipes = [];
   if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
   if (!Array.isArray(merged.claimedStoryArcs)) merged.claimedStoryArcs = [];
   if (!Array.isArray(parsed?.unlockedAchievements)) {
@@ -117,6 +146,31 @@ export function normalizeStoreData(parsed) {
   if (merged.freeGachaDate !== today) {
     merged.freeGachaDate = today;
     merged.freeGachaUsedToday = 0;
+  }
+  if (typeof merged.craftCount !== 'number') merged.craftCount = 0;
+  if (typeof merged.craftedServedCount !== 'number') merged.craftedServedCount = 0;
+  if (typeof merged.commissionsCompleted !== 'number') merged.commissionsCompleted = 0;
+  if (merged.freeCraftDate !== today) {
+    merged.freeCraftDate = today;
+    merged.freeCraftUsedToday = 0;
+  }
+  if (
+    !merged.activeCraftDish ||
+    typeof merged.activeCraftDish !== 'object' ||
+    typeof merged.activeCraftDish.name !== 'string' ||
+    typeof merged.activeCraftDish.bonus !== 'number'
+  ) {
+    merged.activeCraftDish = null;
+  }
+  const commSpec = STREET_COMMISSIONS.find((c) => c.id === merged.activeCommission?.id);
+  if (!commSpec) {
+    merged.activeCommission = createCommissionState(merged.commissionsCompleted || 0);
+  } else {
+    const rawProg = Array.isArray(merged.activeCommission.progress) ? merged.activeCommission.progress : [];
+    merged.activeCommission = {
+      id: commSpec.id,
+      progress: commSpec.goals.map((g, i) => Math.max(0, Math.min(g.target, Number(rawProg[i]) || 0)))
+    };
   }
   if (typeof merged.autoBell !== 'boolean') merged.autoBell = false;
   if (typeof merged.compactDecor !== 'boolean') merged.compactDecor = false;
@@ -189,6 +243,12 @@ export function rolloverDailyStateIfNeeded(data) {
   if (data.freeGachaDate !== today) {
     data.freeGachaDate = today;
     data.freeGachaUsedToday = 0;
+    changed = true;
+  }
+
+  if (data.freeCraftDate !== today) {
+    data.freeCraftDate = today;
+    data.freeCraftUsedToday = 0;
     changed = true;
   }
 
@@ -552,6 +612,182 @@ export function claimDailyLuckyBag(data) {
   return message;
 }
 
+export function getFreeCraftLeft(data) {
+  const today = todayKey();
+  const used = data.freeCraftDate === today ? (data.freeCraftUsedToday || 0) : 0;
+  return Math.max(0, 1 - used);
+}
+
+export function brewSecretRecipe(data, itemIdA, itemIdB, methodId) {
+  if (!itemIdA || !itemIdB || itemIdA === itemIdB || !methodId) {
+    return { ok: false, reason: '请先选择 2 件不同的便利店食材和 1 种调制技法！' };
+  }
+  const today = todayKey();
+  if (data.freeCraftDate !== today) {
+    data.freeCraftDate = today;
+    data.freeCraftUsedToday = 0;
+  }
+  if (!Array.isArray(data.discoveredRecipes)) data.discoveredRecipes = [];
+
+  const pairMatch = (recipe) =>
+    recipe.ingredients.includes(itemIdA) && recipe.ingredients.includes(itemIdB);
+
+  const exact = SECRET_RECIPES.find((r) => pairMatch(r) && r.method === methodId);
+  if (!exact) {
+    const nearMatch = SECRET_RECIPES.find((r) => pairMatch(r));
+    if (nearMatch) {
+      return {
+        ok: true,
+        matched: false,
+        nearMatch: true,
+        tastingNote: '这两种食材组合绝佳！但收尾技法还差一点火候，换另一种技法再试一次（不消耗免费次数或零钱）～',
+        hintText: ''
+      };
+    }
+    const undiscovered = SECRET_RECIPES.filter((r) => !data.discoveredRecipes.includes(r.id));
+    const pool = undiscovered.length > 0 ? undiscovered : SECRET_RECIPES;
+    const clueRecipe = pool[Math.floor(Math.random() * pool.length)];
+    return {
+      ok: true,
+      matched: false,
+      nearMatch: false,
+      tastingNote: '调出了一杯颇有创意的实验夜宵，这次不算研发消耗～',
+      hintText: `💡 灵感线索：${clueRecipe.hint}`
+    };
+  }
+
+  const freeLeft = getFreeCraftLeft(data);
+  const usedFree = freeLeft > 0;
+  const cost = usedFree ? 0 : 10;
+  if (!usedFree && (data.balance || 0) < cost) {
+    return {
+      ok: false,
+      reason: '今日免费研味已用完，再次调配需 ¥10 食材费；接待客人攒点零钱再来吧！'
+    };
+  }
+
+  if (usedFree) {
+    data.freeCraftUsedToday = (data.freeCraftUsedToday || 0) + 1;
+  } else {
+    data.balance -= cost;
+  }
+
+  data.craftCount = (data.craftCount || 0) + 1;
+  const isNewDiscovery = !data.discoveredRecipes.includes(exact.id);
+  let discoveryBonus = 0;
+  if (isNewDiscovery) {
+    data.discoveredRecipes.push(exact.id);
+    discoveryBonus = 25;
+    data.balance = (data.balance || 0) + discoveryBonus;
+  }
+
+  const replacedPrev = Boolean(data.activeCraftDish);
+  data.activeCraftDish = {
+    recipeId: exact.id,
+    name: exact.name,
+    icon: exact.icon,
+    bonus: exact.bonus
+  };
+
+  const commRes = advanceCommission(data, { type: 'craft' });
+  const newlyUnlocked = checkAndUnlockSpecials(data);
+  saveStoreData(data);
+
+  return {
+    ok: true,
+    matched: true,
+    recipe: exact,
+    isNewDiscovery,
+    discoveryBonus,
+    usedFree,
+    cost,
+    replacedPrev,
+    commissionCompleted: commRes.justCompleted,
+    newlyUnlocked
+  };
+}
+
+export function getActiveCommissionInfo(data) {
+  let spec = STREET_COMMISSIONS.find((c) => c.id === data?.activeCommission?.id);
+  if (!spec) {
+    spec = STREET_COMMISSIONS[(data?.commissionsCompleted || 0) % STREET_COMMISSIONS.length];
+    if (data) {
+      data.activeCommission = {
+        id: spec.id,
+        progress: spec.goals.map(() => 0)
+      };
+    }
+  }
+  const rawProg = Array.isArray(data?.activeCommission?.progress) ? data.activeCommission.progress : [];
+  const goals = spec.goals.map((g, idx) => {
+    const current = Math.max(0, Math.min(g.target, Number(rawProg[idx]) || 0));
+    return {
+      label: g.label,
+      target: g.target,
+      current,
+      done: current >= g.target
+    };
+  });
+  return {
+    spec,
+    goals,
+    allDone: goals.every((g) => g.done)
+  };
+}
+
+export function advanceCommission(data, eventPayload) {
+  const info = getActiveCommissionInfo(data);
+  const wasAllDone = info.allDone;
+  let progressed = false;
+
+  info.spec.goals.forEach((g, idx) => {
+    const curr = data.activeCommission.progress[idx] || 0;
+    if (curr < g.target && g.check(eventPayload)) {
+      data.activeCommission.progress[idx] = curr + 1;
+      progressed = true;
+    }
+  });
+
+  const nowInfo = getActiveCommissionInfo(data);
+  return {
+    progressed,
+    justCompleted: !wasAllDone && nowInfo.allDone,
+    spec: nowInfo.spec
+  };
+}
+
+export function claimActiveCommission(data) {
+  const info = getActiveCommissionInfo(data);
+  if (!info.allDone) {
+    return { ok: false };
+  }
+  const spec = info.spec;
+  data.balance = (data.balance || 0) + spec.reward;
+  let rushOrders = 0;
+  if (spec.rewardSupply?.key && spec.rewardSupply?.count) {
+    data.activeBuffs[spec.rewardSupply.key] = (data.activeBuffs[spec.rewardSupply.key] || 0) + spec.rewardSupply.count;
+  }
+  if (spec.rewardSupply?.rushOrders) {
+    rushOrders = spec.rewardSupply.rushOrders;
+  }
+
+  data.commissionsCompleted = (data.commissionsCompleted || 0) + 1;
+  const currIdx = STREET_COMMISSIONS.findIndex((c) => c.id === spec.id);
+  const nextIdx = ((currIdx >= 0 ? currIdx : 0) + 1) % STREET_COMMISSIONS.length;
+  data.activeCommission = createCommissionState(nextIdx);
+  const nextSpec = STREET_COMMISSIONS[nextIdx];
+  const newlyUnlocked = checkAndUnlockSpecials(data);
+  saveStoreData(data);
+
+  return {
+    ok: true,
+    claimedSpec: spec,
+    nextSpec,
+    rushOrders,
+    newlyUnlocked
+  };
+}
+
 export function resetStoreData() {
   const fresh = defaultState();
   saveStoreData(fresh);
@@ -571,7 +807,16 @@ export function exportSaveJSON(data) {
 
 export function importSaveJSON(rawText) {
   const parsed = JSON.parse(rawText);
-  if (!parsed || typeof parsed !== 'object' || typeof parsed.servedCount !== 'number') {
+  const hasKnownSaveField =
+    parsed &&
+    typeof parsed === 'object' &&
+    !Array.isArray(parsed) &&
+    (typeof parsed.servedCount === 'number' ||
+      typeof parsed.totalRevenue === 'number' ||
+      typeof parsed.balance === 'number' ||
+      typeof parsed.shopTitle === 'string' ||
+      (parsed.metCustomers && typeof parsed.metCustomers === 'object'));
+  if (!hasKnownSaveField) {
     throw new Error('无效的便利店存档文件');
   }
   const merged = normalizeStoreData(parsed);

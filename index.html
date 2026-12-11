@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待60位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角扭蛋机、每日御神签、营业礼盒、三连单挑战、街角信箱、26个随机小插曲、37组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待60位拥有多段故事与羁绊的奇妙路人，体验深夜研味工坊（10道隐藏神仙吃法）、街角限时团单、微波加热、冷饮加冰、街角扭蛋机、每日御神签、营业礼盒、三连单挑战、街角信箱与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=28" />
+  <link rel="stylesheet" href="./styles/main.css?v=29" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -419,6 +419,7 @@
                 <span class="chalkboard-desc" id="eventDesc">窗外雨势渐大，递出「热食柜」或晴雨伞额外 +¥3 暖心加成</span>
               </div>
               <div class="chalkboard-actions">
+                <button class="btn-craft btn-xs" id="craftLabBtn" type="button" title="快捷键 R：深夜研味工坊，组合 2 件商品与技法发现便利店隐藏神仙吃法">🧪 深夜研味</button>
                 <button class="btn-fortune btn-xs" id="fortuneBtn" type="button" title="抽取今日街角御神签，获得全天专属营业加成">🎋 今日运势</button>
                 <button class="btn-milestone btn-xs" id="milestoneGiftBtn" type="button" title="每接待 5 位客人可拆开一次营业分红礼盒">🎁 礼盒 0/5</button>
                 <button class="btn-spotlight btn-xs" id="spotlightBtn" type="button" title="点击一键将当前店长特推商品加入托盘（结账 +¥4）">✨ 特推</button>
@@ -429,6 +430,7 @@
               </div>
             </div>
             <div class="active-buffs-strip is-hidden" id="activeBuffsStrip" aria-label="生效中的经营补给"></div>
+            <div class="commission-bar" id="commissionBar" aria-label="街角限时团单委托"></div>
             <div class="daily-tasks-strip" id="dailyTasksStrip" aria-label="今日营业小目标"></div>
           </div>
 
@@ -461,7 +463,7 @@
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
-          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Q 一键搭配 · Enter 结账 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
+          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Q 一键搭配 · Enter 结账 · R 研味 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
         </div>
 
         <!-- Cash Register & Thermal Receipt Printer -->
@@ -548,14 +550,14 @@
         <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
 
         <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (18)</button>
+          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 (27)</button>
           <button class="subtab-btn" data-almanac-tab="mailbox">📮 街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
-          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (12)</button>
-          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (22)</button>
-          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (40)</button>
-          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (68)</button>
+          <button class="subtab-btn" data-almanac-tab="stories">街角连载 (22)</button>
+          <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (37)</button>
+          <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (60)</button>
+          <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (92)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (27)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (45)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
@@ -636,10 +638,60 @@
       </div>
     </div>
 
+    <!-- Midnight Craft Lab Modal (v29: Secret Konbini Recipes) -->
+    <div class="receipt-modal is-hidden" id="craftModal" role="dialog" aria-modal="true" aria-labelledby="craftModalTitle">
+      <div class="receipt-modal-backdrop" id="craftModalBackdrop"></div>
+      <div class="receipt-modal-sheet craft-modal-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="craftModalTitle">🧪 深夜研味工坊 · 隐藏神仙吃法</span>
+          <button class="btn-ghost btn-xs" id="closeCraftModalBtn" type="button">关闭</button>
+        </div>
+        <div class="receipt-modal-body craft-modal-body">
+          <p class="gacha-subtitle" id="craftFreeInfo">选 2 件便利店食材 + 1 种收尾技法调制隐藏吃法！每日免费 1 次（之后 ¥10），首创发现奖 ¥25，试错不扣费。</p>
+
+          <div class="craft-active-banner is-hidden" id="craftActiveDishBanner"></div>
+
+          <div class="craft-workbench">
+            <div class="craft-slots-row">
+              <button class="craft-slot-pill" id="craftSlotA" type="button" title="点击清空食材槽 1">
+                <span class="craft-slot-tag">食材 1</span>
+                <span class="craft-slot-val">点击下方挑选</span>
+              </button>
+              <span class="craft-plus" aria-hidden="true">+</span>
+              <button class="craft-slot-pill" id="craftSlotB" type="button" title="点击清空食材槽 2">
+                <span class="craft-slot-tag">食材 2</span>
+                <span class="craft-slot-val">点击下方挑选</span>
+              </button>
+            </div>
+
+            <div class="craft-method-row" id="craftMethodRow" role="group" aria-label="选择调制技法"></div>
+
+            <button class="btn-primary btn-full" id="craftBrewBtn" type="button" disabled>✨ 开始深夜调制</button>
+          </div>
+
+          <div class="gacha-result-box craft-result-box" id="craftResultBox">
+            <p class="gacha-result-placeholder">挑选 2 件合拍食材与收尾技法，调制成功即可摆上柜台招待下一位客人！</p>
+          </div>
+
+          <div class="gacha-grid-head">
+            <span>研味食材架（点击选入/取消）</span>
+            <span class="craft-pool-tip">20 款基础食材</span>
+          </div>
+          <div class="craft-ing-grid" id="craftIngGrid"></div>
+
+          <div class="gacha-grid-head">
+            <span>隐藏神仙吃法图鉴（已发现可一键复刻）</span>
+            <span id="craftRecipeCount">0 / 10</span>
+          </div>
+          <div class="craft-recipe-grid" id="craftRecipeGrid"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Toast Notification -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=28"></script>
+  <script type="module" src="./js/app.js?v=29"></script>
 </body>
 </html>

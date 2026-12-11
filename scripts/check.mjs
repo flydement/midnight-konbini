@@ -49,8 +49,8 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=28 consistency check
-const expectedVer = 'v=28';
+// 3. Cache-busting ?v=29 consistency check
+const expectedVer = 'v=29';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -103,7 +103,10 @@ const {
   ACHIEVEMENTS,
   STORY_ARCS,
   MAILBOX_LETTERS,
-  CAPSULE_CHARMS
+  CAPSULE_CHARMS,
+  CRAFT_METHODS,
+  SECRET_RECIPES,
+  STREET_COMMISSIONS
 } = dataMod;
 
 function assertUniqueIds(list, label) {
@@ -125,12 +128,16 @@ assertUniqueIds(ACHIEVEMENTS, 'ACHIEVEMENTS');
 assertUniqueIds(STORY_ARCS, 'STORY_ARCS');
 assertUniqueIds(MAILBOX_LETTERS, 'MAILBOX_LETTERS');
 assertUniqueIds(CAPSULE_CHARMS, 'CAPSULE_CHARMS');
+assertUniqueIds(CRAFT_METHODS, 'CRAFT_METHODS');
+assertUniqueIds(SECRET_RECIPES, 'SECRET_RECIPES');
+assertUniqueIds(STREET_COMMISSIONS, 'STREET_COMMISSIONS');
 
 if (CUSTOMERS.length !== 60) {
   fail(`Expected 60 customers, got ${CUSTOMERS.length}`);
 }
 
 const itemMap = new Map(ITEMS.map((it) => [it.id, it]));
+const methodSet = new Set(CRAFT_METHODS.map((m) => m.id));
 const validShelves = new Set(['hot', 'bakery', 'cold', 'sundries', 'special']);
 const badShelfItems = ITEMS.filter((it) => !validShelves.has(it.shelf));
 if (badShelfItems.length > 0) {
@@ -139,15 +146,15 @@ if (badShelfItems.length > 0) {
 
 const badCustomerRefs = [];
 for (const c of CUSTOMERS) {
-  if (!Array.isArray(c.favorites) || c.favorites.length === 0) {
-    badCustomerRefs.push(`${c.id}: empty favorites`);
+  if (!Array.isArray(c.perfectItems) || c.perfectItems.length === 0) {
+    badCustomerRefs.push(`${c.id}: empty perfectItems`);
   }
-  for (const id of [...(c.favorites || []), ...(c.goodItems || [])]) {
+  for (const id of [...(c.perfectItems || []), ...(c.warmItems || [])]) {
     if (!itemMap.has(id)) badCustomerRefs.push(`${c.id} -> unknown item ${id}`);
   }
 }
 if (badCustomerRefs.length === 0) {
-  ok('All customer favorite/goodItem references are valid');
+  ok('All customer perfectItems/warmItems references are valid');
 } else {
   fail(`Invalid customer item refs: ${badCustomerRefs.join('; ')}`);
 }
@@ -155,12 +162,13 @@ if (badCustomerRefs.length === 0) {
 const deadCombos = [];
 for (const combo of COMBOS) {
   let triggered = false;
-  if (Array.isArray(combo.itemIds) && combo.itemIds.length >= 2) {
-    triggered = combo.itemIds.every((id) => itemMap.has(id));
+  if (Array.isArray(combo.quickItems) && combo.quickItems.length >= 2) {
+    const validIds = combo.quickItems.every((id) => itemMap.has(id));
+    triggered = validIds && (typeof combo.match !== 'function' || Boolean(combo.match(combo.quickItems)));
   } else if (typeof combo.match === 'function') {
     for (let i = 0; i < ITEMS.length && !triggered; i++) {
       for (let j = i + 1; j < ITEMS.length && !triggered; j++) {
-        if (combo.match([ITEMS[i], ITEMS[j]], { heated: true, iced: true })) {
+        if (combo.match([ITEMS[i].id, ITEMS[j].id])) {
           triggered = true;
         }
       }
@@ -174,7 +182,28 @@ if (deadCombos.length === 0) {
   fail(`Unreachable combos: ${deadCombos.join(', ')}`);
 }
 
-// 6. storage.js normalization & midnight rollover tests
+const badRecipes = [];
+for (const r of SECRET_RECIPES) {
+  if (!Array.isArray(r.ingredients) || r.ingredients.length !== 2 || r.ingredients[0] === r.ingredients[1]) {
+    badRecipes.push(`${r.id}: must have 2 distinct ingredients`);
+  } else {
+    for (const id of r.ingredients) {
+      const it = itemMap.get(id);
+      if (!it) badRecipes.push(`${r.id}: unknown ingredient ${id}`);
+      else if (it.isSignature || it.isCurio) badRecipes.push(`${r.id}: ingredient ${id} must be base unlocked item`);
+    }
+  }
+  if (!methodSet.has(r.method)) {
+    badRecipes.push(`${r.id}: unknown method ${r.method}`);
+  }
+}
+if (badRecipes.length === 0) {
+  ok(`All ${SECRET_RECIPES.length} secret craft recipes are valid and base-craftable`);
+} else {
+  fail(`Invalid secret recipes: ${badRecipes.join('; ')}`);
+}
+
+// 6. storage.js normalization, midnight rollover, Craft Lab & Commission tests
 const memStorage = new Map();
 globalThis.localStorage = {
   getItem: (k) => (memStorage.has(k) ? memStorage.get(k) : null),
@@ -183,22 +212,31 @@ globalThis.localStorage = {
 };
 
 const storageMod = await import(pathToFileURL(path.join(ROOT, 'js/storage.js')).href);
-const { importSaveJSON, rolloverDailyStateIfNeeded, todayKey } = storageMod;
+const {
+  importSaveJSON,
+  rolloverDailyStateIfNeeded,
+  todayKey,
+  brewSecretRecipe,
+  advanceCommission,
+  claimActiveCommission,
+  getActiveCommissionInfo
+} = storageMod;
 
 try {
   const legacyJson = JSON.stringify({
     shopTitle: '旧版微光小店',
     totalRevenue: 120,
     balance: 50,
-    metCustomers: { linchuan: { visits: 2 } }
+    metCustomers: { linchuan: { count: 2 } }
   });
   const imported = importSaveJSON(legacyJson);
   if (
     imported.shopTitle === '旧版微光小店' &&
     imported.compactDecor === false &&
-    Array.isArray(imported.dailyTasks) &&
-    imported.dailyTasks.length === 3 &&
-    Array.isArray(imported.capsuleCharms)
+    imported.dailyTasksState?.date === todayKey() &&
+    Array.isArray(imported.collectedCharms) &&
+    Array.isArray(imported.discoveredRecipes) &&
+    imported.activeCommission?.id === STREET_COMMISSIONS[0].id
   ) {
     ok('storage.importSaveJSON normalizes legacy/partial saves');
   } else {
@@ -224,14 +262,13 @@ try {
 try {
   const data = storageMod.loadStoreData();
   data.dailySpecialDate = '2000-01-01';
-  data.dailyTasksDate = '2000-01-01';
-  data.dailyTasks = [{ id: 'old', done: true, claimed: true }];
-  data.dailyGachaDate = '2000-01-01';
-  data.dailyFreeGachaUsed = 1;
-  data.dailyFortuneDate = '2000-01-01';
-  data.dailyFortuneId = 'old_fortune';
-  data.lastVisitDate = '2000-01-01';
-  const prevDays = data.daysOpened;
+  data.dailyTasksState = { date: '2000-01-01', served: 5, perfects: 2, heated: 1, iced: 1, combos: 1, claimedIds: ['serve_3'] };
+  data.freeGachaDate = '2000-01-01';
+  data.freeGachaUsedToday = 1;
+  data.freeCraftDate = '2000-01-01';
+  data.freeCraftUsedToday = 1;
+  data.dailyFortune = { date: '2000-01-01', id: 'daikichi_gold' };
+  data.visitDays = ['2000-01-01'];
 
   const rolled = rolloverDailyStateIfNeeded(data);
   const rolledAgain = rolloverDailyStateIfNeeded(data);
@@ -240,10 +277,12 @@ try {
     rolled === true &&
     rolledAgain === false &&
     data.dailySpecialDate === tk &&
-    data.dailyTasksDate === tk &&
-    data.dailyFreeGachaUsed === 0 &&
-    data.dailyFortuneId === null &&
-    data.daysOpened === prevDays + 1
+    data.dailyTasksState.date === tk &&
+    data.dailyTasksState.served === 0 &&
+    data.freeGachaUsedToday === 0 &&
+    data.freeCraftUsedToday === 0 &&
+    data.dailyFortune === null &&
+    data.visitDays.length === 2
   ) {
     ok('storage.rolloverDailyStateIfNeeded rolls over daily state once per day');
   } else {
@@ -251,6 +290,50 @@ try {
   }
 } catch (err) {
   fail(`rolloverDailyStateIfNeeded test failed: ${err.message}`);
+}
+
+// 7. v29 Midnight Craft Lab & Street Commission lifecycle test
+try {
+  const data = storageMod.resetStoreData();
+  const wrongMethod = brewSecretRecipe(data, 'oden', 'onigiri', 'shake');
+  if (!wrongMethod.ok || wrongMethod.matched !== false || !wrongMethod.nearMatch || data.freeCraftUsedToday !== 0) {
+    fail('Craft Lab near-match should not consume free craft');
+  }
+  const hit = brewSecretRecipe(data, 'oden', 'onigiri', 'bake');
+  if (
+    hit.ok &&
+    hit.matched &&
+    hit.isNewDiscovery &&
+    hit.discoveryBonus === 25 &&
+    data.balance === 25 &&
+    data.activeCraftDish?.recipeId === 'recipe_oden_ochazuke' &&
+    data.discoveredRecipes.includes('recipe_oden_ochazuke')
+  ) {
+    ok('Midnight Craft Lab discovers secret recipe, awards +¥25, and sets activeCraftDish');
+  } else {
+    fail('Midnight Craft Lab brew behavior mismatch');
+  }
+
+  const hotItem = itemMap.get('oden');
+  advanceCommission(data, { type: 'checkout', items: [hotItem], wasHeated: true, wasIced: false, matchType: 'perfect', hasCombo: false, chatted: false });
+  const step2 = advanceCommission(data, { type: 'checkout', items: [hotItem], wasHeated: false, wasIced: false, matchType: 'warm', hasCombo: false, chatted: false });
+  const commInfo = getActiveCommissionInfo(data);
+  const claimed = claimActiveCommission(data);
+  if (
+    step2.justCompleted &&
+    commInfo.allDone &&
+    claimed.ok &&
+    claimed.claimedSpec.id === 'comm_cinema' &&
+    data.commissionsCompleted === 1 &&
+    data.activeCommission.id === 'comm_office' &&
+    data.activeBuffs.gift_bag === 1
+  ) {
+    ok('Neighborhood Group Commission progresses, claims rewards, and rotates to next contract');
+  } else {
+    fail('Neighborhood Group Commission lifecycle mismatch');
+  }
+} catch (err) {
+  fail(`v29 Craft/Commission test error: ${err.message}`);
 }
 
 if (failures > 0) {

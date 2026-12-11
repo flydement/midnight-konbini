@@ -24,10 +24,14 @@ import {
   DAILY_TASKS,
   MAILBOX_LETTERS,
   CAPSULE_CHARMS,
-  STORE_THEMES
-} from './data.js?v=28';
-import { audioEngine } from './audio.js?v=28';
-import { WindowScene } from './scene.js?v=28';
+  STORE_THEMES,
+  CRAFT_METHODS,
+  SECRET_RECIPES,
+  CRAFT_POOL_IDS,
+  STREET_COMMISSIONS
+} from './data.js?v=29';
+import { audioEngine } from './audio.js?v=29';
+import { WindowScene } from './scene.js?v=29';
 import {
   todayKey,
   loadStoreData,
@@ -49,14 +53,19 @@ import {
   claimDailyLuckyBag,
   getFreeGachaLeft,
   spinGachaCapsule,
+  getFreeCraftLeft,
+  brewSecretRecipe,
+  getActiveCommissionInfo,
+  advanceCommission,
+  claimActiveCommission,
   getTodayFortune,
   drawDailyFortune,
   resetStoreData,
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=28';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=28';
+} from './storage.js?v=29';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=29';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -110,6 +119,9 @@ const state = {
   rushStep: 0,
   rushPerfects: 0,
   autoBellTimer: null,
+  craftSelectedIds: [],
+  craftMethodId: 'bake',
+  craftLastResult: null,
 
   // Typewriter timer
   typeTimer: null,
@@ -186,12 +198,14 @@ const dom = {
   // Chalkboard Event, Active Buffs & Daily Tasks
   eventTitle: document.getElementById('eventTitle'),
   eventDesc: document.getElementById('eventDesc'),
+  craftLabBtn: document.getElementById('craftLabBtn'),
   gachaOpenBtn: document.getElementById('gachaOpenBtn'),
   fortuneBtn: document.getElementById('fortuneBtn'),
   dailyLuckyBagBtn: document.getElementById('dailyLuckyBagBtn'),
   rushChallengeBtn: document.getElementById('rushChallengeBtn'),
   openShopShortcutBtn: document.getElementById('openShopShortcutBtn'),
   activeBuffsStrip: document.getElementById('activeBuffsStrip'),
+  commissionBar: document.getElementById('commissionBar'),
   dailyTasksStrip: document.getElementById('dailyTasksStrip'),
 
   // Counter & Random Micro-Events
@@ -283,6 +297,20 @@ const dom = {
   closeComboModalBtn: document.getElementById('closeComboModalBtn'),
   comboModalBody: document.getElementById('comboModalBody'),
 
+  craftModal: document.getElementById('craftModal'),
+  craftModalBackdrop: document.getElementById('craftModalBackdrop'),
+  closeCraftModalBtn: document.getElementById('closeCraftModalBtn'),
+  craftFreeInfo: document.getElementById('craftFreeInfo'),
+  craftActiveDishBanner: document.getElementById('craftActiveDishBanner'),
+  craftSlotA: document.getElementById('craftSlotA'),
+  craftSlotB: document.getElementById('craftSlotB'),
+  craftMethodRow: document.getElementById('craftMethodRow'),
+  craftBrewBtn: document.getElementById('craftBrewBtn'),
+  craftResultBox: document.getElementById('craftResultBox'),
+  craftIngGrid: document.getElementById('craftIngGrid'),
+  craftRecipeCount: document.getElementById('craftRecipeCount'),
+  craftRecipeGrid: document.getElementById('craftRecipeGrid'),
+
   // Focus
   focusTotalLabel: document.getElementById('focusTotalLabel'),
   focusTimerDisplay: document.getElementById('focusTimerDisplay'),
@@ -368,7 +396,7 @@ function setDialogueTextAnimated(text) {
 
 // ---- Unified Modal Scroll Lock & Receipt Modal Sheet ----
 function syncModalScrollLock() {
-  const anyOpen = [dom.receiptModal, dom.gachaModal, dom.comboModal].some(
+  const anyOpen = [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal].some(
     (el) => el && !el.classList.contains('is-hidden')
   );
   document.body.classList.toggle('modal-open', anyOpen);
@@ -448,6 +476,9 @@ function escapeAttr(str) {
 function renderActiveBuffs() {
   const b = storeData.activeBuffs || {};
   const pills = [];
+  if (storeData.activeCraftDish) {
+    pills.push(`🧪 店长手作特调：${storeData.activeCraftDish.icon} ${storeData.activeCraftDish.name} (+¥${storeData.activeCraftDish.bonus})`);
+  }
   if (b.signboard > 0) pills.push(`🪧 招客立牌 · 剩余 ${b.signboard} 位`);
   if (b.dashi_pack > 0) pills.push(`🍲 秘制高汤 +30% · 剩余 ${b.dashi_pack} 单`);
   if (b.gift_bag > 0) pills.push(`🎁 暖光礼袋 +¥4 · 剩余 ${b.gift_bag} 单`);
@@ -465,6 +496,52 @@ function renderActiveBuffs() {
   }
 }
 
+function renderCommissionBar() {
+  if (!dom.commissionBar) return;
+  const info = getActiveCommissionInfo(storeData);
+  const { spec, goals, allDone } = info;
+  dom.commissionBar.classList.toggle('is-ready', allDone);
+  dom.commissionBar.innerHTML = `
+    <div class="commission-left">
+      <span class="commission-title">${spec.icon} 街角团单 · ${spec.title}</span>
+      <div class="commission-goals">
+        ${goals.map((g) => `
+          <span class="commission-goal-pill ${g.done ? 'is-done' : ''}">
+            ${g.done ? '✓' : '○'} ${g.label} (${g.current}/${g.target})
+          </span>
+        `).join('')}
+      </div>
+    </div>
+    <div class="commission-right">
+      ${allDone
+        ? `<button class="commission-claim-btn" type="button" data-claim-commission="1">🎁 领团单奖金 (${spec.rewardLabel})</button>`
+        : `<span class="commission-reward-tag">赏金 ${spec.rewardLabel}</span>`}
+    </div>
+  `;
+}
+
+function handleClaimCommission() {
+  const res = claimActiveCommission(storeData);
+  if (!res.ok) return;
+  if (res.rushOrders > 0) {
+    state.rushHourLeft = (state.rushHourLeft || 0) + res.rushOrders;
+    syncCounterLiveStrip();
+  }
+  const earnedAch = checkNewAchievements(false);
+  saveStoreData(storeData);
+  audioEngine.playCraftChime();
+  updateHeaderAndLedger();
+  renderShelf();
+  renderTray();
+  if (state.mode === 'almanac') renderAlmanac();
+
+  if (earnedAch.length > 0) {
+    showToast(`📋 团单「${res.claimedSpec.title}」已交付 (${res.claimedSpec.rewardLabel})，并解锁成就「${earnedAch[0].name}」+¥15！`);
+  } else {
+    showToast(`📋 团单「${res.claimedSpec.title}」交付成功！获得 ${res.claimedSpec.rewardLabel}，新团单「${res.nextSpec.title}」已接单！`);
+  }
+}
+
 function renderChalkboardAndTasks() {
   const ev = getActiveEvent();
   dom.eventTitle.textContent = ev.title;
@@ -473,6 +550,7 @@ function renderChalkboardAndTasks() {
     dom.dailyLuckyBagBtn.classList.toggle('is-hidden', !canClaimDailyLuckyBag(storeData));
   }
   renderActiveBuffs();
+  renderCommissionBar();
 
   const daily = storeData.dailyTasksState || { claimedIds: [] };
   dom.dailyTasksStrip.innerHTML = DAILY_TASKS.map((task) => {
@@ -699,6 +777,7 @@ function updateHeaderAndLedger() {
   syncStreakBadge();
   syncRushButton();
   syncGachaButton();
+  syncCraftButton();
   syncFortuneUI();
   syncMilestoneGiftUI();
   syncSpotlightUI();
@@ -839,6 +918,211 @@ function handleSpinGacha() {
   } else {
     showToast(`🎴 扭出重复挂件「${res.charm.name}」：${res.dupRewardText || '已折算零钱补偿'}`);
   }
+}
+
+// ---- v29 Midnight Craft Lab (深夜研味工坊) ----
+function syncCraftButton() {
+  if (!dom.craftLabBtn) return;
+  const freeLeft = getFreeCraftLeft(storeData);
+  const readyDish = storeData.activeCraftDish;
+  dom.craftLabBtn.classList.toggle('has-ready', Boolean(readyDish));
+  dom.craftLabBtn.classList.toggle('has-free', !readyDish && freeLeft > 0);
+  if (readyDish) {
+    dom.craftLabBtn.textContent = `🧪 待上桌 · ${readyDish.icon}`;
+  } else if (freeLeft > 0) {
+    dom.craftLabBtn.textContent = '🧪 深夜研味 (免费)';
+  } else {
+    dom.craftLabBtn.textContent = '🧪 深夜研味';
+  }
+}
+
+function renderCraftModal(lastResult = state.craftLastResult) {
+  if (!dom.craftModal) return;
+  const freeLeft = getFreeCraftLeft(storeData);
+  const discovered = new Set(storeData.discoveredRecipes || []);
+  const itemMap = new Map(ITEMS.map((it) => [it.id, it]));
+  const methodMap = new Map(CRAFT_METHODS.map((m) => [m.id, m]));
+
+  dom.craftFreeInfo.textContent =
+    freeLeft > 0
+      ? '今日免费研味剩余 1/1 次（之后调制仅需 ¥10）；首创发现隐藏吃法奖 +¥25，试错完全不扣费！'
+      : `今日免费研味已用完，再次调制/复刻需 ¥10 食材费（当前零钱 ¥${storeData.balance || 0}）；首创发现奖 +¥25，试错不扣费。`;
+
+  if (storeData.activeCraftDish) {
+    const d = storeData.activeCraftDish;
+    dom.craftActiveDishBanner.classList.remove('is-hidden');
+    dom.craftActiveDishBanner.innerHTML = `
+      <span>🍽️ 柜台已备好特调：<strong>${d.icon} ${d.name}</strong></span>
+      <span>下笔结账自动招待 <strong>+¥${d.bonus}</strong> &amp; 羁绊+1</span>
+    `;
+  } else {
+    dom.craftActiveDishBanner.classList.add('is-hidden');
+    dom.craftActiveDishBanner.innerHTML = '';
+  }
+
+  const slotItemA = state.craftSelectedIds[0] ? itemMap.get(state.craftSelectedIds[0]) : null;
+  const slotItemB = state.craftSelectedIds[1] ? itemMap.get(state.craftSelectedIds[1]) : null;
+  dom.craftSlotA.classList.toggle('is-filled', Boolean(slotItemA));
+  dom.craftSlotA.innerHTML = `
+    <span class="craft-slot-tag">食材 1${slotItemA ? '（点此清空）' : ''}</span>
+    <span class="craft-slot-val">${slotItemA ? slotItemA.name : '点击下方挑选'}</span>
+  `;
+  dom.craftSlotB.classList.toggle('is-filled', Boolean(slotItemB));
+  dom.craftSlotB.innerHTML = `
+    <span class="craft-slot-tag">食材 2${slotItemB ? '（点此清空）' : ''}</span>
+    <span class="craft-slot-val">${slotItemB ? slotItemB.name : '点击下方挑选'}</span>
+  `;
+
+  dom.craftMethodRow.innerHTML = CRAFT_METHODS.map((m) => {
+    const selected = state.craftMethodId === m.id;
+    return `
+      <button class="craft-method-btn ${selected ? 'is-selected' : ''}" type="button" data-craft-method="${m.id}">
+        <span class="craft-method-name">${m.icon} ${m.label}</span>
+        <span class="craft-method-desc">${m.desc}</span>
+      </button>
+    `;
+  }).join('');
+
+  const readyToBrew = Boolean(slotItemA && slotItemB && state.craftMethodId);
+  dom.craftBrewBtn.disabled = !readyToBrew;
+  if (!readyToBrew) {
+    dom.craftBrewBtn.textContent = '✨ 请先挑选 2 件便利店食材';
+  } else if (freeLeft > 0) {
+    dom.craftBrewBtn.textContent = '✨ 开始深夜调制（今日免费）';
+  } else {
+    dom.craftBrewBtn.textContent = '✨ 开始深夜调制（成功收 ¥10 · 试错免费）';
+  }
+
+  if (lastResult && lastResult.ok && lastResult.matched) {
+    dom.craftResultBox.classList.add('is-pop');
+    dom.craftResultBox.innerHTML = `
+      <div class="gacha-result-card">
+        <div class="gacha-result-icon">${lastResult.recipe.icon}</div>
+        <div class="gacha-result-meta">
+          <h4>${lastResult.isNewDiscovery ? '✨ 首创发现：' : '🍽️ 复刻成功：'}${lastResult.recipe.name}</h4>
+          <p>${lastResult.recipe.desc}${lastResult.discoveryBonus > 0 ? ` <strong>（首创奖金 +¥${lastResult.discoveryBonus}！）</strong>` : ''} 已摆上柜台，下笔结账自动赠送客人并额外 +¥${lastResult.recipe.bonus}！</p>
+        </div>
+      </div>
+    `;
+  } else if (lastResult && lastResult.ok && !lastResult.matched) {
+    dom.craftResultBox.classList.remove('is-pop');
+    dom.craftResultBox.innerHTML = `
+      <div class="gacha-result-card">
+        <div class="gacha-result-icon">${lastResult.nearMatch ? '🔥' : '🧪'}</div>
+        <div class="gacha-result-meta">
+          <h4>${lastResult.nearMatch ? '只差临门一脚！' : '深夜实验小试味'}</h4>
+          <p>${lastResult.tastingNote}${lastResult.hintText ? `<br/>${lastResult.hintText}` : ''}</p>
+        </div>
+      </div>
+    `;
+  } else {
+    dom.craftResultBox.classList.remove('is-pop');
+    dom.craftResultBox.innerHTML = `<p class="gacha-result-placeholder">挑选 2 件合拍食材与收尾技法，调制成功即可摆上柜台招待下一位客人！</p>`;
+  }
+
+  dom.craftIngGrid.innerHTML = CRAFT_POOL_IDS.map((id) => {
+    const it = itemMap.get(id);
+    if (!it) return '';
+    const picked = state.craftSelectedIds.includes(id);
+    return `
+      <button class="craft-ing-btn ${picked ? 'is-picked' : ''}" type="button" data-craft-ing="${id}">
+        <span class="craft-ing-icon">${it.icon}</span>
+        <span class="craft-ing-name">${it.name}</span>
+      </button>
+    `;
+  }).join('');
+
+  dom.craftRecipeCount.textContent = `${discovered.size} / ${SECRET_RECIPES.length}`;
+  dom.craftRecipeGrid.innerHTML = SECRET_RECIPES.map((r) => {
+    const owned = discovered.has(r.id);
+    const m = methodMap.get(r.method);
+    const ingNames = r.ingredients.map((id) => itemMap.get(id)?.name || id).join(' + ');
+    if (owned) {
+      return `
+        <div class="craft-recipe-card">
+          <div class="craft-recipe-top">
+            <p class="craft-recipe-title">${r.icon} ${r.name}</p>
+            <span class="craft-recipe-bonus">+¥${r.bonus}</span>
+          </div>
+          <p class="craft-recipe-meta">${ingNames} · ${m ? `${m.icon}${m.label}` : r.method}</p>
+          <button class="craft-rebrew-btn" type="button" data-rebrew-recipe="${r.id}">立即复刻上桌</button>
+        </div>
+      `;
+    }
+    return `
+      <div class="craft-recipe-card is-locked">
+        <div class="craft-recipe-top">
+          <p class="craft-recipe-title">❓ 未发现隐藏神仙吃法</p>
+          <span class="craft-recipe-bonus">+¥${r.bonus}</span>
+        </div>
+        <p class="craft-recipe-meta">💡 ${r.hint}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+function openCraftModal() {
+  state.craftLastResult = null;
+  renderCraftModal(null);
+  dom.craftModal.classList.remove('is-hidden');
+  syncModalScrollLock();
+}
+
+function closeCraftModal() {
+  dom.craftModal.classList.add('is-hidden');
+  syncModalScrollLock();
+}
+
+function toggleCraftIngredient(itemId) {
+  const idx = state.craftSelectedIds.indexOf(itemId);
+  if (idx >= 0) {
+    state.craftSelectedIds.splice(idx, 1);
+  } else if (state.craftSelectedIds.length < 2) {
+    state.craftSelectedIds.push(itemId);
+  } else {
+    state.craftSelectedIds[1] = itemId;
+  }
+  renderCraftModal(state.craftLastResult);
+}
+
+function handleBrewCraft() {
+  const [a, b] = state.craftSelectedIds;
+  const res = brewSecretRecipe(storeData, a, b, state.craftMethodId);
+  if (!res.ok) {
+    showToast(res.reason || '请先挑选 2 件食材');
+    return;
+  }
+  state.craftLastResult = res;
+
+  if (res.matched) {
+    const earnedAch = checkNewAchievements(false);
+    saveStoreData(storeData);
+    audioEngine.playCraftChime();
+    updateHeaderAndLedger();
+    renderTray();
+    renderCraftModal(res);
+
+    if (earnedAch.length > 0) {
+      showToast(`🧪 研发成功「${res.recipe.name}」并解锁成就「${earnedAch[0].name}」+¥15！`);
+    } else if (res.isNewDiscovery) {
+      showToast(`🧪 首创隐藏吃法「${res.recipe.name}」！获 +¥${res.discoveryBonus} 研发奖，下笔结账额外 +¥${res.recipe.bonus}！`);
+    } else if (res.commissionCompleted) {
+      showToast(`📋 街角团单目标已完成！回到黑板报即可领取丰厚团单奖金！`);
+    } else {
+      showToast(`🍽️ 特调「${res.recipe.name}」已摆上柜台，下笔结账自动招待客人 (+¥${res.recipe.bonus})！`);
+    }
+  } else {
+    audioEngine.playEventChime();
+    renderCraftModal(res);
+  }
+}
+
+function handleRebrewRecipe(recipeId) {
+  const recipe = SECRET_RECIPES.find((r) => r.id === recipeId);
+  if (!recipe) return;
+  state.craftSelectedIds = [...recipe.ingredients];
+  state.craftMethodId = recipe.method;
+  handleBrewCraft();
 }
 
 function triggerRevenuePop(amount) {
@@ -1519,6 +1803,9 @@ function renderTray() {
   // Live bonus preview chips on cash register
   const ev = getActiveEvent();
   const bonusPreviews = [];
+  if (storeData.activeCraftDish && items.length > 0) {
+    bonusPreviews.push(`🧪 手作特调 +¥${storeData.activeCraftDish.bonus}`);
+  }
   if (state.rushHourLeft > 0 && items.length > 0) {
     bonusPreviews.push(`🔥 深夜高峰 +50% (剩${state.rushHourLeft}单)`);
   }
@@ -2224,6 +2511,16 @@ function handleCheckout() {
     bonusReasons.push('街角口碑');
   }
 
+  // v29 Midnight Craft Lab Ready Dish (+¥13 ~ +¥16 & extra customer bond)
+  let servedCraftDish = null;
+  if (storeData.activeCraftDish) {
+    servedCraftDish = { ...storeData.activeCraftDish };
+    tipBonus += servedCraftDish.bonus;
+    bonusReasons.unshift('🧪手作特调');
+    storeData.activeCraftDish = null;
+    storeData.craftedServedCount = (storeData.craftedServedCount || 0) + 1;
+  }
+
   // Midnight Rush Hour (+50% tip & combo boost for 3 orders)
   if (state.rushHourLeft > 0) {
     const rushExtra = Math.max(2, Math.round(tipBonus * 0.5));
@@ -2290,6 +2587,7 @@ function handleCheckout() {
   dom.dialogueHints.innerHTML = `
     <span class="hint-chip">${matchLabels[matchType]}</span>
     <span class="hint-chip">实收 ¥${orderTotal}${tipBonus > 0 ? `（含 +¥${tipBonus} 加成）` : ''}</span>
+    ${servedCraftDish ? `<span class="wish-chip">🧪 手作特调：${servedCraftDish.icon}${servedCraftDish.name} +¥${servedCraftDish.bonus}</span>` : ''}
     ${fulfilledWish ? `<span class="wish-chip">⭐ 心愿达成 +¥${wishRewardAmt}</span>` : ''}
     ${activeCombo ? `<span class="hint-chip">✨ ${activeCombo.name}</span>` : ''}
   `;
@@ -2330,6 +2628,15 @@ function handleCheckout() {
   if (wasIced) daily.iced = (daily.iced || 0) + 1;
   if (activeCombo) daily.combos += 1;
   const claimedTasks = checkAndClaimDailyTasks(storeData);
+  const commRes = advanceCommission(storeData, {
+    type: 'checkout',
+    items,
+    wasHeated,
+    wasIced,
+    matchType,
+    hasCombo: Boolean(activeCombo),
+    chatted: state.chattedThisTurn
+  });
 
   const prev = storeData.metCustomers[customer.id] || { count: 0, bestMatch: 'curious', perfectCount: 0, favoriteItems: [] };
   const rank = { curious: 1, warm: 2, perfect: 3 };
@@ -2341,7 +2648,7 @@ function handleCheckout() {
   storeData.metCustomers[customer.id] = {
     count: prev.count + 1,
     bestMatch: rank[matchType] > rank[prev.bestMatch] ? matchType : prev.bestMatch,
-    perfectCount: prevPerfectCount + (matchType === 'perfect' ? 1 : 0),
+    perfectCount: prevPerfectCount + (matchType === 'perfect' ? 1 : 0) + (servedCraftDish ? 1 : 0),
     favoriteItems: Array.from(discoveredFavs)
   };
 
@@ -2440,6 +2747,8 @@ function handleCheckout() {
 
   if (rushToast) {
     showToast(rushToast);
+  } else if (commRes.justCompleted) {
+    showToast(`📋 街角团单「${commRes.spec.title}」已完成！点击黑板报按钮领取 ${commRes.spec.rewardLabel}！`);
   } else if (completedArcs.length > 0) {
     showToast(`📖 街角连载终章达成：「${completedArcs[0].title}」奖金 +¥${completedArcs[0].reward}！`);
   } else if (triggeredViral) {
@@ -2457,6 +2766,8 @@ function handleCheckout() {
     showToast(`🏆 解锁成就「${earnedAch[0].name}」${earnedAch.length > 1 ? `等 ${earnedAch.length} 枚` : ''}，奖金 +¥${earnedAch.length * 15}！`);
   } else if (newlyDiscoveredCombo) {
     showToast(`发现隐藏黄金套餐：「${newlyDiscoveredCombo}」(+¥${activeCombo.bonus})`);
+  } else if (servedCraftDish) {
+    showToast(`🧪 ${customer.name} 对店长手作「${servedCraftDish.name}」赞不绝口（+¥${servedCraftDish.bonus} & 羁绊+1）！`);
   } else if (matchType === 'perfect' && !wasAlreadyPerfect) {
     showToast(`${customer.name} 在「留言便签墙」留下了手写便签！`);
   }
@@ -2481,6 +2792,8 @@ function printDailyReport() {
       { name: '今日接待人次', priceText: `${todayCount} 位` },
       { name: '累计总营业额', priceText: `¥${storeData.totalRevenue || 0}` },
       { name: '黄金套餐发现', priceText: `${storeData.discoveredCombos.length} / ${COMBOS.length}` },
+      { name: '隐藏神仙吃法', priceText: `${(storeData.discoveredRecipes || []).length} / ${SECRET_RECIPES.length}` },
+      { name: '街角团单交付', priceText: `${storeData.commissionsCompleted || 0} 笔` },
       { name: '单笔最高营收', priceText: `¥${storeData.bestSingleOrder || 0}` },
       { name: '最高连绝配', priceText: `${storeData.bestStreak || 0} 连` },
       { name: '店长特推售出', priceText: `${storeData.spotlightSold || 0} 次` },
@@ -3152,6 +3465,7 @@ function renderAlmanacCompletion() {
   const categories = [
     { label: '顾客', current: Object.keys(storeData.metCustomers || {}).length, total: CUSTOMERS.length },
     { label: '套餐', current: (storeData.discoveredCombos || []).length, total: COMBOS.length },
+    { label: '隐藏配方', current: (storeData.discoveredRecipes || []).length, total: SECRET_RECIPES.length },
     { label: '商品奇物', current: ITEMS.filter(isItemUnlocked).length, total: ITEMS.length },
     { label: '扭蛋挂件', current: (storeData.collectedCharms || []).length, total: CAPSULE_CHARMS.length },
     { label: '永久装潢', current: (storeData.ownedUpgrades || []).length, total: UPGRADES.length },
@@ -3165,7 +3479,7 @@ function renderAlmanacCompletion() {
   dom.almanacCompletionCard.innerHTML = `
     <div class="completion-head">
       <span class="completion-title">✦ 街角便利店全图鉴进度</span>
-      <span class="completion-pct">${pct}% <small>(${earned}/${total}) · 最高单笔 ¥${storeData.bestSingleOrder || 0} · 最高连绝配 ${storeData.bestStreak || 0} · 特推 ${storeData.spotlightSold || 0}次</small></span>
+      <span class="completion-pct">${pct}% <small>(${earned}/${total}) · 最高单笔 ¥${storeData.bestSingleOrder || 0} · 最高连绝配 ${storeData.bestStreak || 0} · 团单 ${storeData.commissionsCompleted || 0}笔</small></span>
     </div>
     <div class="completion-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
       <div class="completion-fill" style="width:${pct}%"></div>
@@ -3882,6 +4196,64 @@ function init() {
     btn.addEventListener('click', () => switchMode(btn.dataset.mode));
   });
 
+  if (dom.craftLabBtn) {
+    dom.craftLabBtn.addEventListener('click', openCraftModal);
+  }
+  if (dom.closeCraftModalBtn) {
+    dom.closeCraftModalBtn.addEventListener('click', closeCraftModal);
+  }
+  if (dom.craftModalBackdrop) {
+    dom.craftModalBackdrop.addEventListener('click', closeCraftModal);
+  }
+  if (dom.craftSlotA) {
+    dom.craftSlotA.addEventListener('click', () => {
+      if (state.craftSelectedIds.length > 0) {
+        state.craftSelectedIds.splice(0, 1);
+        renderCraftModal(state.craftLastResult);
+      }
+    });
+  }
+  if (dom.craftSlotB) {
+    dom.craftSlotB.addEventListener('click', () => {
+      if (state.craftSelectedIds.length > 1) {
+        state.craftSelectedIds.splice(1, 1);
+        renderCraftModal(state.craftLastResult);
+      }
+    });
+  }
+  if (dom.craftMethodRow) {
+    dom.craftMethodRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-craft-method]');
+      if (!btn || !dom.craftMethodRow.contains(btn)) return;
+      state.craftMethodId = btn.dataset.craftMethod;
+      renderCraftModal(state.craftLastResult);
+    });
+  }
+  if (dom.craftIngGrid) {
+    dom.craftIngGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-craft-ing]');
+      if (!btn || !dom.craftIngGrid.contains(btn)) return;
+      toggleCraftIngredient(btn.dataset.craftIng);
+    });
+  }
+  if (dom.craftBrewBtn) {
+    dom.craftBrewBtn.addEventListener('click', handleBrewCraft);
+  }
+  if (dom.craftRecipeGrid) {
+    dom.craftRecipeGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rebrew-recipe]');
+      if (!btn || !dom.craftRecipeGrid.contains(btn)) return;
+      handleRebrewRecipe(btn.dataset.rebrewRecipe);
+    });
+  }
+  if (dom.commissionBar) {
+    dom.commissionBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-claim-commission]');
+      if (btn && dom.commissionBar.contains(btn)) {
+        handleClaimCommission();
+      }
+    });
+  }
   if (dom.gachaOpenBtn) {
     dom.gachaOpenBtn.addEventListener('click', openGachaModal);
   }
@@ -4133,10 +4505,14 @@ function init() {
     });
   });
 
-  // Keyboard shortcuts (Space, Enter, H heat, I ice, C chat, / search, A auto-bell, Esc close/clear, 1-5 shelves)
+  // Keyboard shortcuts (Space, Enter, R craft, H heat, I ice, C chat, / search, A auto-bell, Esc close/clear, 1-5 shelves)
   const shelfOrder = ['hot', 'bakery', 'cold', 'sundries', 'special'];
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (dom.craftModal && !dom.craftModal.classList.contains('is-hidden')) {
+        closeCraftModal();
+        return;
+      }
       if (dom.comboModal && !dom.comboModal.classList.contains('is-hidden')) {
         closeComboModal();
         return;
@@ -4170,6 +4546,13 @@ function init() {
     if (e.key === '/' && dom.shelfSearchInput) {
       e.preventDefault();
       dom.shelfSearchInput.focus();
+    } else if (key === 'r') {
+      e.preventDefault();
+      if (dom.craftModal && !dom.craftModal.classList.contains('is-hidden')) {
+        closeCraftModal();
+      } else {
+        openCraftModal();
+      }
     } else if (key === 'q') {
       e.preventDefault();
       handleSmartMatch();
@@ -4317,6 +4700,8 @@ function init() {
       state.guestsSinceRushHour = 0;
       state.invitedCustomerId = null;
       state.currentCustomerWasInvited = false;
+      state.craftSelectedIds = [];
+      state.craftLastResult = null;
       dom.customerStage.classList.add('is-hidden');
       dom.eventStage.classList.add('is-hidden');
       dom.idleCounter.classList.remove('is-hidden');
@@ -4344,6 +4729,8 @@ function init() {
         storeData = importSaveJSON(String(reader.result));
         state.invitedCustomerId = null;
         state.currentCustomerWasInvited = false;
+        state.craftSelectedIds = [];
+        state.craftLastResult = null;
         syncStoreDecorations();
         syncCounterLiveStrip();
         syncStoreTheme();
