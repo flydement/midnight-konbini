@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待60位拥有多段故事与羁绊的奇妙路人，体验深夜研味工坊（10道隐藏神仙吃法）、街角限时团单、微波加热、冷饮加冰、街角扭蛋机、每日御神签、营业礼盒、三连单挑战、街角信箱与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待60位拥有多段故事与羁绊的奇妙路人，体验深夜研味工坊（14道隐藏神仙吃法）、街角限时团单、深夜魔法袋打包、微波加热、冷饮加冰、街角扭蛋机、每日御神签、街角信箱与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=29" />
+  <link rel="stylesheet" href="./styles/main.css?v=30" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -305,7 +305,10 @@
 
           <!-- Active Customer state -->
           <div class="customer-stage is-hidden" id="customerStage">
-            <div class="customer-portrait-wrap" id="customerPortraitWrap" aria-hidden="true"></div>
+            <div class="customer-portrait-col">
+              <span class="customer-reaction-bubble is-hidden" id="customerReactionBubble" aria-live="polite"></span>
+              <div class="customer-portrait-wrap" id="customerPortraitWrap" aria-hidden="true"></div>
+            </div>
             <div class="dialogue-box">
               <div class="dialogue-meta">
                 <span class="customer-name" id="customerName">林川</span>
@@ -463,7 +466,7 @@
           </div>
 
           <div class="goods-grid" id="goodsGrid" role="tabpanel"></div>
-          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Q 一键搭配 · Enter 结账 · R 研味 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
+          <p class="shortcut-hint-bar" aria-hidden="true">快捷键：Space 迎客 · Q 一键搭配 · Enter 结账 · R 研味 · B 魔法袋 · H 加热 · I 加冰 · C 聊两句 · / 搜商品 · A 自动迎客 · Esc 清空/关闭 · 1~5 切货架</p>
         </div>
 
         <!-- Cash Register & Thermal Receipt Printer -->
@@ -495,6 +498,7 @@
               <div class="register-sub-actions">
                 <button class="btn-warm-heat btn-sm" id="heatTrayBtn" type="button" disabled title="快捷键 H">♨ 加热 (+¥2)</button>
                 <button class="btn-cool-ice btn-sm" id="iceTrayBtn" type="button" disabled title="快捷键 I">🧊 加冰 (+¥2)</button>
+                <button class="btn-magic-bag btn-sm" id="bagTrayBtn" type="button" disabled title="快捷键 B：托盘集齐 3 件跨货架商品可打包成深夜魔法袋 (+¥8~¥10)">🛍️ 魔法袋 (+¥8)</button>
                 <button class="btn-ghost btn-sm" id="clearTrayBtn" type="button" disabled>清空</button>
               </div>
             </div>
@@ -554,10 +558,11 @@
           <button class="subtab-btn" data-almanac-tab="mailbox">📮 街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
           <button class="subtab-btn" data-almanac-tab="stories">街角连载 (22)</button>
           <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (37)</button>
+          <button class="subtab-btn" data-almanac-tab="recipes">🧪 研味食谱 (14)</button>
           <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (60)</button>
           <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (92)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (45)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (48)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
@@ -580,6 +585,7 @@
         <button class="btn-quick-combo btn-sm mobile-combo-btn is-hidden" id="mobileComboBtn" type="button" title="打开黄金套餐速选菜单">🍱 套餐</button>
         <button class="btn-warm-heat btn-sm mobile-heat-btn" id="mobileHeatBtn" type="button" disabled>♨ 加热</button>
         <button class="btn-cool-ice btn-sm mobile-heat-btn is-hidden" id="mobileIceBtn" type="button" disabled>🧊 加冰</button>
+        <button class="btn-magic-bag btn-sm mobile-heat-btn is-hidden" id="mobileBagBtn" type="button" disabled title="3件跨货架打包深夜魔法袋">🛍️ 打包</button>
         <button class="btn-secondary btn-sm is-hidden" id="mobileReceiptBtn" type="button">看小票</button>
         <button class="btn-primary btn-sm mobile-cta-btn" id="mobileMainBtn" type="button">迎接客人</button>
       </div>
@@ -675,13 +681,13 @@
 
           <div class="gacha-grid-head">
             <span>研味食材架（点击选入/取消）</span>
-            <span class="craft-pool-tip">20 款基础食材</span>
+            <span class="craft-pool-tip">28 款基础食材</span>
           </div>
           <div class="craft-ing-grid" id="craftIngGrid"></div>
 
           <div class="gacha-grid-head">
             <span>隐藏神仙吃法图鉴（已发现可一键复刻）</span>
-            <span id="craftRecipeCount">0 / 10</span>
+            <span id="craftRecipeCount">0 / 14</span>
           </div>
           <div class="craft-recipe-grid" id="craftRecipeGrid"></div>
         </div>
@@ -692,6 +698,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=29"></script>
+  <script type="module" src="./js/app.js?v=30"></script>
 </body>
 </html>

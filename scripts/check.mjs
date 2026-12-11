@@ -49,8 +49,8 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=29 consistency check
-const expectedVer = 'v=29';
+// 3. Cache-busting ?v=30 consistency check
+const expectedVer = 'v=30';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -212,6 +212,7 @@ globalThis.localStorage = {
 };
 
 const storageMod = await import(pathToFileURL(path.join(ROOT, 'js/storage.js')).href);
+const receiptMod = await import(pathToFileURL(path.join(ROOT, 'js/receipt.js')).href);
 const {
   importSaveJSON,
   rolloverDailyStateIfNeeded,
@@ -219,7 +220,8 @@ const {
   brewSecretRecipe,
   advanceCommission,
   claimActiveCommission,
-  getActiveCommissionInfo
+  getActiveCommissionInfo,
+  rerollActiveCommission
 } = storageMod;
 
 try {
@@ -267,6 +269,8 @@ try {
   data.freeGachaUsedToday = 1;
   data.freeCraftDate = '2000-01-01';
   data.freeCraftUsedToday = 1;
+  data.freeCommissionRerollDate = '2000-01-01';
+  data.freeCommissionRerollUsed = 1;
   data.dailyFortune = { date: '2000-01-01', id: 'daikichi_gold' };
   data.visitDays = ['2000-01-01'];
 
@@ -281,6 +285,7 @@ try {
     data.dailyTasksState.served === 0 &&
     data.freeGachaUsedToday === 0 &&
     data.freeCraftUsedToday === 0 &&
+    data.freeCommissionRerollUsed === 0 &&
     data.dailyFortune === null &&
     data.visitDays.length === 2
   ) {
@@ -292,7 +297,7 @@ try {
   fail(`rolloverDailyStateIfNeeded test failed: ${err.message}`);
 }
 
-// 7. v29 Midnight Craft Lab & Street Commission lifecycle test
+// 7. v29/v30 Midnight Craft Lab, Street Commission Reroll & Thermal Receipt test
 try {
   const data = storageMod.resetStoreData();
   const wrongMethod = brewSecretRecipe(data, 'oden', 'onigiri', 'shake');
@@ -315,8 +320,8 @@ try {
   }
 
   const hotItem = itemMap.get('oden');
-  advanceCommission(data, { type: 'checkout', items: [hotItem], wasHeated: true, wasIced: false, matchType: 'perfect', hasCombo: false, chatted: false });
-  const step2 = advanceCommission(data, { type: 'checkout', items: [hotItem], wasHeated: false, wasIced: false, matchType: 'warm', hasCombo: false, chatted: false });
+  advanceCommission(data, { type: 'checkout', items: [hotItem], wasHeated: true, wasIced: false, wasBagged: false, matchType: 'perfect', hasCombo: false, chatted: false });
+  const step2 = advanceCommission(data, { type: 'checkout', items: [hotItem], wasHeated: false, wasIced: false, wasBagged: false, matchType: 'warm', hasCombo: false, chatted: false });
   const commInfo = getActiveCommissionInfo(data);
   const claimed = claimActiveCommission(data);
   if (
@@ -332,8 +337,54 @@ try {
   } else {
     fail('Neighborhood Group Commission lifecycle mismatch');
   }
+
+  const rerollFree = rerollActiveCommission(data);
+  const balBeforePaid = data.balance;
+  const rerollPaid = rerollActiveCommission(data);
+  if (
+    rerollFree.ok &&
+    rerollFree.usedFree &&
+    rerollFree.nextSpec.id === 'comm_teaparty' &&
+    rerollPaid.ok &&
+    !rerollPaid.usedFree &&
+    rerollPaid.cost === 8 &&
+    data.balance === balBeforePaid - 8 &&
+    rerollPaid.nextSpec.id === 'comm_wordofmouth'
+  ) {
+    ok('Street Commission reroll uses daily free swap first, then charges ¥8');
+  } else {
+    fail('Street Commission reroll mismatch');
+  }
+
+  const rec = receiptMod.createReceiptRecord({
+    receiptNo: 1099,
+    type: 'sale',
+    shopTitle: '街角微光便利店',
+    periodLabel: '深夜',
+    weatherLabel: '窗外细雨',
+    customerName: '林川',
+    itemName: '关东煮 + 可颂 + 冰美式',
+    craftDishName: '🍲 炙烤溏心饭团高汤泡饭',
+    magicBagLabel: '三栖豪华魔法袋',
+    heated: true,
+    iced: true,
+    priceText: '¥58.00',
+    matchLabel: '★★★ 正中下怀'
+  });
+  const htmlOut = receiptMod.renderReceiptHTML(rec);
+  const textOut = receiptMod.formatReceiptText(rec);
+  if (
+    htmlOut.includes('三栖豪华魔法袋') &&
+    htmlOut.includes('炙烤溏心饭团高汤泡饭') &&
+    textOut.includes('三栖豪华魔法袋') &&
+    textOut.includes('炙烤溏心饭团高汤泡饭')
+  ) {
+    ok('Thermal receipt renders both Magic Bag & Midnight Craft Dish in HTML and text');
+  } else {
+    fail('Thermal receipt missing Magic Bag or Craft Dish lines');
+  }
 } catch (err) {
-  fail(`v29 Craft/Commission test error: ${err.message}`);
+  fail(`v30 feature test error: ${err.message}`);
 }
 
 if (failures > 0) {

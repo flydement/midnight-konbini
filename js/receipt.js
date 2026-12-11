@@ -2,7 +2,7 @@
 // Thermal Receipt Renderer & High-DPI PNG Exporter (v16: Text Copy & High-DPI PNG)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js?v=29';
+import { RECEIPT_QUOTES } from './data.js?v=30';
 
 export function formatReceiptDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -19,6 +19,8 @@ export function createReceiptRecord({
   itemName,
   lineItems,
   comboName,
+  craftDishName,
+  magicBagLabel,
   heated,
   iced,
   giftBag,
@@ -42,6 +44,8 @@ export function createReceiptRecord({
     itemName,
     lineItems: lineItems || null,
     comboName: comboName || '',
+    craftDishName: craftDishName || '',
+    magicBagLabel: magicBagLabel || '',
     heated: Boolean(heated),
     iced: Boolean(iced),
     giftBag: Boolean(giftBag),
@@ -72,7 +76,9 @@ export function formatReceiptText(receipt) {
   }
   if (receipt.heated) lines.push('· 贴心服务：♨ 微波加热');
   if (receipt.iced) lines.push('· 贴心服务：🧊 现调加冰');
+  if (receipt.magicBagLabel) lines.push(`· 魔法打包：🛍️ ${receipt.magicBagLabel}`);
   if (receipt.giftBag) lines.push('· 精致包装：🎁 暖光手提礼袋');
+  if (receipt.craftDishName) lines.push(`· 店长手作：🧪 ${receipt.craftDishName}`);
   if (receipt.comboName) lines.push(`· 黄金套餐：✨ ${receipt.comboName}`);
   if (receipt.bonusText) lines.push(`· 暖心小费：${receipt.bonusText}`);
   if (receipt.matchLabel) lines.push(`· 评价：${receipt.matchLabel}`);
@@ -144,10 +150,22 @@ export function renderReceiptHTML(receipt) {
       <span>🧊 已加冰</span>
     </div>` : ''}
 
+    ${receipt.magicBagLabel ? `
+    <div class="receipt-row" style="color:#7d4f1d;font-weight:600;">
+      <span>惜食魔法袋打包</span>
+      <span>🛍️ ${escapeHtml(receipt.magicBagLabel)}</span>
+    </div>` : ''}
+
     ${receipt.giftBag ? `
     <div class="receipt-row" style="color:#5e7045;">
       <span>精致包装</span>
       <span>🎁 暖光手提礼袋</span>
+    </div>` : ''}
+
+    ${receipt.craftDishName ? `
+    <div class="receipt-row" style="color:#2f6b47;font-weight:600;">
+      <span>店长手作特调</span>
+      <span>🧪 ${escapeHtml(receipt.craftDishName)}</span>
     </div>` : ''}
 
     ${receipt.comboName ? `
@@ -233,8 +251,14 @@ export function downloadReceiptPNG(receipt) {
   if (receipt.iced) {
     rows.push(['现调加冰摇匀服务', '🧊 已加冰']);
   }
+  if (receipt.magicBagLabel) {
+    rows.push(['惜食魔法袋打包', `🛍️ ${receipt.magicBagLabel}`]);
+  }
   if (receipt.giftBag) {
     rows.push(['精致包装', '🎁 暖光手提礼袋']);
+  }
+  if (receipt.craftDishName) {
+    rows.push(['店长手作特调', `🧪 ${receipt.craftDishName}`]);
   }
   if (receipt.comboName) {
     rows.push(['黄金套餐', receipt.comboName]);

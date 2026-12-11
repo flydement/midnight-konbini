@@ -226,6 +226,32 @@ class KonbiniAudio {
     notes.forEach((n) => this.playTone(n.f, n.t, n.d, n.type, n.g));
   }
 
+  // Crisp kraft paper rustle + warm ribbon tie chime for Midnight Magic Bag
+  playBagPackChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const buf = this.createNoiseBuffer(ctx, 'pink');
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1650, now);
+    filter.Q.value = 1.2;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.3);
+
+    this.playTone(739.99, 0.22, 0.16, 'triangle', 0.06);
+    this.playTone(1108.73, 0.32, 0.34, 'sine', 0.068);
+  }
+
   playSoftChord() {
     if (typeof document !== 'undefined' && document.hidden) return;
     if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;

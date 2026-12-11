@@ -2632,6 +2632,24 @@ export const ACHIEVEMENTS = [
     name: '街角团单王',
     desc: '累计交付 3 笔及以上「📋 街角限时团单」',
     check: (d) => (d.commissionsCompleted || 0) >= 3
+  },
+  {
+    id: 'bag_first',
+    name: '打包小能手',
+    desc: '首次将 3 件跨货架小物打包成「🛍️ 深夜魔法袋」结账',
+    check: (d) => (d.baggedCount || 0) >= 1
+  },
+  {
+    id: 'bag_5',
+    name: '惜食魔法师',
+    desc: '累计售出 5 份及以上「🛍️ 深夜魔法袋」',
+    check: (d) => (d.baggedCount || 0) >= 5
+  },
+  {
+    id: 'craft_10',
+    name: '深夜料理宗师',
+    desc: '累计研发并发现 10 道及以上便利店隐藏神仙吃法',
+    check: (d) => (d.discoveredRecipes || []).length >= 10
   }
 ];
 
@@ -4094,6 +4112,12 @@ export const SPECIAL_WISHES = [
     label: '⭐ 想和店长聊两句解闷 (+¥4)',
     bonus: 4,
     check: ({ chatted }) => chatted
+  },
+  {
+    id: 'wish_bag',
+    label: '⭐ 想打包成「🛍️ 深夜魔法袋」(+¥5)',
+    bonus: 5,
+    check: ({ wasBagged }) => Boolean(wasBagged)
   }
 ];
 
@@ -5835,13 +5859,53 @@ export const SECRET_RECIPES = [
     bonus: 16,
     desc: '把会跳舞的柴鱼章鱼小丸子铺满照烧鸡排便当再炙烤一次，酱汁渗入热米饭，深夜饱腹感拉满！',
     hint: '「章鱼小丸子」盖在「照烧鸡排便当」上，微波炙烤融香…'
+  },
+  {
+    id: 'recipe_cocoa_dorayaki',
+    name: '热融棉花糖抹茶铜锣烧',
+    icon: '🥞',
+    ingredients: ['hot_cocoa', 'dorayaki'],
+    method: 'bake',
+    bonus: 15,
+    desc: '把滚烫棉花糖热可可轻淋在微烤的抹茶红豆铜锣烧上，软绵饼皮吸满浓醇可可香，冬夜双倍治愈。',
+    hint: '「棉花糖海盐热可可」搭配「抹茶红豆铜锣烧」，微波炙烤融化…'
+  },
+  {
+    id: 'recipe_apple_yuzu_americano',
+    name: '焦糖肉桂苹果柚子美式',
+    icon: '🍎',
+    ingredients: ['apple_pie', 'iced_yuzu_americano'],
+    method: 'drizzle',
+    bonus: 15,
+    desc: '肉桂焦糖苹果派酥皮佐冰摇柚子冷萃美式，再淋一勺温润桂花蜜，果酸、焙烤咖啡与肉桂香层层绽放。',
+    hint: '「肉桂焦糖苹果派」配「冰摇柚子冷萃美式」，淋上桂花蜜…'
+  },
+  {
+    id: 'recipe_lychee_mochi_fizz',
+    name: '海盐荔枝芒果雪媚娘冰杯',
+    icon: '🍧',
+    ingredients: ['lychee_soda', 'mochi'],
+    method: 'shake',
+    bonus: 15,
+    desc: '把冰皮芒果雪媚娘轻摇入海盐荔枝冰萃气泡，果肉糯皮在碎冰里化作晶莹微光甜品冰杯！',
+    hint: '「海盐荔枝气泡」遇上「芒果雪媚娘」，碎冰轻摇融合…'
+  },
+  {
+    id: 'recipe_curry_cheese_dog',
+    name: '拉丝芝士咖喱脆热狗堡',
+    icon: '🌭',
+    ingredients: ['curry_bun', 'corn_dog'],
+    method: 'bake',
+    bonus: 16,
+    desc: '将芝士拉丝热狗棒嵌进溏心咖喱包一起微波炙烤，热辣咖喱遇上酥脆芝士丝，香得整条巷子都回头！',
+    hint: '「芝士溏心咖喱包」夹入「芝士拉丝热狗棒」，微波炙烤拉丝…'
   }
 ];
 
 export const CRAFT_POOL_IDS = SECRET_RECIPES.flatMap((r) => r.ingredients);
 
 // ============================================================================
-// 📋 v29 街角限时团单委托（6 笔街坊团购委托，循环接单赢奖金与经营补给）
+// 📋 v30 街角限时团单委托（8 笔街坊团购委托，循环接单赢奖金与经营补给）
 // ============================================================================
 
 export const STREET_COMMISSIONS = [
@@ -5962,6 +6026,46 @@ export const STREET_COMMISSIONS = [
         label: '单笔购满2件',
         target: 2,
         check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.length >= 2
+      }
+    ]
+  },
+  {
+    id: 'comm_magic_bag',
+    icon: '🛍️',
+    title: '深夜惜食魔法袋专线',
+    reward: 52,
+    rewardLabel: '+¥52 · 🍲秘制高汤×1',
+    rewardSupply: { key: 'dashi_pack', count: 1 },
+    goals: [
+      {
+        label: '打包深夜魔法袋',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasBagged)
+      },
+      {
+        label: '单笔购满3件',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.length >= 3
+      }
+    ]
+  },
+  {
+    id: 'comm_golden_pair',
+    icon: '🌟',
+    title: '街角连单金牌口碑单',
+    reward: 58,
+    rewardLabel: '+¥58 · 🔥深夜高峰+2单',
+    rewardSupply: { rushOrders: 2 },
+    goals: [
+      {
+        label: '正中下怀结账',
+        target: 2,
+        check: (e) => e.type === 'checkout' && e.matchType === 'perfect'
+      },
+      {
+        label: '触发黄金套餐',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.hasCombo)
       }
     ]
   }

@@ -14,7 +14,7 @@ import {
   DAILY_FORTUNES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=29';
+} from './data.js?v=30';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -73,6 +73,7 @@ function defaultState() {
     servedCount: 0,
     heatedCount: 0,
     icedCount: 0,
+    baggedCount: 0,
     rushHoursTriggered: 0,
     invitedVisits: 0,
     fortuneDraws: 0,
@@ -106,6 +107,8 @@ function defaultState() {
     activeCraftDish: null,
     activeCommission: createCommissionState(0),
     commissionsCompleted: 0,
+    freeCommissionRerollDate: today,
+    freeCommissionRerollUsed: 0,
     unlockedSignatures: [],
     claimedStoryArcs: [],
     unlockedAchievements: [],
@@ -154,6 +157,10 @@ export function normalizeStoreData(parsed) {
     merged.freeCraftDate = today;
     merged.freeCraftUsedToday = 0;
   }
+  if (merged.freeCommissionRerollDate !== today) {
+    merged.freeCommissionRerollDate = today;
+    merged.freeCommissionRerollUsed = 0;
+  }
   if (
     !merged.activeCraftDish ||
     typeof merged.activeCraftDish !== 'object' ||
@@ -176,6 +183,7 @@ export function normalizeStoreData(parsed) {
   if (typeof merged.compactDecor !== 'boolean') merged.compactDecor = false;
   if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
   if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
+  if (typeof merged.baggedCount !== 'number') merged.baggedCount = 0;
   if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
   if (typeof merged.rushWins !== 'number') merged.rushWins = 0;
   if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
@@ -249,6 +257,12 @@ export function rolloverDailyStateIfNeeded(data) {
   if (data.freeCraftDate !== today) {
     data.freeCraftDate = today;
     data.freeCraftUsedToday = 0;
+    changed = true;
+  }
+
+  if (data.freeCommissionRerollDate !== today) {
+    data.freeCommissionRerollDate = today;
+    data.freeCommissionRerollUsed = 0;
     changed = true;
   }
 
@@ -786,6 +800,41 @@ export function claimActiveCommission(data) {
     rushOrders,
     newlyUnlocked
   };
+}
+
+export function getFreeCommissionRerollLeft(data) {
+  const today = todayKey();
+  const used = data.freeCommissionRerollDate === today ? (data.freeCommissionRerollUsed || 0) : 0;
+  return Math.max(0, 1 - used);
+}
+
+export function rerollActiveCommission(data) {
+  const today = todayKey();
+  if (data.freeCommissionRerollDate !== today) {
+    data.freeCommissionRerollDate = today;
+    data.freeCommissionRerollUsed = 0;
+  }
+  const freeLeft = getFreeCommissionRerollLeft(data);
+  const usedFree = freeLeft > 0;
+  const cost = usedFree ? 0 : 8;
+  if (!usedFree && (data.balance || 0) < cost) {
+    return { ok: false, reason: '今日免费换单已用完，换单需 ¥8 调度费，先接待客人攒点零钱再来吧！' };
+  }
+  const info = getActiveCommissionInfo(data);
+  if (info.allDone) {
+    return { ok: false, reason: '当前团单已经达成，直接领取赏金就会自动刷新下一笔团单啦！' };
+  }
+  if (usedFree) {
+    data.freeCommissionRerollUsed = (data.freeCommissionRerollUsed || 0) + 1;
+  } else {
+    data.balance -= cost;
+  }
+  const currIdx = STREET_COMMISSIONS.findIndex((c) => c.id === info.spec.id);
+  const nextIdx = ((currIdx >= 0 ? currIdx : 0) + 1) % STREET_COMMISSIONS.length;
+  data.activeCommission = createCommissionState(nextIdx);
+  const nextSpec = STREET_COMMISSIONS[nextIdx];
+  saveStoreData(data);
+  return { ok: true, usedFree, cost, nextSpec };
 }
 
 export function resetStoreData() {

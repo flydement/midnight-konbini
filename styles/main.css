@@ -5465,3 +5465,127 @@ a:focus-visible,
   }
 }
 
+/* ==========================================================================
+   v30 Midnight Magic Bag (深夜魔法袋), Live Customer Reactions & Commission Reroll
+   ========================================================================== */
+
+.register-sub-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.btn-magic-bag {
+  appearance: none;
+  border: 1px solid rgba(230, 168, 79, 0.45);
+  background: rgba(196, 132, 62, 0.16);
+  color: #f6d598;
+  border-radius: 9px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.btn-magic-bag:hover:not(:disabled) {
+  background: rgba(230, 168, 79, 0.28);
+  color: #fff2d1;
+}
+
+.btn-magic-bag:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.btn-magic-bag.is-bagging {
+  background: rgba(230, 168, 79, 0.34);
+  border-color: var(--amber-lamp);
+  color: #fff6df;
+  animation: heatPulse 0.55s ease-in-out infinite alternate;
+}
+
+.btn-magic-bag.is-bagged {
+  background: rgba(94, 143, 107, 0.24);
+  border-color: rgba(142, 227, 164, 0.56);
+  color: #c8f5d4;
+  opacity: 0.94;
+}
+
+.btn-magic-bag.is-wish-pulse {
+  border-color: #ffd778;
+  box-shadow: 0 0 0 2px rgba(255, 215, 120, 0.28);
+  animation: luckyPulse 1.6s ease-in-out infinite;
+}
+
+.customer-portrait-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.customer-reaction-bubble {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 248, 232, 0.96);
+  border: 1px solid rgba(230, 168, 79, 0.65);
+  color: #5e3819;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  animation: fadeSlideUp 0.24s var(--ease-out);
+}
+
+button.fav-hint-chip {
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out), background 0.16s, border-color 0.16s;
+}
+
+button.fav-hint-chip:hover {
+  transform: translateY(-1px);
+  background: rgba(201, 78, 53, 0.2);
+  border-color: rgba(201, 78, 53, 0.55);
+}
+
+button.fav-hint-chip:active {
+  transform: scale(0.97);
+}
+
+.commission-reroll-btn {
+  appearance: none;
+  border: 1px solid rgba(246, 239, 226, 0.22);
+  background: rgba(246, 239, 226, 0.07);
+  color: var(--ink-secondary);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+
+.commission-reroll-btn:hover {
+  background: rgba(230, 168, 79, 0.18);
+  border-color: rgba(230, 168, 79, 0.48);
+  color: #ffe8b5;
+}
+
+@media (max-width: 680px) {
+  .customer-reaction-bubble {
+    top: -12px;
+    left: 0;
+    transform: none;
+    font-size: 0.66rem;
+    padding: 3px 8px;
+  }
+}
+
+
