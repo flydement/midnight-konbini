@@ -47,6 +47,8 @@ class KonbiniAudio {
     this.ambientEnabled = false;
     this.ambientNodes = null;
     this.chordTimer = null;
+    this.stopTimer = null;
+    this.pendingStopSources = [];
     this.chordIndex = 0;
     this.radioStation = 'rain_jazz';
     this.volumes = {
@@ -214,6 +216,7 @@ class KonbiniAudio {
   }
 
   playSoftChord() {
+    if (typeof document !== 'undefined' && document.hidden) return;
     if (!this.ambientEnabled || !this.ctx || this.volumes.music <= 0.01) return;
     const station = RADIO_STATIONS[this.radioStation] || RADIO_STATIONS.rain_jazz;
     const chord = station.chords[this.chordIndex % station.chords.length];
@@ -277,6 +280,18 @@ class KonbiniAudio {
   startAmbient() {
     const ctx = this.ensureContext();
     if (!ctx || this.ambientNodes) return;
+    if (this.stopTimer) {
+      clearTimeout(this.stopTimer);
+      this.stopTimer = null;
+    }
+    if (this.pendingStopSources.length > 0) {
+      this.pendingStopSources.forEach((s) => {
+        try {
+          s.stop();
+        } catch (_) {}
+      });
+      this.pendingStopSources = [];
+    }
 
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
@@ -359,8 +374,16 @@ class KonbiniAudio {
     masterGain.gain.setValueAtTime(masterGain.gain.value, now);
     masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
 
-    setTimeout(() => {
-      sources.forEach((s) => {
+    if (this.stopTimer) {
+      clearTimeout(this.stopTimer);
+      this.stopTimer = null;
+    }
+    this.pendingStopSources.push(...sources);
+    this.stopTimer = setTimeout(() => {
+      const toStop = this.pendingStopSources;
+      this.pendingStopSources = [];
+      this.stopTimer = null;
+      toStop.forEach((s) => {
         try {
           s.stop();
         } catch (_) {}

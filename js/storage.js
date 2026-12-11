@@ -2,10 +2,10 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS, DAILY_FORTUNES } from './data.js?v=24';
+import { CUSTOMERS, ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS, DAILY_FORTUNES } from './data.js?v=27';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
-const RARE_IDS = ['baiyu', 'jiangtang', 'mianmian', 'heijiao', 'yinhu', 'xingzhu', 'shiguang', 'shiyue', 'qinglan', 'starlight_postman', 'clockmaker_wu', 'lantern_keeper', 'star_cartographer'];
+const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
 
 export function todayKey() {
   const d = new Date();
@@ -91,8 +91,116 @@ function defaultState() {
     freeGachaDate: today,
     freeGachaUsedToday: 0,
     autoBell: false,
+    compactDecor: false,
     receipts: []
   };
+}
+
+export function normalizeStoreData(parsed) {
+  const merged = { ...defaultState(), ...(parsed || {}) };
+  const today = todayKey();
+
+  if (typeof parsed?.balance !== 'number') merged.balance = merged.totalRevenue || 0;
+  if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
+  if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
+  if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
+  if (!Array.isArray(merged.claimedStoryArcs)) merged.claimedStoryArcs = [];
+  if (!Array.isArray(parsed?.unlockedAchievements)) {
+    merged.unlockedAchievements = ACHIEVEMENTS.filter((a) => a.check(merged)).map((a) => a.id);
+  }
+  if (!Array.isArray(merged.repliedLetters)) merged.repliedLetters = [];
+  if (!Array.isArray(merged.collectedCharms)) merged.collectedCharms = [];
+  if (!Array.isArray(merged.unlockedCurios)) merged.unlockedCurios = ['courage_can', 'cloud_candy'];
+  if (!Array.isArray(merged.receipts)) merged.receipts = [];
+  if (!merged.metCustomers || typeof merged.metCustomers !== 'object') merged.metCustomers = {};
+  if (typeof merged.gachaSpins !== 'number') merged.gachaSpins = 0;
+  if (merged.freeGachaDate !== today) {
+    merged.freeGachaDate = today;
+    merged.freeGachaUsedToday = 0;
+  }
+  if (typeof merged.autoBell !== 'boolean') merged.autoBell = false;
+  if (typeof merged.compactDecor !== 'boolean') merged.compactDecor = false;
+  if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
+  if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
+  if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
+  if (typeof merged.rushWins !== 'number') merged.rushWins = 0;
+  if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
+  if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
+  if (!merged.ownerName) merged.ownerName = '值班店长';
+  if (!merged.radioStation) merged.radioStation = 'rain_jazz';
+  if (typeof merged.dailyLuckyBagDate !== 'string') merged.dailyLuckyBagDate = '';
+
+  merged.activeBuffs = { ...defaultBuffs(), ...(parsed?.activeBuffs || {}) };
+
+  if (!Array.isArray(merged.visitDays)) merged.visitDays = [today];
+  if (!merged.visitDays.includes(today)) merged.visitDays.push(today);
+
+  if (!merged.dailyRevenue || typeof merged.dailyRevenue !== 'object') merged.dailyRevenue = {};
+  if (!merged.dailyServed || typeof merged.dailyServed !== 'object') merged.dailyServed = {};
+
+  if (
+    merged.dailySpecialDate !== today ||
+    !Array.isArray(merged.dailySpecialIds) ||
+    merged.dailySpecialIds.length < 2
+  ) {
+    merged.dailySpecialDate = today;
+    merged.dailySpecialIds = pickDailySpecials();
+  }
+
+  if (!merged.dailyTasksState || merged.dailyTasksState.date !== today) {
+    merged.dailyTasksState = defaultDailyState(today);
+  } else if (typeof merged.dailyTasksState.iced !== 'number') {
+    merged.dailyTasksState.iced = 0;
+  }
+
+  checkAndCompleteStoryArcs(merged);
+  checkAndUnlockSpecials(merged);
+  return merged;
+}
+
+export function rolloverDailyStateIfNeeded(data) {
+  if (!data) return false;
+  const today = todayKey();
+  let changed = false;
+
+  if (!Array.isArray(data.visitDays)) {
+    data.visitDays = [today];
+    changed = true;
+  } else if (!data.visitDays.includes(today)) {
+    data.visitDays.push(today);
+    changed = true;
+  }
+
+  if (
+    data.dailySpecialDate !== today ||
+    !Array.isArray(data.dailySpecialIds) ||
+    data.dailySpecialIds.length < 2
+  ) {
+    data.dailySpecialDate = today;
+    data.dailySpecialIds = pickDailySpecials();
+    changed = true;
+  }
+
+  if (!data.dailyTasksState || data.dailyTasksState.date !== today) {
+    data.dailyTasksState = defaultDailyState(today);
+    changed = true;
+  }
+
+  if (data.freeGachaDate !== today) {
+    data.freeGachaDate = today;
+    data.freeGachaUsedToday = 0;
+    changed = true;
+  }
+
+  if (data.dailyFortune && data.dailyFortune.date !== today) {
+    data.dailyFortune = null;
+    changed = true;
+  }
+
+  if (changed) {
+    saveStoreData(data);
+  }
+  return changed;
 }
 
 export function loadStoreData() {
@@ -104,60 +212,7 @@ export function loadStoreData() {
       return fresh;
     }
     const parsed = JSON.parse(raw);
-    const merged = { ...defaultState(), ...parsed };
-    const today = todayKey();
-
-    if (typeof parsed.balance !== 'number') merged.balance = merged.totalRevenue || 0;
-    if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
-    if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
-    if (!Array.isArray(merged.unlockedSignatures)) merged.unlockedSignatures = [];
-    if (!Array.isArray(merged.claimedStoryArcs)) merged.claimedStoryArcs = [];
-    if (!Array.isArray(parsed.unlockedAchievements)) {
-      merged.unlockedAchievements = ACHIEVEMENTS.filter((a) => a.check(merged)).map((a) => a.id);
-    }
-    if (!Array.isArray(merged.repliedLetters)) merged.repliedLetters = [];
-    if (!Array.isArray(merged.collectedCharms)) merged.collectedCharms = [];
-    if (typeof merged.gachaSpins !== 'number') merged.gachaSpins = 0;
-    if (merged.freeGachaDate !== today) {
-      merged.freeGachaDate = today;
-      merged.freeGachaUsedToday = 0;
-    }
-    if (typeof merged.autoBell !== 'boolean') merged.autoBell = false;
-    if (typeof merged.heatedCount !== 'number') merged.heatedCount = 0;
-    if (typeof merged.icedCount !== 'number') merged.icedCount = 0;
-    if (typeof merged.eventsResolved !== 'number') merged.eventsResolved = 0;
-    if (typeof merged.rushWins !== 'number') merged.rushWins = 0;
-    if (typeof merged.supplyUses !== 'number') merged.supplyUses = 0;
-    if (!merged.shopTitle) merged.shopTitle = '街角微光便利店';
-    if (!merged.ownerName) merged.ownerName = '值班店长';
-    if (!merged.radioStation) merged.radioStation = 'rain_jazz';
-    if (typeof merged.dailyLuckyBagDate !== 'string') merged.dailyLuckyBagDate = '';
-
-    merged.activeBuffs = { ...defaultBuffs(), ...(parsed.activeBuffs || {}) };
-
-    if (!Array.isArray(merged.visitDays)) merged.visitDays = [today];
-    if (!merged.visitDays.includes(today)) merged.visitDays.push(today);
-
-    if (!merged.dailyRevenue || typeof merged.dailyRevenue !== 'object') merged.dailyRevenue = {};
-    if (!merged.dailyServed || typeof merged.dailyServed !== 'object') merged.dailyServed = {};
-
-    if (
-      merged.dailySpecialDate !== today ||
-      !Array.isArray(merged.dailySpecialIds) ||
-      merged.dailySpecialIds.length < 2
-    ) {
-      merged.dailySpecialDate = today;
-      merged.dailySpecialIds = pickDailySpecials();
-    }
-
-    if (!merged.dailyTasksState || merged.dailyTasksState.date !== today) {
-      merged.dailyTasksState = defaultDailyState(today);
-    } else if (typeof merged.dailyTasksState.iced !== 'number') {
-      merged.dailyTasksState.iced = 0;
-    }
-
-    checkAndCompleteStoryArcs(merged);
-    checkAndUnlockSpecials(merged);
+    const merged = normalizeStoreData(parsed);
     saveStoreData(merged);
     return merged;
   } catch (_) {
@@ -519,7 +574,7 @@ export function importSaveJSON(rawText) {
   if (!parsed || typeof parsed !== 'object' || typeof parsed.servedCount !== 'number') {
     throw new Error('无效的便利店存档文件');
   }
-  const merged = { ...defaultState(), ...parsed };
+  const merged = normalizeStoreData(parsed);
   saveStoreData(merged);
   return merged;
 }

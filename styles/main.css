@@ -26,8 +26,6 @@
   --amber-soft: rgba(230, 168, 79, 0.16);
   --vermilion: #c94e35;
   --vermilion-hover: #d85b42;
-  --matcha: #5e8f6b;
-  --matcha-soft: rgba(94, 143, 107, 0.18);
 
   --border-subtle: rgba(244, 236, 225, 0.1);
   --border-warm: rgba(230, 168, 79, 0.24);
@@ -38,7 +36,6 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Radii & Shadows */
-  --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 20px;
   --shadow-soft: 0 12px 32px rgba(8, 6, 4, 0.35);
@@ -112,8 +109,13 @@ input {
    Layout Shell & Header
    ========================================================================== */
 
+body.modal-open {
+  overflow: hidden;
+}
+
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 1280px;
   margin: 0 auto;
   padding: 18px 20px 44px;
@@ -433,9 +435,14 @@ input {
   z-index: 3;
   flex: 1;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
   padding: 20px 28px 18px;
+}
+
+#focusStage.stage-overlay {
+  justify-content: center;
 }
 
 /* Idle Counter Card */
@@ -4343,13 +4350,25 @@ a:focus-visible,
   50% { transform: skewX(2.5deg); opacity: 0.95; }
 }
 
+.window-stage.is-rush-hour {
+  border-color: rgba(246, 178, 76, 0.72);
+  box-shadow: 0 0 26px rgba(240, 158, 56, 0.24), var(--shadow-soft);
+}
+
 .counter-live-strip {
+  width: 100%;
+  max-width: 880px;
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   z-index: 6;
+}
+.counter-live-strip.is-hidden {
+  display: none;
 }
 .rush-hour-badge {
   display: inline-flex;
@@ -4424,11 +4443,32 @@ a:focus-visible,
   border-color: rgba(159, 227, 192, 0.65);
 }
 
+.quick-combo-fit-tag.is-perfect {
+  background: rgba(230, 168, 79, 0.24);
+  color: #ffe29e;
+  border: 1px solid rgba(230, 168, 79, 0.45);
+}
+
+.fav-hint-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(94, 143, 107, 0.16);
+  border: 1px solid rgba(94, 143, 107, 0.36);
+  color: #2f5b3c;
+}
+
 @media (max-width: 680px) {
   .decor-stained-lamp {
-    left: 42%;
-    width: 38px;
-    height: 36px;
+    left: 184px;
+    width: 34px;
+    height: 34px;
+    z-index: 2;
+  }
+  .decor-succulents {
+    z-index: 1;
+    opacity: 0.72;
   }
   .decor-aurora-curtain {
     left: 8%;
@@ -4436,10 +4476,50 @@ a:focus-visible,
     height: 16px;
     gap: 5px;
   }
+  .counter-live-strip {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
   .rush-hour-badge,
   .invite-queue-badge {
     font-size: 11px;
-    padding: 3px 9px;
+    padding: 3px 10px;
+    max-width: 100%;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .mobile-dock {
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    gap: 7px;
+  }
+  .mobile-dock-info {
+    overflow: hidden;
+  }
+  .mobile-dock-top {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .mobile-dock-count {
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+  .mobile-dock-price {
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+  .mobile-dock-sub {
+    font-size: 0.69rem;
+  }
+  .mobile-dock-actions {
+    gap: 4px;
+  }
+  .mobile-heat-btn,
+  .mobile-cta-btn,
+  .mobile-match-btn,
+  .mobile-combo-btn {
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
   }
 }
 
@@ -4633,36 +4713,45 @@ a:focus-visible,
 
 /* ---- v22: Store Atmosphere Themes, Noren & Vinyl Decor, Milestone Gift Box ---- */
 .app-shell[data-theme="sakura_night"] {
-  --bg-deep: #18101c;
-  --bg-surface: rgba(34, 21, 39, 0.86);
-  --bg-surface-strong: rgba(42, 26, 49, 0.94);
-  --accent-amber: #f59db7;
-  --accent-warm: #ffd0de;
-  --border-soft: rgba(245, 157, 183, 0.24);
+  --bg-page: #18101c;
+  --bg-surface: #25172b;
+  --bg-surface-elevated: #311f38;
+  --bg-wood: #3c2438;
+  --bg-wood-deep: #241422;
+  --amber-lamp: #f59db7;
+  --amber-soft: rgba(245, 157, 183, 0.18);
+  --border-warm: rgba(245, 157, 183, 0.28);
+  background-color: var(--bg-page);
 }
 .app-shell[data-theme="sakura_night"] .store-header {
   background: linear-gradient(180deg, rgba(46, 24, 52, 0.92), rgba(26, 15, 31, 0.88));
 }
 
 .app-shell[data-theme="aurora_blue"] {
-  --bg-deep: #0b1622;
-  --bg-surface: rgba(16, 30, 45, 0.86);
-  --bg-surface-strong: rgba(20, 38, 56, 0.94);
-  --accent-amber: #7ae5d2;
-  --accent-warm: #b9fff0;
-  --border-soft: rgba(122, 229, 210, 0.24);
+  --bg-page: #0b1622;
+  --bg-surface: #122131;
+  --bg-surface-elevated: #182c40;
+  --bg-wood: #1b3142;
+  --bg-wood-deep: #101e2b;
+  --amber-lamp: #7ae5d2;
+  --amber-soft: rgba(122, 229, 210, 0.16);
+  --border-warm: rgba(122, 229, 210, 0.26);
+  background-color: var(--bg-page);
 }
 .app-shell[data-theme="aurora_blue"] .store-header {
   background: linear-gradient(180deg, rgba(14, 35, 50, 0.92), rgba(10, 22, 34, 0.88));
 }
 
 .app-shell[data-theme="retro_amber"] {
-  --bg-deep: #1b130b;
-  --bg-surface: rgba(40, 28, 16, 0.88);
-  --bg-surface-strong: rgba(50, 34, 19, 0.95);
-  --accent-amber: #f2b45a;
-  --accent-warm: #ffe0a3;
-  --border-soft: rgba(242, 180, 90, 0.28);
+  --bg-page: #1b130b;
+  --bg-surface: #291c10;
+  --bg-surface-elevated: #362515;
+  --bg-wood: #432d18;
+  --bg-wood-deep: #26190d;
+  --amber-lamp: #f2b45a;
+  --amber-soft: rgba(242, 180, 90, 0.2);
+  --border-warm: rgba(242, 180, 90, 0.32);
+  background-color: var(--bg-page);
 }
 .app-shell[data-theme="retro_amber"] .store-header {
   background: linear-gradient(180deg, rgba(52, 34, 16, 0.94), rgba(29, 19, 10, 0.9));
@@ -4676,7 +4765,7 @@ a:focus-visible,
   border-radius: 999px;
   border: 1px solid rgba(255, 222, 168, 0.28);
   background: rgba(255, 244, 224, 0.08);
-  color: var(--text-primary);
+  color: var(--ink-primary);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -4685,7 +4774,7 @@ a:focus-visible,
 }
 .theme-toggle-btn:hover {
   background: rgba(255, 244, 224, 0.16);
-  border-color: var(--accent-amber);
+  border-color: var(--amber-lamp);
   transform: translateY(-1px);
 }
 
@@ -4876,7 +4965,52 @@ a:focus-visible,
   background: rgba(116, 74, 44, 0.92);
 }
 
+.compact-decor-btn {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 222, 168, 0.28);
+  background: rgba(255, 244, 224, 0.08);
+  color: var(--ink-primary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.compact-decor-btn.is-on {
+  background: rgba(230, 168, 79, 0.22);
+  border-color: var(--amber-lamp);
+  color: #ffe8b5;
+}
+
 @media (max-width: 680px) {
+  .compact-decor-btn {
+    display: inline-flex;
+  }
+  .window-stage.is-compact-decor .decor-lanterns,
+  .window-stage.is-compact-decor .decor-neon-sign,
+  .window-stage.is-compact-decor .decor-windchime,
+  .window-stage.is-compact-decor .decor-mailbox,
+  .window-stage.is-compact-decor .decor-gacha-machine,
+  .window-stage.is-compact-decor .decor-jukebox,
+  .window-stage.is-compact-decor .decor-succulents,
+  .window-stage.is-compact-decor .decor-stained-lamp,
+  .window-stage.is-compact-decor .decor-aurora-curtain,
+  .window-stage.is-compact-decor .decor-shoji-screen,
+  .window-stage.is-compact-decor .decor-noren-curtain,
+  .window-stage.is-compact-decor .decor-vinyl-wall,
+  .window-stage.is-compact-decor .decor-neon-open,
+  .window-stage.is-compact-decor .decor-cat-cushion,
+  .window-stage.is-compact-decor .decor-omikuji-box,
+  .window-stage.is-compact-decor .decor-maneki {
+    display: none !important;
+  }
+  .window-stage.has-top-decor.is-compact-decor .stage-overlay {
+    padding-top: 14px;
+  }
   .decor-neon-open {
     top: 42px;
     left: 8px;

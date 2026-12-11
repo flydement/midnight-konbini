@@ -80,8 +80,6 @@ export class WindowScene {
     this.hasCopperPot = false;
     this.hasStarProjector = false;
     this.hasAwningLights = false;
-    this.hasWindowPlants = false;
-    this.hasWindChime = false;
     this.projectedStars = Array.from({ length: 18 }, (_, i) => ({
       rx: ((i * 61 + 13) % 92 + 4) / 100,
       ry: ((i * 37 + 7) % 44 + 8) / 100,
@@ -90,8 +88,18 @@ export class WindowScene {
     }));
     this.rafId = null;
     this.time = 0;
+    this.lastFrameTs = 0;
+    this.resizeTimer = null;
+    this.reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.reducedMotion = Boolean(this.reducedMotionQuery && this.reducedMotionQuery.matches);
 
-    this.handleResize = this.resize.bind(this);
+    this.handleResize = () => {
+      if (this.resizeTimer) clearTimeout(this.resizeTimer);
+      this.resizeTimer = setTimeout(() => {
+        this.resizeTimer = null;
+        this.resize();
+      }, 120);
+    };
     this.handleVisibility = () => {
       if (document.hidden) {
         this.stop();
@@ -99,10 +107,19 @@ export class WindowScene {
         this.start();
       }
     };
+    this.handleReducedMotion = (e) => {
+      this.reducedMotion = Boolean(e.matches);
+      if (this.reducedMotion) {
+        this.stop();
+        this.render(0);
+      } else {
+        this.start();
+      }
+    };
     window.addEventListener('resize', this.handleResize);
     document.addEventListener('visibilitychange', this.handleVisibility);
+    this.reducedMotionQuery?.addEventListener?.('change', this.handleReducedMotion);
     this.resize();
-    this.seedStaticElements();
     this.seedWeatherParticles();
   }
 
@@ -136,21 +153,24 @@ export class WindowScene {
     return true;
   }
 
-  setState({ period, weather, hasNeonSign, hasCopperPot, hasStarProjector, hasAwningLights, hasWindowPlants, hasWindChime }) {
+  setState({ period, weather, hasNeonSign, hasCopperPot, hasStarProjector, hasAwningLights }) {
     if (period) this.period = period;
     if (typeof hasNeonSign === 'boolean') this.hasNeonSign = hasNeonSign;
     if (typeof hasCopperPot === 'boolean') this.hasCopperPot = hasCopperPot;
     if (typeof hasStarProjector === 'boolean') this.hasStarProjector = hasStarProjector;
     if (typeof hasAwningLights === 'boolean') this.hasAwningLights = hasAwningLights;
-    if (typeof hasWindowPlants === 'boolean') this.hasWindowPlants = hasWindowPlants;
-    if (typeof hasWindChime === 'boolean') this.hasWindChime = hasWindChime;
     if (weather && weather !== this.weather) {
       this.weather = weather;
       this.seedWeatherParticles();
     }
+    if (this.reducedMotion) {
+      this.render(0);
+    }
   }
 
   resize() {
+    const prevW = this.width;
+    const prevH = this.height;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     this.width = Math.max(320, rect.width);
     this.height = Math.max(300, rect.height);
@@ -158,6 +178,21 @@ export class WindowScene {
     this.canvas.height = Math.floor(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.seedStaticElements();
+    if (prevW > 0 && prevH > 0 && this.particles.length > 0) {
+      if (Math.abs(this.width - prevW) > 40 || Math.abs(this.height - prevH) > 40) {
+        this.seedWeatherParticles();
+      } else {
+        const sx = this.width / prevW;
+        const sy = this.height / prevH;
+        this.particles.forEach((p) => {
+          p.x *= sx;
+          p.y *= sy;
+        });
+      }
+    }
+    if (this.reducedMotion) {
+      this.render(0);
+    }
   }
 
   seedStaticElements() {
@@ -246,10 +281,17 @@ export class WindowScene {
   }
 
   start() {
+    if (this.reducedMotion) {
+      this.render(0);
+      return;
+    }
     if (this.rafId || document.hidden) return;
-    const loop = () => {
-      this.time += 0.016;
-      this.render();
+    this.lastFrameTs = 0;
+    const loop = (ts) => {
+      const dt = this.lastFrameTs ? Math.min(0.05, Math.max(0.001, (ts - this.lastFrameTs) / 1000)) : 1 / 60;
+      this.lastFrameTs = ts;
+      this.time += dt;
+      this.render(dt * 60);
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
@@ -260,9 +302,10 @@ export class WindowScene {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.lastFrameTs = 0;
   }
 
-  render() {
+  render(scale = 1) {
     const ctx = this.ctx;
     const w = this.width;
     const h = this.height;
@@ -306,9 +349,9 @@ export class WindowScene {
         ctx.moveTo(st.x, st.y);
         ctx.lineTo(st.x - st.vx * 8, st.y - st.vy * 8);
         ctx.stroke();
-        st.x += st.vx;
-        st.y += st.vy;
-        st.life -= 0.032;
+        st.x += st.vx * scale;
+        st.y += st.vy * scale;
+        st.life -= 0.032 * scale;
         if (st.life <= 0) this.shootingStar = null;
       }
     }
@@ -356,7 +399,7 @@ export class WindowScene {
     // 3b. Subtle passing distant street car bokeh at dusk/night/predawn
     if (pal.lampAlpha > 0.4) {
       this.cars.forEach((car) => {
-        car.x += car.speed * car.dir;
+        car.x += car.speed * car.dir * scale;
         if (car.dir === 1 && car.x > w + 260) car.x = -220;
         if (car.dir === -1 && car.x < -260) car.x = w + 240;
 
@@ -412,8 +455,8 @@ export class WindowScene {
         ctx.lineTo(p.x - p.len * 0.22, p.y + p.len);
         ctx.stroke();
 
-        p.x -= p.speed * 0.22;
-        p.y += p.speed;
+        p.x -= p.speed * 0.22 * scale;
+        p.y += p.speed * scale;
         if (p.y > h + 20) {
           p.y = -20;
           p.x = Math.random() * (w + 120);
@@ -421,9 +464,9 @@ export class WindowScene {
       });
     } else if (this.weather === 'snow') {
       this.particles.forEach((p) => {
-        p.sway += 0.02;
-        p.x += Math.sin(p.sway) * 0.45;
-        p.y += p.speedY;
+        p.sway += 0.02 * scale;
+        p.x += Math.sin(p.sway) * 0.45 * scale;
+        p.y += p.speedY * scale;
         if (p.y > h + 8) {
           p.y = -8;
           p.x = Math.random() * w;
@@ -435,7 +478,7 @@ export class WindowScene {
       });
     } else if (this.weather === 'mist') {
       this.mistBands.forEach((m) => {
-        m.x += m.speed;
+        m.x += m.speed * scale;
         if (m.x > w + m.w) m.x = -m.w;
         const grad = ctx.createRadialGradient(m.x, m.y, 10, m.x, m.y, m.w * 0.6);
         grad.addColorStop(0, 'rgba(232, 230, 224, 0.16)');
@@ -446,8 +489,8 @@ export class WindowScene {
     } else {
       // Clear gentle motes
       this.particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * scale;
+        p.y += p.vy * scale;
         if (p.y < -10) {
           p.y = h + 10;
           p.x = Math.random() * w;
@@ -480,7 +523,7 @@ export class WindowScene {
     // 6b. Gentle oden copper-pot steam wisps along lower-left counter
     if (this.hasCopperPot) {
       this.steamWisps.forEach((wisp) => {
-        wisp.yOffset += wisp.speed;
+        wisp.yOffset += wisp.speed * scale;
         if (wisp.yOffset > 62) wisp.yOffset = 0;
         const progress = wisp.yOffset / 62;
         const sx = 28 + wisp.xOffset + Math.sin(this.time * 1.4 + wisp.phase) * 5;
@@ -524,9 +567,9 @@ export class WindowScene {
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const rp = this.ripples[i];
       if (rp.isSpark) {
-        rp.x += rp.vx;
-        rp.y += rp.vy;
-        rp.alpha -= 0.022;
+        rp.x += rp.vx * scale;
+        rp.y += rp.vy * scale;
+        rp.alpha -= 0.022 * scale;
         if (rp.alpha <= 0) {
           this.ripples.splice(i, 1);
           continue;
@@ -536,8 +579,8 @@ export class WindowScene {
         ctx.arc(rp.x, rp.y, 1.8, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        rp.r += 1.45;
-        rp.alpha -= 0.018;
+        rp.r += 1.45 * scale;
+        rp.alpha -= 0.018 * scale;
         if (rp.alpha <= 0) {
           this.ripples.splice(i, 1);
           continue;

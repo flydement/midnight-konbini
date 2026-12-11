@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>24H 街角微光便利店 · Midnight Konbini</title>
-  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待40位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角扭蛋机、三连单挑战、街角信箱、16个随机小插曲、22组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
+  <meta name="description" content="一家24小时营业、只开在浏览器里的街角便利店。接待60位拥有多段故事与羁绊的奇妙路人，体验微波加热、冷饮加冰、街角扭蛋机、每日御神签、营业礼盒、三连单挑战、街角信箱、26个随机小插曲、37组黄金套餐与热敏纸小票打印，或在雨声与电台和弦中安静专注。" />
   <meta name="theme-color" content="#27201b" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="apple-touch-icon" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=24" />
+  <link rel="stylesheet" href="./styles/main.css?v=27" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -37,7 +37,7 @@
         </button>
         <button class="mode-tab" id="tabAlmanac" data-mode="almanac">
           <span class="tab-label">装潢与图鉴</span>
-          <span class="tab-badge" id="almanacBadge">0/40</span>
+          <span class="tab-badge" id="almanacBadge">0/60</span>
           <span class="upgrade-ready-dot is-hidden" id="upgradeReadyDot" title="零钱足够购置新装潢或有未读来信"></span>
         </button>
       </nav>
@@ -66,6 +66,7 @@
         </div>
 
         <button class="theme-toggle-btn" id="themeToggleBtn" type="button" title="切换店铺氛围主题">🏮 经典暖灯</button>
+        <button class="compact-decor-btn" id="compactDecorBtn" type="button" aria-pressed="false" title="移动端精简橱窗角落装饰">🏮 完整装潢</button>
 
         <button class="sound-toggle" id="soundToggle" aria-pressed="false" title="开启/关闭便利店环境音">
           <span class="sound-dot" aria-hidden="true"></span>
@@ -271,7 +272,7 @@
 
         <!-- Counter Mode Overlay -->
         <div class="stage-overlay" id="counterStage">
-          <div class="counter-live-strip" id="counterLiveStrip">
+          <div class="counter-live-strip is-hidden" id="counterLiveStrip">
             <span class="rush-hour-badge is-hidden" id="rushHourBadge">🔥 深夜微光高峰 +50% · 剩 3 单</span>
             <span class="invite-queue-badge is-hidden" id="inviteQueueBadge">
               <span id="inviteQueueText">🔔 已预约下一位</span>
@@ -534,11 +535,11 @@
             <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 40</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/22</span></span>
+            <span class="stat-num" id="almanacCustomers">0 / 60</span>
+            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/37</span></span>
           </div>
           <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 12</span>
+            <span class="stat-num" id="almanacCurios">2 / 16</span>
             <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
           </div>
         </div>
@@ -616,7 +617,7 @@
           <button class="btn-primary btn-full" id="spinGachaBtn" type="button">扭一颗扭蛋</button>
           <div class="gacha-grid-head">
             <span>已收集挂件</span>
-            <span id="gachaCollectionCount">0 / 12</span>
+            <span id="gachaCollectionCount">0 / 20</span>
           </div>
           <div class="charm-grid" id="gachaCharmGrid"></div>
         </div>
@@ -627,8 +628,8 @@
     <div class="receipt-modal is-hidden" id="comboModal" role="dialog" aria-modal="true" aria-labelledby="comboModalTitle">
       <div class="receipt-modal-backdrop" id="comboModalBackdrop"></div>
       <div class="receipt-modal-sheet combo-modal-sheet">
-        <div class="receipt-modal-head">
-          <span id="comboModalTitle">🍱 黄金套餐速选</span>
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="comboModalTitle">🍱 黄金套餐速选</span>
           <button class="btn-ghost btn-sm" id="closeComboModalBtn" type="button">关闭</button>
         </div>
         <div class="combo-modal-body" id="comboModalBody"></div>
@@ -639,6 +640,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=24"></script>
+  <script type="module" src="./js/app.js?v=27"></script>
 </body>
 </html>
