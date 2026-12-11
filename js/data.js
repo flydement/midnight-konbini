@@ -5334,7 +5334,9 @@ export const MAILBOX_LETTERS = [
   {
     id: 'letter_shiyu',
     from: '时雨（深夜电台剪辑师）',
+    avatar: '🎙️',
     title: '《街角微光》特别篇听众来信合集',
+    unlockDesc: '邂逅深夜电台剪辑师时雨后投递',
     check: (d) => Boolean(d.metCustomers?.shiyu),
     body: '掌柜你好！昨晚把你在柜台煮柚子拉面和摇风铃的声音剪进节目后，后台收到了三百多条暖心留言。附上一张节目听众众筹的小额夜宵券，祝小店灯火长明！',
     replies: [
@@ -5361,7 +5363,9 @@ export const MAILBOX_LETTERS = [
   {
     id: 'letter_star_cartographer',
     from: '星图测绘师·南歌',
+    avatar: '🗺️',
     title: '寄自山顶观星台的蓝晒星图',
+    unlockDesc: '邂逅星图测绘师南歌后投递',
     check: (d) => Boolean(d.metCustomers?.star_cartographer),
     body: '亲爱的街角守夜人：今夜山顶风清月朗，我用氰版蓝晒法印了一张最新星座图寄给你。图幅最温暖的角落里，标着你那盏 24H 不眠的便利店灯标。',
     replies: [

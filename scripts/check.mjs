@@ -49,8 +49,8 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=27 consistency check
-const expectedVer = 'v=27';
+// 3. Cache-busting ?v=28 consistency check
+const expectedVer = 'v=28';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))

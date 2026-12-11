@@ -2,7 +2,7 @@
 // LocalStorage Persistence, Story Arcs, Buffs & Unlocks for Midnight Konbini v7
 // ============================================================================
 
-import { CUSTOMERS, ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS, DAILY_FORTUNES } from './data.js?v=27';
+import { CUSTOMERS, ITEMS, STORE_LEVELS, DAILY_TASKS, STORY_ARCS, ACHIEVEMENTS, MAILBOX_LETTERS, CAPSULE_CHARMS, DAILY_FORTUNES } from './data.js?v=28';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);

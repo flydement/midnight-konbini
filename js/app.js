@@ -25,9 +25,9 @@ import {
   MAILBOX_LETTERS,
   CAPSULE_CHARMS,
   STORE_THEMES
-} from './data.js?v=27';
-import { audioEngine } from './audio.js?v=27';
-import { WindowScene } from './scene.js?v=27';
+} from './data.js?v=28';
+import { audioEngine } from './audio.js?v=28';
+import { WindowScene } from './scene.js?v=28';
 import {
   todayKey,
   loadStoreData,
@@ -55,8 +55,8 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=27';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=27';
+} from './storage.js?v=28';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=28';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -588,7 +588,7 @@ function syncStoreDecorations() {
     });
   }
   // Reserve clean top sky clearance on mobile when top decorations are active
-  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasStainedLamp || hasAuroraCurtain || hasShojiScreen || hasOmikujiBox || hasNorenCurtain || hasVinylWall || hasNeonOpen || hasUpgrade(storeData, 'jukebox'));
+  dom.windowStage.classList.toggle('has-top-decor', hasLanterns || hasManeki || hasNeon || hasWindChime || hasAwningLights || hasGachaMachine || hasBrassMailbox || hasStainedLamp || hasAuroraCurtain || hasShojiScreen || hasOmikujiBox || hasNorenCurtain || hasVinylWall || hasNeonOpen || hasCatCushion || hasUpgrade(storeData, 'jukebox'));
   syncCompactDecorUI();
   syncStoreTheme();
 
@@ -3293,7 +3293,7 @@ function renderAlmanac() {
                 <div class="letter-avatar">✉️</div>
                 <div>
                   <h3 class="almanac-title">未投递的邻居来信</h3>
-                  <p class="almanac-sub">解锁条件：${letter.unlockDesc}</p>
+                  <p class="almanac-sub">解锁条件：${letter.unlockDesc || '继续在街角柜台营业后投递'}</p>
                 </div>
               </div>
               <p class="letter-body">继续在街角柜台营业，这封来自邻居的手写信很快就会静静落进信箱里。</p>
@@ -3303,7 +3303,7 @@ function renderAlmanac() {
         return `
           <article class="mailbox-card ${isReplied ? 'is-replied' : ''}">
             <div class="letter-head">
-              <div class="letter-avatar">${letter.avatar}</div>
+              <div class="letter-avatar">${letter.avatar || '✉️'}</div>
               <div>
                 <h3 class="almanac-title">${letter.title}</h3>
                 <p class="almanac-sub">寄件人：${letter.from || letter.sender || '街角邻居'}</p>
