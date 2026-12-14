@@ -14,7 +14,7 @@ import {
   DAILY_FORTUNES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=30';
+} from './data.js?v=31';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -123,6 +123,7 @@ function defaultState() {
     freeGachaUsedToday: 0,
     autoBell: false,
     compactDecor: false,
+    mixerVolumes: { rain: 55, fridge: 35, warm: 25, music: 45 },
     receipts: []
   };
 }
@@ -145,6 +146,14 @@ export function normalizeStoreData(parsed) {
   if (!Array.isArray(merged.unlockedCurios)) merged.unlockedCurios = ['courage_can', 'cloud_candy'];
   if (!Array.isArray(merged.receipts)) merged.receipts = [];
   if (!merged.metCustomers || typeof merged.metCustomers !== 'object') merged.metCustomers = {};
+  const defaultMix = { rain: 55, fridge: 35, warm: 25, music: 45 };
+  const rawMix = merged.mixerVolumes && typeof merged.mixerVolumes === 'object' ? merged.mixerVolumes : {};
+  merged.mixerVolumes = {
+    rain: typeof rawMix.rain === 'number' ? Math.max(0, Math.min(100, Math.round(rawMix.rain))) : defaultMix.rain,
+    fridge: typeof rawMix.fridge === 'number' ? Math.max(0, Math.min(100, Math.round(rawMix.fridge))) : defaultMix.fridge,
+    warm: typeof rawMix.warm === 'number' ? Math.max(0, Math.min(100, Math.round(rawMix.warm))) : defaultMix.warm,
+    music: typeof rawMix.music === 'number' ? Math.max(0, Math.min(100, Math.round(rawMix.music))) : defaultMix.music
+  };
   if (typeof merged.gachaSpins !== 'number') merged.gachaSpins = 0;
   if (merged.freeGachaDate !== today) {
     merged.freeGachaDate = today;

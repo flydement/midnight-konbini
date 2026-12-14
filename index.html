@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=30" />
+  <link rel="stylesheet" href="./styles/main.css?v=31" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -567,6 +567,11 @@
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
 
+        <div class="almanac-search-bar" id="almanacSearchBar">
+          <input type="search" id="almanacSearchInput" class="almanac-search-input" placeholder="在当前图鉴页搜索关键字（按 / 聚焦）…" aria-label="搜索图鉴内容" maxlength="24" />
+          <button class="btn-ghost btn-xs is-hidden" id="almanacSearchClear" type="button">清空</button>
+        </div>
+
         <div class="almanac-grid" id="almanacContent"></div>
       </section>
     </main>
@@ -698,6 +703,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=30"></script>
+  <script type="module" src="./js/app.js?v=31"></script>
 </body>
 </html>

@@ -49,8 +49,8 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=30 consistency check
-const expectedVer = 'v=30';
+// 3. Cache-busting ?v=31 consistency check
+const expectedVer = 'v=31';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -93,6 +93,18 @@ try {
   fail(`manifest.json check failed: ${err.message}`);
 }
 
+// 4b. Service Worker check
+try {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  if (!sw.includes(`midnight-konbini-${expectedVer}`)) {
+    fail(`sw.js cache version does not match ${expectedVer}`);
+  } else {
+    ok(`sw.js present and synced to ${expectedVer}`);
+  }
+} catch (err) {
+  fail(`sw.js check failed: ${err.message}`);
+}
+
 // 5. Data integrity checks
 const dataMod = await import(pathToFileURL(path.join(ROOT, 'js/data.js')).href);
 const {
@@ -106,7 +118,8 @@ const {
   CAPSULE_CHARMS,
   CRAFT_METHODS,
   SECRET_RECIPES,
-  STREET_COMMISSIONS
+  STREET_COMMISSIONS,
+  COUNTER_EVENTS
 } = dataMod;
 
 function assertUniqueIds(list, label) {
@@ -131,6 +144,15 @@ assertUniqueIds(CAPSULE_CHARMS, 'CAPSULE_CHARMS');
 assertUniqueIds(CRAFT_METHODS, 'CRAFT_METHODS');
 assertUniqueIds(SECRET_RECIPES, 'SECRET_RECIPES');
 assertUniqueIds(STREET_COMMISSIONS, 'STREET_COMMISSIONS');
+assertUniqueIds(COUNTER_EVENTS, 'COUNTER_EVENTS');
+
+const badLetters = MAILBOX_LETTERS.filter((l) => !l.avatar || !l.unlockDesc || !l.title || !l.from || !l.body);
+if (badLetters.length === 0) ok('All MAILBOX_LETTERS have required display fields');
+else fail(`Incomplete MAILBOX_LETTERS: ${badLetters.map((l) => l.id).join(', ')}`);
+
+const badEvents = COUNTER_EVENTS.filter((ev) => !ev.kicker || !ev.title || !ev.desc || !Array.isArray(ev.choices));
+if (badEvents.length === 0) ok('All COUNTER_EVENTS have required display fields');
+else fail(`Incomplete COUNTER_EVENTS: ${badEvents.map((e) => e.id).join(', ')}`);
 
 if (CUSTOMERS.length !== 60) {
   fail(`Expected 60 customers, got ${CUSTOMERS.length}`);

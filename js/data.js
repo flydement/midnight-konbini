@@ -4811,6 +4811,7 @@ export const COUNTER_EVENTS = [
   },
   {
     id: 'radio_tape_delivery',
+    kicker: '🎙️ 深夜突发 · 电台连线',
     title: '深夜电台现场连线',
     desc: '时雨带着便携麦克风推门进来，想录一段便利店热汤冒泡与风铃叮当的现场原声放进今晚直播！',
     choices: [
@@ -4837,6 +4838,7 @@ export const COUNTER_EVENTS = [
   },
   {
     id: 'zhima_nap_rush',
+    kicker: '🐾 深夜突发 · 店猫时光',
     title: '奶牛猫芝麻的暖绒巡检',
     desc: '黑白奶牛猫芝麻带着一众街坊熟客来门口晒暖气，圆滚滚地躺在垫子上翻肚皮卖萌。',
     choices: [

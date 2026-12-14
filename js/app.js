@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   STREET_COMMISSIONS
-} from './data.js?v=30';
-import { audioEngine } from './audio.js?v=30';
-import { WindowScene } from './scene.js?v=30';
+} from './data.js?v=31';
+import { audioEngine } from './audio.js?v=31';
+import { WindowScene } from './scene.js?v=31';
 import {
   todayKey,
   loadStoreData,
@@ -66,8 +66,8 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=30';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=30';
+} from './storage.js?v=31';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=31';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -112,6 +112,7 @@ const state = {
   modalReceipt: null,
   lastDateKey: todayKey(),
   almanacTab: 'upgrades',
+  almanacSearchQuery: '',
   storyAlmanacFilter: 'all',
   comboAlmanacFilter: 'all',
   recipeAlmanacFilter: 'all',
@@ -349,6 +350,9 @@ const dom = {
   revenueChartCard: document.getElementById('revenueChartCard'),
   subtabBtns: document.querySelectorAll('.subtab-btn'),
   mailboxBadge: document.getElementById('mailboxBadge'),
+  almanacSearchBar: document.getElementById('almanacSearchBar'),
+  almanacSearchInput: document.getElementById('almanacSearchInput'),
+  almanacSearchClear: document.getElementById('almanacSearchClear'),
   almanacContent: document.getElementById('almanacContent'),
 
   toast: document.getElementById('toast')
@@ -748,9 +752,13 @@ function syncStoreDecorations() {
   dom.radioPills.forEach((pill) => {
     pill.classList.toggle('is-active', pill.dataset.station === currentStation);
   });
-  if (hasJukebox && Number(dom.volMusic.value) === 0) {
-    dom.volMusic.value = '45';
-    audioEngine.setVolume('music', 0.45);
+  const savedMusic = storeData.mixerVolumes?.music ?? 45;
+  if (hasJukebox) {
+    dom.volMusic.value = String(savedMusic);
+    audioEngine.setVolume('music', savedMusic / 100);
+  } else {
+    dom.volMusic.value = '0';
+    audioEngine.setVolume('music', 0);
   }
 }
 
@@ -2162,7 +2170,7 @@ function showCounterEvent() {
   dom.counterEventOutcome.classList.add('is-hidden');
   dom.counterEventChoices.classList.remove('is-hidden');
 
-  dom.counterEventKicker.textContent = ev.kicker;
+  dom.counterEventKicker.textContent = ev.kicker || '✨ 街角突发事件';
   dom.counterEventTitle.textContent = ev.title;
   dom.counterEventDesc.textContent = ev.desc;
 
@@ -2309,7 +2317,11 @@ function inviteCustomer(skipEvent = false) {
   dom.customerVisitTag.textContent =
     storyChapter === 3
       ? `老朋友 · 联动终章`
-      : getFamiliarityLabel(customer, visitCount);
+      : visitCount === 0
+        ? `${getFamiliarityLabel(customer, visitCount)} · 再光顾解锁第二幕`
+        : visitCount === 1 && CHAPTER3_STORIES[customer.id]
+          ? `${getFamiliarityLabel(customer, visitCount)} · 再来解锁终章`
+          : getFamiliarityLabel(customer, visitCount);
 
   setDialogueTextAnimated(requestCopy);
 
@@ -3646,14 +3658,15 @@ function replyToLetter(letterId, replyIdx) {
 function renderAlmanacCompletion() {
   if (!dom.almanacCompletionCard) return;
   const categories = [
-    { label: '顾客', current: Object.keys(storeData.metCustomers || {}).length, total: CUSTOMERS.length },
-    { label: '套餐', current: (storeData.discoveredCombos || []).length, total: COMBOS.length },
-    { label: '隐藏配方', current: (storeData.discoveredRecipes || []).length, total: SECRET_RECIPES.length },
-    { label: '商品奇物', current: ITEMS.filter(isItemUnlocked).length, total: ITEMS.length },
-    { label: '扭蛋挂件', current: (storeData.collectedCharms || []).length, total: CAPSULE_CHARMS.length },
-    { label: '永久装潢', current: (storeData.ownedUpgrades || []).length, total: UPGRADES.length },
-    { label: '成就徽章', current: ACHIEVEMENTS.filter((a) => a.check(storeData)).length, total: ACHIEVEMENTS.length },
-    { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length }
+    { label: '顾客', current: Object.keys(storeData.metCustomers || {}).length, total: CUSTOMERS.length, tab: 'customers' },
+    { label: '套餐', current: (storeData.discoveredCombos || []).length, total: COMBOS.length, tab: 'combos' },
+    { label: '隐藏配方', current: (storeData.discoveredRecipes || []).length, total: SECRET_RECIPES.length, tab: 'recipes' },
+    { label: '商品奇物', current: ITEMS.filter(isItemUnlocked).length, total: ITEMS.length, tab: 'items' },
+    { label: '街角连载', current: (storeData.claimedStoryArcs || []).length, total: STORY_ARCS.length, tab: 'stories' },
+    { label: '扭蛋挂件', current: (storeData.collectedCharms || []).length, total: CAPSULE_CHARMS.length, gacha: true },
+    { label: '永久装潢', current: (storeData.ownedUpgrades || []).length, total: UPGRADES.length, tab: 'upgrades' },
+    { label: '成就徽章', current: ACHIEVEMENTS.filter((a) => a.check(storeData)).length, total: ACHIEVEMENTS.length, tab: 'achievements' },
+    { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length, tab: 'mailbox' }
   ];
   const earned = categories.reduce((sum, c) => sum + Math.min(c.current, c.total), 0);
   const total = categories.reduce((sum, c) => sum + c.total, 0);
@@ -3669,9 +3682,9 @@ function renderAlmanacCompletion() {
     </div>
     <div class="completion-pills">
       ${categories.map((c) => `
-        <span class="completion-pill ${c.current >= c.total ? 'is-done' : ''}">
+        <button type="button" class="completion-pill ${c.current >= c.total ? 'is-done' : ''}" ${c.gacha ? 'data-jump-gacha="1"' : `data-jump-tab="${c.tab}"`} title="点击直达${c.label}">
           ${c.label} <strong>${Math.min(c.current, c.total)}/${c.total}</strong>
-        </span>
+        </button>
       `).join('')}
     </div>
   `;
@@ -3707,8 +3720,34 @@ function renderAlmanac() {
     b.classList.toggle('is-active', key === state.almanacTab);
   });
 
+  const q = (state.almanacSearchQuery || '').trim().toLowerCase();
+  const matchQuery = (...fields) => !q || fields.some((f) => String(f || '').toLowerCase().includes(q));
+  if (dom.almanacSearchBar) {
+    const showSearch = state.almanacTab !== 'settings';
+    dom.almanacSearchBar.classList.toggle('is-hidden', !showSearch);
+    if (dom.almanacSearchInput && showSearch) {
+      const placeholders = {
+        upgrades: '搜装潢、进货补给或效果…',
+        mailbox: '搜来信人、信件标题或内容…',
+        stories: '搜连载剧集名称或出场人物…',
+        combos: '搜黄金套餐名称、线索或描述…',
+        recipes: '搜深夜研味食谱名称、食材或风味…',
+        customers: '搜顾客名字、职业或偏好…',
+        items: '搜商品、奇物、标签或描述…',
+        notes: '搜便签留言或客人身份…',
+        achievements: '搜成就徽章名称或达成条件…',
+        receipts: '搜小票编号、顾客名、商品或寄语…'
+      };
+      dom.almanacSearchInput.placeholder = `${placeholders[state.almanacTab] || '搜索图鉴内容…'}（按 / 聚焦）`;
+    }
+    if (dom.almanacSearchClear) {
+      dom.almanacSearchClear.classList.toggle('is-hidden', !q);
+    }
+  }
+
   if (state.almanacTab === 'upgrades') {
-    const supplyCards = SHOP_SUPPLIES.map((sup) => {
+    const filteredSupplies = SHOP_SUPPLIES.filter((sup) => matchQuery(sup.name, sup.effect, sup.desc));
+    const supplyCards = filteredSupplies.map((sup) => {
       const activeCount = sup.isInstantRush ? state.rushHourLeft : (storeData.activeBuffs?.[sup.id] || 0);
       const canAfford = (storeData.balance || 0) >= sup.price;
       const statusBadge = sup.isInstantRush
@@ -3732,7 +3771,8 @@ function renderAlmanac() {
       `;
     }).join('');
 
-    const upgradeCards = UPGRADES.map((up) => {
+    const filteredUpgrades = UPGRADES.filter((up) => matchQuery(up.name, up.effect, up.desc));
+    const upgradeCards = filteredUpgrades.map((up) => {
       const owned = hasUpgrade(storeData, up.id);
       const canAfford = (storeData.balance || 0) >= up.price;
       return `
@@ -3771,17 +3811,19 @@ function renderAlmanac() {
   } else if (state.almanacTab === 'mailbox') {
     const unlockedIds = new Set(getUnlockedLetters(storeData).map((l) => l.id));
     const repliedSet = new Set(storeData.repliedLetters || []);
-    const sortedLetters = [...MAILBOX_LETTERS].sort((a, b) => {
-      const rank = (l) => (!unlockedIds.has(l.id) ? 2 : repliedSet.has(l.id) ? 1 : 0);
-      return rank(a) - rank(b);
-    });
+    const sortedLetters = [...MAILBOX_LETTERS]
+      .filter((l) => unlockedIds.has(l.id) ? matchQuery(l.from, l.title, l.body) : matchQuery(l.unlockDesc, '未投递'))
+      .sort((a, b) => {
+        const rank = (l) => (!unlockedIds.has(l.id) ? 2 : repliedSet.has(l.id) ? 1 : 0);
+        return rank(a) - rank(b);
+      });
     const hasBrass = hasUpgrade(storeData, 'brass_mailbox');
     dom.almanacContent.innerHTML = `
       <div class="almanac-section-divider">
         <span>📮 街角信箱（已回信 ${repliedSet.size} / ${MAILBOX_LETTERS.length}）</span>
         <span>${hasBrass ? '复古黄铜信箱生效中：每封回信额外 +¥8' : '回复 3 封来信可解锁珍藏奇物「萤火提灯玻璃瓶」'}</span>
       </div>
-      ${sortedLetters.map((letter) => {
+      ${sortedLetters.length === 0 ? `<article class="almanac-card"><h3 class="almanac-title">没有匹配的来信</h3><p class="almanac-story">试试换一个关键词，或清空搜索框查看全部来信。</p></article>` : sortedLetters.map((letter) => {
         const isUnlocked = unlockedIds.has(letter.id);
         const isReplied = repliedSet.has(letter.id);
         if (!isUnlocked) {
@@ -3832,9 +3874,10 @@ function renderAlmanac() {
     ];
     const filteredArcs = STORY_ARCS.filter((arc) => {
       const done = doneArcIds.has(arc.id);
-      if (state.storyAlmanacFilter === 'ongoing') return !done;
-      if (state.storyAlmanacFilter === 'done') return done;
-      return true;
+      if (state.storyAlmanacFilter === 'ongoing' && done) return false;
+      if (state.storyAlmanacFilter === 'done' && !done) return false;
+      const castNames = (arc.cast || []).map((cid) => CUSTOMERS.find((c) => c.id === cid)?.name || '').join(' ');
+      return matchQuery(arc.title, arc.summary, arc.epilogue, castNames);
     }).sort((a, b) => {
       const aDone = doneArcIds.has(a.id) ? 1 : 0;
       const bDone = doneArcIds.has(b.id) ? 1 : 0;
@@ -3898,9 +3941,9 @@ function renderAlmanac() {
     ];
     const filteredCombos = COMBOS.filter((c) => {
       const found = storeData.discoveredCombos.includes(c.id);
-      if (state.comboAlmanacFilter === 'found') return found;
-      if (state.comboAlmanacFilter === 'unfound') return !found;
-      return true;
+      if (state.comboAlmanacFilter === 'found' && !found) return false;
+      if (state.comboAlmanacFilter === 'unfound' && found) return false;
+      return found ? matchQuery(c.name, c.hint, c.desc) : matchQuery(c.hint, '未发现');
     });
     const comboFilterHtml = `
       <div class="almanac-filter-bar">
@@ -3945,9 +3988,11 @@ function renderAlmanac() {
     ];
     const filteredRecipes = SECRET_RECIPES.filter((r) => {
       const found = discoveredSet.has(r.id);
-      if (state.recipeAlmanacFilter === 'found') return found;
-      if (state.recipeAlmanacFilter === 'unfound') return !found;
-      return true;
+      if (state.recipeAlmanacFilter === 'found' && !found) return false;
+      if (state.recipeAlmanacFilter === 'unfound' && found) return false;
+      const ingNames = (r.ingredients || []).map((id) => itemMap.get(id)?.name || '').join(' ');
+      const methodName = methodMap.get(r.method)?.name || '';
+      return found ? matchQuery(r.name, r.desc, r.hint, ingNames, methodName) : matchQuery(r.hint, methodName, '未发现');
     });
     const recipeFilterHtml = `
       <div class="almanac-filter-bar">
@@ -3997,11 +4042,14 @@ function renderAlmanac() {
     ];
     const filteredCustomers = CUSTOMERS.filter((c) => {
       const rec = storeData.metCustomers[c.id];
-      if (state.customerAlmanacFilter === 'met') return Boolean(rec);
-      if (state.customerAlmanacFilter === 'unmet') return !rec;
-      if (state.customerAlmanacFilter === 'rare') return Boolean(c.isRare);
-      if (state.customerAlmanacFilter === 'best') return getCustomerBondInfo(rec).isBestFriend;
-      return true;
+      if (state.customerAlmanacFilter === 'met' && !rec) return false;
+      if (state.customerAlmanacFilter === 'unmet' && rec) return false;
+      if (state.customerAlmanacFilter === 'rare' && !c.isRare) return false;
+      if (state.customerAlmanacFilter === 'best' && !getCustomerBondInfo(rec).isBestFriend) return false;
+      const periodText = (c.periods || []).map((p) => PERIODS[p]?.label || '').join(' ');
+      return rec
+        ? matchQuery(c.name, c.role, c.story, periodText, ...(c.hints || []))
+        : matchQuery(periodText, c.isRare ? '稀有' : '未邂逅');
     });
     const filterBarHtml = `
       <div class="almanac-filter-bar">
@@ -4088,10 +4136,12 @@ function renderAlmanac() {
       { id: 'locked', label: `未解锁 (${lockedCount})` }
     ];
     const filteredItems = ITEMS.filter((it) => {
-      if (state.itemAlmanacFilter === 'locked') return !isItemUnlocked(it);
-      if (state.itemAlmanacFilter === 'special') return it.shelf === 'special' || Boolean(it.isSignature);
-      if (state.itemAlmanacFilter !== 'all') return it.shelf === state.itemAlmanacFilter;
-      return true;
+      if (state.itemAlmanacFilter === 'locked' && isItemUnlocked(it)) return false;
+      if (state.itemAlmanacFilter === 'special' && !(it.shelf === 'special' || Boolean(it.isSignature))) return false;
+      if (state.itemAlmanacFilter !== 'all' && state.itemAlmanacFilter !== 'locked' && state.itemAlmanacFilter !== 'special' && it.shelf !== state.itemAlmanacFilter) return false;
+      return isItemUnlocked(it)
+        ? matchQuery(it.name, it.desc, ...(it.tags || []))
+        : matchQuery(it.unlockHint, it.isSignature ? '招牌' : '奇物');
     });
     const itemFilterHtml = `
       <div class="almanac-filter-bar">
@@ -4148,8 +4198,10 @@ function renderAlmanac() {
       `;
       return;
     }
-
-    dom.almanacContent.innerHTML = perfectCustomers.map((c) => `
+    const matchedNotes = perfectCustomers.filter((c) => matchQuery(c.name, c.role, GUEST_NOTES[c.id]));
+    dom.almanacContent.innerHTML = matchedNotes.length === 0
+      ? `<article class="almanac-card"><h3 class="almanac-title">没有匹配的留言便签</h3><p class="almanac-story">试试更换关键词或清空搜索框查看全部便签。</p></article>`
+      : matchedNotes.map((c) => `
       <article class="sticky-note-card">
         <p class="sticky-note-text">${GUEST_NOTES[c.id] || ''}</p>
         <div class="sticky-note-footer">
@@ -4167,9 +4219,9 @@ function renderAlmanac() {
     ];
     const filteredAchs = ACHIEVEMENTS.filter((ach) => {
       const done = ach.check(storeData);
-      if (state.achievementAlmanacFilter === 'done') return done;
-      if (state.achievementAlmanacFilter === 'todo') return !done;
-      return true;
+      if (state.achievementAlmanacFilter === 'done' && !done) return false;
+      if (state.achievementAlmanacFilter === 'todo' && done) return false;
+      return matchQuery(ach.name, ach.desc);
     });
     const achFilterHtml = `
       <div class="almanac-filter-bar">
@@ -4234,6 +4286,24 @@ function renderAlmanac() {
           <input type="file" id="importSaveFile" accept="application/json" class="sr-only" />
         </div>
       </article>
+
+      <article class="almanac-card">
+        <h3 class="almanac-title">⌨️ 桌面端快捷键一览</h3>
+        <p class="almanac-story">在柜台或图鉴页使用键盘即可快速操作，按 <kbd>?</kbd> 可随时查看提示。</p>
+        <div class="shortcut-grid">
+          <div class="shortcut-item"><span>摇铃迎客 / 继续</span><kbd>Space</kbd></div>
+          <div class="shortcut-item"><span>递上并结账</span><kbd>Enter</kbd></div>
+          <div class="shortcut-item"><span>一键智能搭配</span><kbd>Q</kbd></div>
+          <div class="shortcut-item"><span>深夜研味工坊</span><kbd>R</kbd></div>
+          <div class="shortcut-item"><span>微波炉加热</span><kbd>H</kbd></div>
+          <div class="shortcut-item"><span>制冰机加冰</span><kbd>I</kbd></div>
+          <div class="shortcut-item"><span>与客人聊两句</span><kbd>C</kbd></div>
+          <div class="shortcut-item"><span>自动迎客开关</span><kbd>A</kbd></div>
+          <div class="shortcut-item"><span>聚焦搜索框</span><kbd>/</kbd></div>
+          <div class="shortcut-item"><span>切换 1~5 号货架</span><kbd>1-5</kbd></div>
+          <div class="shortcut-item"><span>关闭弹窗 / 清空</span><kbd>Esc</kbd></div>
+        </div>
+      </article>
     `;
 
   } else {
@@ -4256,9 +4326,9 @@ function renderAlmanac() {
     const filteredReceipts = storeData.receipts
       .map((r, origIdx) => ({ r, origIdx }))
       .filter(({ r }) => {
-        if (state.receiptFilter === 'all') return true;
-        if (state.receiptFilter === 'sale') return r.type === 'sale' || !r.type;
-        return r.type === state.receiptFilter;
+        if (state.receiptFilter === 'sale' && !(r.type === 'sale' || !r.type)) return false;
+        if (state.receiptFilter !== 'all' && state.receiptFilter !== 'sale' && r.type !== state.receiptFilter) return false;
+        return matchQuery(r.receiptNo, r.customerName, r.itemName, r.quote, r.periodLabel, r.weatherLabel);
       });
 
     const filterBarHtml = `
@@ -4744,14 +4814,33 @@ function init() {
     completeFocusSession(mins);
   });
 
-  // Ambient volume sliders
+  // Ambient volume sliders (persisted in storeData.mixerVolumes)
+  const savedMix = storeData.mixerVolumes || { rain: 55, fridge: 35, warm: 25, music: 45 };
+  const initSlider = (el, channel, val) => {
+    if (!el) return;
+    if (channel !== 'music' || hasUpgrade(storeData, 'jukebox')) {
+      el.value = String(val);
+      audioEngine.setVolume(channel, val / 100);
+    }
+  };
+  initSlider(dom.volRain, 'rain', savedMix.rain);
+  initSlider(dom.volFridge, 'fridge', savedMix.fridge);
+  initSlider(dom.volWarm, 'warm', savedMix.warm);
+  initSlider(dom.volMusic, 'music', savedMix.music);
+
   const bindSlider = (el, channel) => {
+    if (!el) return;
     el.addEventListener('input', () => {
       if (!audioEngine.ambientEnabled) {
         audioEngine.setAmbientEnabled(true);
         syncSoundToggleUI();
       }
-      audioEngine.setVolume(channel, Number(el.value) / 100);
+      const num = Number(el.value);
+      audioEngine.setVolume(channel, num / 100);
+      storeData.mixerVolumes = { ...(storeData.mixerVolumes || {}), [channel]: num };
+    });
+    el.addEventListener('change', () => {
+      saveStoreData(storeData);
     });
   };
   bindSlider(dom.volRain, 'rain');
@@ -4759,13 +4848,40 @@ function init() {
   bindSlider(dom.volWarm, 'warm');
   bindSlider(dom.volMusic, 'music');
 
-  // Almanac subtabs
+  // Almanac subtabs & clickable completion pills
   dom.subtabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.almanacTab = btn.dataset.almanacTab;
       renderAlmanac();
     });
   });
+  if (dom.almanacCompletionCard) {
+    dom.almanacCompletionCard.addEventListener('click', (e) => {
+      const pill = e.target.closest('button.completion-pill');
+      if (!pill) return;
+      if (pill.dataset.jumpGacha) {
+        openGachaModal();
+      } else if (pill.dataset.jumpTab) {
+        state.almanacTab = pill.dataset.jumpTab;
+        renderAlmanac();
+        dom.almanacContent?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
+  if (dom.almanacSearchInput) {
+    dom.almanacSearchInput.addEventListener('input', () => {
+      state.almanacSearchQuery = dom.almanacSearchInput.value;
+      renderAlmanac();
+    });
+  }
+  if (dom.almanacSearchClear) {
+    dom.almanacSearchClear.addEventListener('click', () => {
+      state.almanacSearchQuery = '';
+      if (dom.almanacSearchInput) dom.almanacSearchInput.value = '';
+      renderAlmanac();
+      dom.almanacSearchInput?.focus();
+    });
+  }
 
   // Keyboard shortcuts (Space, Enter, R craft, H heat, I ice, C chat, / search, A auto-bell, Esc close/clear, 1-5 shelves)
   const shelfOrder = ['hot', 'bakery', 'cold', 'sundries', 'special'];
@@ -4791,6 +4907,16 @@ function init() {
         closeQuickComboPanel();
         return;
       }
+      if (document.activeElement === dom.almanacSearchInput) {
+        if (state.almanacSearchQuery) {
+          state.almanacSearchQuery = '';
+          dom.almanacSearchInput.value = '';
+          renderAlmanac();
+        } else {
+          dom.almanacSearchInput.blur();
+        }
+        return;
+      }
       if (document.activeElement === dom.shelfSearchInput) {
         dom.shelfSearchInput.blur();
         return;
@@ -4802,6 +4928,16 @@ function init() {
     }
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === '?') {
+      e.preventDefault();
+      showToast('⌨️ Space迎客 · Enter结账 · Q搭配 · R研味 · H加热 · I加冰 · C聊天 · A自动 · /搜索 · 1-5切架 · Esc关闭');
+      return;
+    }
+    if (state.mode === 'almanac' && e.key === '/' && dom.almanacSearchInput && state.almanacTab !== 'settings') {
+      e.preventDefault();
+      dom.almanacSearchInput.focus();
+      return;
+    }
     if (state.mode !== 'counter') return;
 
     const key = e.key.toLowerCase();
@@ -5023,6 +5159,11 @@ function init() {
     };
     reader.readAsText(file);
   });
+
+  // Register offline PWA Service Worker when served over HTTP(S)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 }
 
 init();
