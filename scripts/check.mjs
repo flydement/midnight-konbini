@@ -39,6 +39,7 @@ const dynamicIds = new Set([
   'exportSaveBtn',
   'importSaveBtn',
   'importSaveFile',
+  'toggleHapticsBtn',
   'resetSaveBtn'
 ]);
 const appIds = [...new Set([...appSrc.matchAll(/document\.getElementById\('([^']+)'\)/g)].map((m) => m[1]))];
@@ -49,8 +50,8 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=31 consistency check
-const expectedVer = 'v=31';
+// 3. Cache-busting ?v=32 consistency check
+const expectedVer = 'v=32';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))

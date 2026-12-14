@@ -2650,6 +2650,30 @@ export const ACHIEVEMENTS = [
     name: '深夜料理宗师',
     desc: '累计研发并发现 10 道及以上便利店隐藏神仙吃法',
     check: (d) => (d.discoveredRecipes || []).length >= 10
+  },
+  {
+    id: 'craft_20',
+    name: '传奇隐藏菜单',
+    desc: '研发并集齐全部 20 道便利店深夜研味隐藏食谱',
+    check: (d) => (d.discoveredRecipes || []).length >= 20
+  },
+  {
+    id: 'commission_5',
+    name: '街角金牌团长',
+    desc: '累计完成 5 笔及以上街角限时团单委托',
+    check: (d) => (d.commissionsCompleted || 0) >= 5
+  },
+  {
+    id: 'magic_bag_5',
+    name: '微光打包达人',
+    desc: '累计使用深夜微光魔法袋打包结账 5 次及以上',
+    check: (d) => (d.baggedCount || 0) >= 5
+  },
+  {
+    id: 'serve_150',
+    name: '不打烊传奇店长',
+    desc: '累计接待满 150 人次街角访客，成为整座城的深夜灯塔',
+    check: (d) => (d.servedCount || 0) >= 150
   }
 ];
 
@@ -4917,6 +4941,112 @@ export const COUNTER_EVENTS = [
         }
       }
     ]
+  },
+  {
+    id: 'midnight_bakery_warmth',
+    kicker: '街角小插曲 · 余温试吃',
+    title: '隔壁烘焙坊送来刚出炉的边角酥皮',
+    desc: '巷口老面包师收摊前端来一盘还冒热气的焦糖可颂边角，说放在你柜台给夜班客当免费试吃最合适。',
+    choices: [
+      {
+        label: '摆在收银台旁请下一波客人免费品尝',
+        sub: '暖心口碑扩散：接下来 3 单每单额外 +¥4 小费',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.event_tip_bonus = (data.activeBuffs.event_tip_bonus || 0) + 3;
+          return '焦糖黄油香气溢满整间小店，接下来 3 单客人都会开心地额外留下 +¥4 小费！';
+        }
+      },
+      {
+        label: '回赠两杯热茶并收下烘焙联名券',
+        sub: '立刻获得 ¥20 联名合作分红',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 20;
+          return '老面包师高兴地结了 ¥20 联名券分红，还约好明天再送热司康！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'florist_closing_bouquet',
+    kicker: '街角小插曲 · 晚安花束',
+    title: '花店打烊前送来一捧临期洋桔梗',
+    desc: '花店女孩抱着一束微润露水的香槟洋桔梗推门进来，想寄放在便利店橱窗陪夜行客过今晚。',
+    choices: [
+      {
+        label: '插进橱窗玻璃瓶并点亮暖灯',
+        sub: '花香引客：获 🪧招客立牌×1 + 🔔祈愿风铃×1',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 1;
+          data.activeBuffs.lucky_bell = (data.activeBuffs.lucky_bell || 0) + 1;
+          return '橱窗瞬间像电影剧照一样温柔，收获招客立牌×1 与祈愿风铃×1！';
+        }
+      },
+      {
+        label: '包成迷你胸花随单赠送赚取花艺分成',
+        sub: '立刻获得 ¥24 零钱收入',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 24;
+          return '迷你晚安胸花大受欢迎，花店女孩爽快分给你 ¥24 零钱！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'courier_soup_groupbuy',
+    kicker: '街角小插曲 · 骑手拼单',
+    title: '凌晨快递站长带队顺路来买热汤',
+    desc: '刚分拣完夜班包裹的几名骑手停在门外，想拼单买一锅冒着白气的关东煮热汤暖暖手。',
+    choices: [
+      {
+        label: '现熬秘制高汤免费多加两勺萝卜',
+        sub: '骑手群口口相传：获 🍲高汤×2 + 🎁礼袋×1',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 2;
+          data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 1;
+          return '骑手们在群里疯狂安利你家热汤，收获秘制高汤×2 与暖光礼袋×1！';
+        }
+      },
+      {
+        label: '火速打包整箱热汤按团购价结算',
+        sub: '立刻入账 ¥28 团购货款',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 28;
+          return '整箱热汤稳稳放进保温箱，零钱盒立刻进账 ¥28！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'vinyl_rain_session',
+    kicker: '街角小插曲 · 黑胶试听',
+    title: '老唱片店主借放一张雨夜绝版黑胶',
+    desc: '隔壁唱片店老板趁雨歇拿来一张 1994 年的萨克斯黑胶，问能不能借你的小音箱试播半小时。',
+    choices: [
+      {
+        label: '调暗吊灯开启一场深夜黑胶小沙龙',
+        sub: '氛围拉满：下一单结账小费翻倍',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.event_double_tip = (data.activeBuffs.event_double_tip || 0) + 1;
+          return '低沉萨克斯伴着窗外微光流淌，下一单结账将触发双倍小费惊喜！';
+        }
+      },
+      {
+        label: '帮他代售两张限量卡带赚取寄售佣金',
+        sub: '立刻获得 ¥26 寄售佣金',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 26;
+          return '路过的音乐生一眼相中了两张限量卡带，轻松进账 ¥26 佣金！';
+        }
+      }
+    ]
   }
 ];
 
@@ -5748,7 +5878,9 @@ export const STORE_THEMES = [
   { id: 'classic', label: '经典暖灯', icon: '🏮' },
   { id: 'sakura_night', label: '夜樱微醺', icon: '🌸' },
   { id: 'aurora_blue', label: '北境极光', icon: '🌌' },
-  { id: 'retro_amber', label: '昭和琥珀', icon: '🎞️' }
+  { id: 'retro_amber', label: '昭和琥珀', icon: '🎞️' },
+  { id: 'matcha_wood', label: '抹茶木屋', icon: '🍵' },
+  { id: 'midnight_plum', label: '暮梅靛青', icon: '🌙' }
 ];
 
 // ============================================================================
@@ -5901,6 +6033,66 @@ export const SECRET_RECIPES = [
     bonus: 16,
     desc: '将芝士拉丝热狗棒嵌进溏心咖喱包一起微波炙烤，热辣咖喱遇上酥脆芝士丝，香得整条巷子都回头！',
     hint: '「芝士溏心咖喱包」夹入「芝士拉丝热狗棒」，微波炙烤拉丝…'
+  },
+  {
+    id: 'recipe_egg_tart_latte',
+    name: '焦糖蛋挞燕麦冰咖',
+    icon: '🍮',
+    ingredients: ['egg_tart', 'oat_latte'],
+    method: 'drizzle',
+    bonus: 15,
+    desc: '把焦糖酥皮葡式蛋挞轻蘸冰镇燕麦焦糖拿铁，再淋一圈桂花蜜，酥脆奶香与冰爽咖啡绝妙平衡。',
+    hint: '「焦糖酥皮葡式蛋挞」遇上「冰镇燕麦焦糖拿铁」，淋上桂花蜜…'
+  },
+  {
+    id: 'recipe_plum_mint_cooler',
+    name: '青梅薄荷碎冰莫吉托',
+    icon: '🍸',
+    ingredients: ['plum_wine', 'mint_water'],
+    method: 'shake',
+    bonus: 14,
+    desc: '无酒精青梅气泡饮与青柠薄荷气泡水加碎冰摇匀，清爽酸甜瞬间驱散闷热与困意！',
+    hint: '「无酒精青梅气泡饮」配「青柠薄荷气泡水」，碎冰摇匀…'
+  },
+  {
+    id: 'recipe_chestnut_milk_pot',
+    name: '栗香鲜奶热布蕾碗',
+    icon: '🌰',
+    ingredients: ['chestnut_cake', 'hot_milk'],
+    method: 'bake',
+    bonus: 16,
+    desc: '糖炒栗子蒙布朗浸入温热北海道鲜奶微微炙烤，绵密栗泥在热奶中化开，宛如冬夜暖心甜汤。',
+    hint: '「糖炒栗子蒙布朗」配「温热北海道鲜奶」，微波炙烤温润融化…'
+  },
+  {
+    id: 'recipe_taro_oolong_shake',
+    name: '芋泥白桃乌龙摇摇杯',
+    icon: '🧋',
+    ingredients: ['taro_mochi_pie', 'white_peach_oolong'],
+    method: 'shake',
+    bonus: 16,
+    desc: '把软糯芋泥麻薯与冰摇白桃乌龙茶轻摇出绵密茶沫，一口喝到果茶清香与糯叽叽满足感。',
+    hint: '「芋泥麻薯酥皮派」配「冰摇白桃乌龙茶」，碎冰摇匀…'
+  },
+  {
+    id: 'recipe_mentaiko_udon_bake',
+    name: '明太子炙烤豚骨拉面',
+    icon: '🔥',
+    ingredients: ['mentaiko_riceball', 'ramen_cup'],
+    method: 'bake',
+    bonus: 17,
+    desc: '将炙烤明太子海苔饭卷扣进深夜豚骨拉面杯中一起炙烤收汁，咸鲜海苔与浓汤拉面双重暴击！',
+    hint: '「炙烤明太子海苔饭卷」放进「深夜豚骨拉面杯」，微波炙烤…'
+  },
+  {
+    id: 'recipe_osmanthus_fig_tart',
+    name: '桂花冷萃无花果酥塔',
+    icon: '🌼',
+    ingredients: ['osmanthus_cold_brew', 'fig_tart'],
+    method: 'drizzle',
+    bonus: 17,
+    desc: '无花果焦糖酥皮塔佐以桂花蜜冷萃冰美式，再收尾淋上琥珀桂花蜜，清雅花果香久久萦绕。',
+    hint: '「桂花蜜冷萃冰美式」搭「无花果焦糖酥皮塔」，淋上桂花蜜…'
   }
 ];
 
@@ -6068,6 +6260,86 @@ export const STREET_COMMISSIONS = [
         label: '触发黄金套餐',
         target: 1,
         check: (e) => e.type === 'checkout' && Boolean(e.hasCombo)
+      }
+    ]
+  },
+  {
+    id: 'comm_hospital_shift',
+    icon: '🏥',
+    title: '深夜值班站暖食团单',
+    reward: 54,
+    rewardLabel: '+¥54 · 🍲高汤×2',
+    rewardSupply: { dashi_pack: 2 },
+    goals: [
+      {
+        label: '微波加热出餐',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasHeated)
+      },
+      {
+        label: '接待街角访客',
+        target: 2,
+        check: (e) => e.type === 'checkout'
+      }
+    ]
+  },
+  {
+    id: 'comm_band_rehearsal',
+    icon: '🎸',
+    title: '地下乐队排练冰饮单',
+    reward: 52,
+    rewardLabel: '+¥52 · 🔔摇铃×2',
+    rewardSupply: { lucky_bell: 2 },
+    goals: [
+      {
+        label: '冷饮加冰出餐',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasIced)
+      },
+      {
+        label: '售出冷饮商品',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((it) => it.shelf === 'cold')
+      }
+    ]
+  },
+  {
+    id: 'comm_midnight_craft_party',
+    icon: '🧪',
+    title: '街角隐藏菜单品鉴会',
+    reward: 62,
+    rewardLabel: '+¥62 · 🎁礼袋×2',
+    rewardSupply: { gift_bag: 2 },
+    goals: [
+      {
+        label: '研发深夜特调',
+        target: 1,
+        check: (e) => e.type === 'craft'
+      },
+      {
+        label: '正中下怀结账',
+        target: 1,
+        check: (e) => e.type === 'checkout' && e.matchType === 'perfect'
+      }
+    ]
+  },
+  {
+    id: 'comm_early_commuter_box',
+    icon: '🥐',
+    title: '清晨通勤烘焙分享盒',
+    reward: 56,
+    rewardLabel: '+¥56 · 🔥深夜高峰+2单',
+    rewardSupply: { rushOrders: 2 },
+    goals: [
+      {
+        label: '售出甜点烘焙',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((it) => it.shelf === 'bakery')
+      },
+      {
+        label: '打包深夜魔法袋',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasBagged)
       }
     ]
   }

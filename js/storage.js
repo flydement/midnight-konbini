@@ -14,7 +14,7 @@ import {
   DAILY_FORTUNES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=31';
+} from './data.js?v=32';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -121,8 +121,10 @@ function defaultState() {
     gachaSpins: 0,
     freeGachaDate: today,
     freeGachaUsedToday: 0,
+    magicBagsServed: 0,
     autoBell: false,
     compactDecor: false,
+    hapticsEnabled: true,
     mixerVolumes: { rain: 55, fridge: 35, warm: 25, music: 45 },
     receipts: []
   };
@@ -146,6 +148,8 @@ export function normalizeStoreData(parsed) {
   if (!Array.isArray(merged.unlockedCurios)) merged.unlockedCurios = ['courage_can', 'cloud_candy'];
   if (!Array.isArray(merged.receipts)) merged.receipts = [];
   if (!merged.metCustomers || typeof merged.metCustomers !== 'object') merged.metCustomers = {};
+  if (typeof merged.magicBagsServed !== 'number') merged.magicBagsServed = 0;
+  if (typeof merged.hapticsEnabled !== 'boolean') merged.hapticsEnabled = true;
   const defaultMix = { rain: 55, fridge: 35, warm: 25, music: 45 };
   const rawMix = merged.mixerVolumes && typeof merged.mixerVolumes === 'object' ? merged.mixerVolumes : {};
   merged.mixerVolumes = {

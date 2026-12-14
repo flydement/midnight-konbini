@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   STREET_COMMISSIONS
-} from './data.js?v=31';
-import { audioEngine } from './audio.js?v=31';
-import { WindowScene } from './scene.js?v=31';
+} from './data.js?v=32';
+import { audioEngine } from './audio.js?v=32';
+import { WindowScene } from './scene.js?v=32';
 import {
   todayKey,
   loadStoreData,
@@ -66,8 +66,8 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=31';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=31';
+} from './storage.js?v=32';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=32';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -276,6 +276,7 @@ const dom = {
 
   // Mobile Dock & Receipt Modal
   mobileDock: document.getElementById('mobileDock'),
+  mobileDockTray: document.getElementById('mobileDockTray'),
   mobileDockCount: document.getElementById('mobileDockCount'),
   mobileDockPrice: document.getElementById('mobileDockPrice'),
   mobileDockSub: document.getElementById('mobileDockSub'),
@@ -286,6 +287,7 @@ const dom = {
   mobileBagBtn: document.getElementById('mobileBagBtn'),
   mobileReceiptBtn: document.getElementById('mobileReceiptBtn'),
   mobileMainBtn: document.getElementById('mobileMainBtn'),
+  mobileScrollTopBtn: document.getElementById('mobileScrollTopBtn'),
 
   receiptModal: document.getElementById('receiptModal'),
   receiptModalBackdrop: document.getElementById('receiptModalBackdrop'),
@@ -360,6 +362,28 @@ const dom = {
 
 function isMobileViewport() {
   return window.innerWidth <= 960;
+}
+
+function triggerHaptic(pattern = 10) {
+  if (storeData?.hapticsEnabled === false) return;
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try { navigator.vibrate(pattern); } catch {}
+  }
+}
+
+function syncMixerFromStore() {
+  const savedMix = storeData.mixerVolumes || { rain: 55, fridge: 35, warm: 25, music: 45 };
+  const apply = (el, channel, val) => {
+    if (!el) return;
+    if (channel !== 'music' || hasUpgrade(storeData, 'jukebox')) {
+      el.value = String(val);
+      audioEngine.setVolume(channel, val / 100);
+    }
+  };
+  apply(dom.volRain, 'rain', savedMix.rain);
+  apply(dom.volFridge, 'fridge', savedMix.fridge);
+  apply(dom.volWarm, 'warm', savedMix.warm);
+  apply(dom.volMusic, 'music', savedMix.music);
 }
 
 // ---- Toast Helper ----
@@ -464,11 +488,13 @@ function updateClockAndPeriod(scene) {
     state.lastDateKey = today;
     if (rolloverDailyStateIfNeeded(storeData)) {
       syncFortuneUI();
+      syncCraftButton();
+      renderCommissionBar();
       updateHeaderAndLedger();
       renderShelf();
       renderTray();
       if (state.mode === 'almanac') renderAlmanac();
-      showToast('🌙 午夜钟声响起，新的一天营业目标、今日推荐与街角福袋已刷新！');
+      showToast('🌙 午夜钟声响起，新的一天营业目标、今日推荐、免费研味与街角福袋已刷新！');
     }
   }
 }
@@ -1723,6 +1749,18 @@ function handleQuickAddSpotlight() {
 }
 
 function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo) {
+  if (dom.mobileDockTray) {
+    if (items.length > 0 && !state.customerServed && !state.activeCounterEvent) {
+      dom.mobileDockTray.innerHTML = `
+        ${items.map((it) => `<button type="button" class="dock-tray-chip" data-dock-remove="${it.id}" title="轻点移出托盘">${it.icon} ${it.name} <span class="dock-chip-x" aria-hidden="true">×</span></button>`).join('')}
+        <button type="button" class="dock-tray-clear" data-dock-clear="1">清空</button>
+      `;
+      dom.mobileDockTray.classList.remove('is-hidden');
+    } else {
+      dom.mobileDockTray.innerHTML = '';
+      dom.mobileDockTray.classList.add('is-hidden');
+    }
+  }
   dom.mobileDockCount.textContent = `托盘 ${items.length}/${MAX_TRAY_ITEMS}`;
   dom.mobileDockPrice.textContent = `¥${subtotal.toFixed(2)}`;
   const rushPrefix = state.rushHourLeft > 0 ? `🔥高峰(${state.rushHourLeft}) · ` : '';
@@ -2809,6 +2847,7 @@ function handleCheckout() {
   if (wasBagged) {
     storeData.baggedCount = (storeData.baggedCount || 0) + 1;
   }
+  triggerHaptic(matchType === 'perfect' || Boolean(activeCombo) || wasBagged ? [14, 24, 18] : 10);
 
   const daily = storeData.dailyTasksState;
   daily.served += 1;
@@ -4277,11 +4316,12 @@ function renderAlmanac() {
       </article>
 
       <article class="almanac-card">
-        <h3 class="almanac-title">营业存档备份与恢复</h3>
-        <p class="almanac-story">所有营业额、装潢、图鉴和小票都保存在本地浏览器。你可以随时导出 JSON 文件备份，或在其他设备导入继续经营。</p>
+        <h3 class="almanac-title">营业存档与交互偏好</h3>
+        <p class="almanac-story">所有营业额、装潢、图鉴和小票都保存在本地浏览器。你可以随时导出 JSON 文件备份，或开关移动端触感震动反馈。</p>
         <div class="settings-actions">
           <button class="btn-secondary btn-sm" id="exportSaveBtn" type="button">导出存档 JSON</button>
           <button class="btn-ghost btn-sm" id="importSaveBtn" type="button">导入存档 JSON</button>
+          <button class="btn-ghost btn-sm" id="toggleHapticsBtn" type="button">${storeData.hapticsEnabled !== false ? '📳 触感震动：开' : '📴 触感震动：关'}</button>
           <button class="btn-danger-ghost btn-sm" id="resetSaveBtn" type="button">重置存档</button>
           <input type="file" id="importSaveFile" accept="application/json" class="sr-only" />
         </div>
@@ -4815,18 +4855,7 @@ function init() {
   });
 
   // Ambient volume sliders (persisted in storeData.mixerVolumes)
-  const savedMix = storeData.mixerVolumes || { rain: 55, fridge: 35, warm: 25, music: 45 };
-  const initSlider = (el, channel, val) => {
-    if (!el) return;
-    if (channel !== 'music' || hasUpgrade(storeData, 'jukebox')) {
-      el.value = String(val);
-      audioEngine.setVolume(channel, val / 100);
-    }
-  };
-  initSlider(dom.volRain, 'rain', savedMix.rain);
-  initSlider(dom.volFridge, 'fridge', savedMix.fridge);
-  initSlider(dom.volWarm, 'warm', savedMix.warm);
-  initSlider(dom.volMusic, 'music', savedMix.music);
+  syncMixerFromStore();
 
   const bindSlider = (el, channel) => {
     if (!el) return;
@@ -5085,6 +5114,12 @@ function init() {
       showToast('已导出便利店营业存档 JSON');
     } else if (target.id === 'importSaveBtn') {
       document.getElementById('importSaveFile')?.click();
+    } else if (target.id === 'toggleHapticsBtn') {
+      storeData.hapticsEnabled = storeData.hapticsEnabled === false;
+      saveStoreData(storeData);
+      if (storeData.hapticsEnabled) triggerHaptic(12);
+      renderAlmanac();
+      showToast(storeData.hapticsEnabled ? '📳 已开启移动端触感震动反馈' : '📴 已关闭移动端触感震动反馈');
     } else if (target.id === 'resetSaveBtn') {
       if (!state.confirmResetPending) {
         state.confirmResetPending = true;
@@ -5112,16 +5147,22 @@ function init() {
       state.currentCustomerWasInvited = false;
       state.craftSelectedIds = [];
       state.craftLastResult = null;
+      state.almanacSearchQuery = '';
+      if (dom.almanacSearchInput) dom.almanacSearchInput.value = '';
       hideCustomerReaction();
       dom.customerStage.classList.add('is-hidden');
       dom.eventStage.classList.add('is-hidden');
       dom.idleCounter.classList.remove('is-hidden');
       syncStoreDecorations();
+      syncMixerFromStore();
       syncCounterLiveStrip();
       syncStoreTheme();
       syncFortuneUI();
       syncMilestoneGiftUI();
       syncSpotlightUI();
+      syncCraftButton();
+      renderCommissionBar();
+      renderActiveBuffs();
       updateHeaderAndLedger();
       renderShelf();
       renderTray();
@@ -5142,12 +5183,19 @@ function init() {
         state.currentCustomerWasInvited = false;
         state.craftSelectedIds = [];
         state.craftLastResult = null;
+        state.trayBagged = false;
+        state.almanacSearchQuery = '';
+        if (dom.almanacSearchInput) dom.almanacSearchInput.value = '';
         syncStoreDecorations();
+        syncMixerFromStore();
         syncCounterLiveStrip();
         syncStoreTheme();
         syncFortuneUI();
         syncMilestoneGiftUI();
         syncSpotlightUI();
+        syncCraftButton();
+        renderCommissionBar();
+        renderActiveBuffs();
         updateHeaderAndLedger();
         renderShelf();
         renderTray();
@@ -5159,6 +5207,35 @@ function init() {
     };
     reader.readAsText(file);
   });
+
+  // Mobile floating dock interactive tray chips & scroll-to-top button
+  if (dom.mobileDockTray) {
+    dom.mobileDockTray.addEventListener('click', (e) => {
+      const clearBtn = e.target.closest('[data-dock-clear]');
+      if (clearBtn) {
+        triggerHaptic(8);
+        clearTray();
+        return;
+      }
+      const remBtn = e.target.closest('[data-dock-remove]');
+      if (remBtn) {
+        triggerHaptic(6);
+        removeTrayItem(remBtn.dataset.dockRemove);
+      }
+    });
+  }
+  if (dom.mobileScrollTopBtn) {
+    const syncScrollTopVisibility = () => {
+      const show = isMobileViewport() && window.scrollY > 420;
+      dom.mobileScrollTopBtn.classList.toggle('is-hidden', !show);
+    };
+    window.addEventListener('scroll', syncScrollTopVisibility, { passive: true });
+    window.addEventListener('resize', syncScrollTopVisibility, { passive: true });
+    dom.mobileScrollTopBtn.addEventListener('click', () => {
+      triggerHaptic(8);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   // Register offline PWA Service Worker when served over HTTP(S)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=31" />
+  <link rel="stylesheet" href="./styles/main.css?v=32" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -558,11 +558,11 @@
           <button class="subtab-btn" data-almanac-tab="mailbox">📮 街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
           <button class="subtab-btn" data-almanac-tab="stories">街角连载 (22)</button>
           <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 (37)</button>
-          <button class="subtab-btn" data-almanac-tab="recipes">🧪 研味食谱 (14)</button>
+          <button class="subtab-btn" data-almanac-tab="recipes">🧪 研味食谱 (20)</button>
           <button class="subtab-btn" data-almanac-tab="customers">顾客档案 (60)</button>
           <button class="subtab-btn" data-almanac-tab="items">货架与奇物 (92)</button>
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
-          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (48)</button>
+          <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 (52)</button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
@@ -578,6 +578,7 @@
 
     <!-- Mobile Floating Checkout Dock (<= 960px only) -->
     <div class="mobile-dock" id="mobileDock" aria-label="手机端快捷收银条">
+      <div class="mobile-dock-tray is-hidden" id="mobileDockTray" aria-label="当前托盘快捷编辑"></div>
       <div class="mobile-dock-info">
         <div class="mobile-dock-top">
           <span class="mobile-dock-count" id="mobileDockCount">托盘 0/3</span>
@@ -699,10 +700,13 @@
       </div>
     </div>
 
+    <!-- Mobile Scroll-to-Top Shortcut -->
+    <button class="mobile-scroll-top is-hidden" id="mobileScrollTopBtn" type="button" aria-label="返回顶部" title="返回顶部">↑ 顶部</button>
+
     <!-- Toast Notification -->
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=31"></script>
+  <script type="module" src="./js/app.js?v=32"></script>
 </body>
 </html>
