@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   STREET_COMMISSIONS
-} from './data.js?v=32';
-import { audioEngine } from './audio.js?v=32';
-import { WindowScene } from './scene.js?v=32';
+} from './data.js?v=33';
+import { audioEngine } from './audio.js?v=33';
+import { WindowScene } from './scene.js?v=33';
 import {
   todayKey,
   loadStoreData,
@@ -66,8 +66,8 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=32';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=32';
+} from './storage.js?v=33';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=33';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -136,7 +136,7 @@ const state = {
 
   // Focus timer
   focusPresetMinutes: 25,
-  focusSecondsLeft: 25 * 60,
+  focusMsLeft: 25 * 60000,
   focusRunning: false,
   focusEndAt: null,
   focusIntervalId: null
@@ -324,6 +324,10 @@ const dom = {
   craftRecipeGrid: document.getElementById('craftRecipeGrid'),
 
   // Focus
+  focusStatus: document.getElementById('focusStatus'),
+  focusProgress: document.getElementById('focusProgress'),
+  focusDetail: document.getElementById('focusDetail'),
+  focusViewBtn: document.getElementById('focusViewBtn'),
   focusTotalLabel: document.getElementById('focusTotalLabel'),
   focusTimerDisplay: document.getElementById('focusTimerDisplay'),
   presetBtns: document.querySelectorAll('.preset-btn'),
@@ -693,7 +697,7 @@ function toggleCompactDecor() {
 function syncStoreDecorations() {
   const title = storeData.shopTitle || '街角微光便利店';
   dom.storeTitleText.textContent = title;
-  document.title = `24H ${title} · Midnight Konbini`;
+  updateFocusTitle();
 
   const hasLanterns = hasUpgrade(storeData, 'lanterns');
   const hasManeki = hasUpgrade(storeData, 'maneki_neko');
@@ -1219,6 +1223,7 @@ function triggerRevenuePop(amount) {
 function switchMode(mode, optionalAlmanacTab) {
   cancelAutoBell();
   state.mode = mode;
+  dom.windowStage.classList.toggle('is-focus', mode === 'focus');
   if (optionalAlmanacTab) {
     state.almanacTab = optionalAlmanacTab;
   }
@@ -1236,7 +1241,7 @@ function switchMode(mode, optionalAlmanacTab) {
     renderAlmanac();
   } else {
     dom.windowStage.classList.remove('is-hidden');
-    dom.counterWorkspace.classList.remove('is-hidden');
+    dom.counterWorkspace.classList.toggle('is-hidden', mode === 'focus');
     dom.almanacView.classList.add('is-hidden');
 
     dom.counterStage.classList.toggle('is-hidden', mode !== 'counter');
@@ -3148,68 +3153,133 @@ function formatMMSS(totalSeconds) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function updateFocusDisplay() {
-  dom.focusTimerDisplay.textContent = formatMMSS(state.focusSecondsLeft);
-  dom.focusStartBtn.textContent = state.focusRunning ? '暂停值班' : '开始值班';
+const FOCUS_KEY = 'midnight_konbini_focus_v1';
+
+function updateFocusTitle() {
+  const time = formatMMSS(Math.ceil(state.focusMsLeft / 1000));
+  const prefix = state.focusRunning ? time : state.focusMsLeft < state.focusPresetMinutes * 60000 ? '已暂停 ' + time : '24H';
+  document.title = `${prefix} ${dom.storeTitleText.textContent} · Midnight Konbini`;
 }
 
-function setFocusPreset(minutes) {
-  if (state.focusRunning) stopFocusTimer();
-  state.focusPresetMinutes = minutes;
-  state.focusSecondsLeft = minutes * 60;
-  dom.presetBtns.forEach((b) => {
-    b.classList.toggle('is-active', Number(b.dataset.minutes) === minutes);
+function updateFocusDisplay(tickOnly = false) {
+  const total = state.focusPresetMinutes * 60000;
+  const elapsed = total - state.focusMsLeft;
+  const minutes = Math.floor(elapsed / 60000);
+  const active = state.focusRunning || elapsed > 0;
+  dom.focusTimerDisplay.textContent = formatMMSS(Math.ceil(state.focusMsLeft / 1000));
+  dom.focusProgress.max = total;
+  dom.focusProgress.value = elapsed;
+  updateFocusTitle();
+  if (tickOnly) return;
+  dom.focusStatus.textContent = state.focusRunning ? '值班中' : active ? '已暂停' : '准备值班';
+  dom.focusStartBtn.textContent = state.focusRunning ? '暂停值班' : active ? '继续值班' : '开始值班';
+  dom.focusResetBtn.disabled = !active;
+  dom.focusCompleteEarlyBtn.disabled = minutes < 1;
+  const end = state.focusRunning
+    ? new Date(state.focusEndAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) + ' 下班 · '
+    : '';
+  dom.focusDetail.textContent = end + (minutes ? `已值班 ${minutes} 分钟 · 可领 ¥${focusRewardFor(minutes)}`
+    : `满 1 分钟可打卡 · 全程补贴 ¥${focusRewardFor(state.focusPresetMinutes)}`);
+  dom.presetBtns.forEach((btn) => {
+    const selected = Number(btn.dataset.minutes) === state.focusPresetMinutes;
+    btn.classList.toggle('is-active', selected);
+    btn.setAttribute('aria-pressed', String(selected));
+    btn.disabled = active;
   });
+}
+
+// Keep a pending shift local to this tab. Only completed shifts enter the game save.
+function saveFocusSession() {
+  try {
+    if (!state.focusRunning && state.focusMsLeft === state.focusPresetMinutes * 60000) {
+      sessionStorage.removeItem(FOCUS_KEY);
+      return;
+    }
+    sessionStorage.setItem(FOCUS_KEY, JSON.stringify({
+      minutes: state.focusPresetMinutes, remaining: state.focusMsLeft,
+      endAt: state.focusEndAt, task: dom.focusTaskInput.value
+    }));
+  } catch { /* The timer also works without browser storage. */ }
+}
+
+function restoreFocusSession() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(FOCUS_KEY)); } catch { return; }
+  if (!saved || !Array.from(dom.presetBtns).some(b => Number(b.dataset.minutes) === saved.minutes)
+    || !Number.isInteger(saved.remaining) || saved.remaining <= 0 || saved.remaining > saved.minutes * 60000
+    || (saved.endAt !== null && (!Number.isSafeInteger(saved.endAt) || saved.endAt <= 0))) return;
+  state.focusPresetMinutes = saved.minutes;
+  state.focusMsLeft = saved.remaining;
+  dom.focusTaskInput.value = String(saved.task || '').slice(0, dom.focusTaskInput.maxLength);
+  switchMode('focus');
+  if (saved.endAt) startFocusTimer(saved.endAt);
+  else updateFocusDisplay();
+}
+
+function stopFocusTimer() {
+  clearInterval(state.focusIntervalId);
+  state.focusIntervalId = null;
+  state.focusRunning = false;
+  state.focusEndAt = null;
+}
+
+function setWindowView(enabled) {
+  dom.focusStage.classList.toggle('window-only', enabled);
+  dom.focusViewBtn.setAttribute('aria-pressed', String(enabled));
+  dom.focusViewBtn.textContent = enabled ? '返回值班台' : '只看窗景';
+}
+
+function resetFocusTimer(minutes = state.focusPresetMinutes) {
+  stopFocusTimer();
+  state.focusPresetMinutes = minutes;
+  state.focusMsLeft = minutes * 60000;
+  setWindowView(false);
+  saveFocusSession();
   updateFocusDisplay();
 }
 
 function syncFocusTimerTick() {
-  if (!state.focusRunning || !state.focusEndAt) return;
-  const left = Math.max(0, Math.ceil((state.focusEndAt - Date.now()) / 1000));
-  if (left !== state.focusSecondsLeft) {
-    state.focusSecondsLeft = left;
-    if (left <= 0) {
-      stopFocusTimer();
-      completeFocusSession(state.focusPresetMinutes);
-    } else {
-      updateFocusDisplay();
-    }
+  if (!state.focusRunning) return;
+  const previous = state.focusMsLeft;
+  state.focusMsLeft = Math.max(0, Math.min(previous, state.focusEndAt - Date.now()));
+  if (!state.focusMsLeft) {
+    completeFocusSession(state.focusPresetMinutes);
+  } else if (Math.ceil(previous / 1000) !== Math.ceil(state.focusMsLeft / 1000)) {
+    // The status, buttons and reward only change at whole-minute boundaries.
+    updateFocusDisplay(Math.ceil(previous / 60000) === Math.ceil(state.focusMsLeft / 60000));
   }
 }
 
-function stopFocusTimer() {
-  if (state.focusRunning && state.focusEndAt) {
-    state.focusSecondsLeft = Math.max(0, Math.ceil((state.focusEndAt - Date.now()) / 1000));
-  }
-  state.focusRunning = false;
-  state.focusEndAt = null;
-  if (state.focusIntervalId) {
-    clearInterval(state.focusIntervalId);
-    state.focusIntervalId = null;
-  }
+function startFocusTimer(endAt) {
+  state.focusRunning = true;
+  state.focusEndAt = endAt;
+  state.focusIntervalId = setInterval(syncFocusTimerTick, 250);
+  saveFocusSession();
+  syncFocusTimerTick();
   updateFocusDisplay();
 }
 
 function toggleFocusTimer() {
-  if (state.focusRunning) {
-    stopFocusTimer();
+  if (!state.focusRunning) {
+    startFocusTimer(Date.now() + state.focusMsLeft);
     return;
   }
-
-  if (state.focusSecondsLeft <= 0) {
-    state.focusSecondsLeft = state.focusPresetMinutes * 60;
-  }
-  state.focusRunning = true;
-  state.focusEndAt = Date.now() + state.focusSecondsLeft * 1000;
+  syncFocusTimerTick();
+  stopFocusTimer();
+  saveFocusSession();
   updateFocusDisplay();
+}
 
-  state.focusIntervalId = setInterval(syncFocusTimerTick, 250);
+function focusRewardFor(minutes) {
+  return Math.min(30, minutes) + (hasCharm('charm_focus_lamp') ? 4 : 0);
 }
 
 function completeFocusSession(minutesCompleted) {
-  const mins = Math.max(1, Math.round(minutesCompleted));
+  const mins = Math.floor(minutesCompleted);
+  if (mins < 1) return;
+  resetFocusTimer();
   const taskNote = dom.focusTaskInput.value.trim() || '安静值班 · 放空充电';
-  const focusReward = Math.min(30, mins) + (hasCharm('charm_focus_lamp') ? 4 : 0);
+  const focusReward = focusRewardFor(mins);
 
   audioEngine.playFocusComplete();
 
@@ -3240,7 +3310,7 @@ function completeFocusSession(minutesCompleted) {
   displayReceipt(receipt);
   updateHeaderAndLedger();
   renderShelf();
-  if (isMobileViewport()) {
+  if (state.mode === 'focus' || isMobileViewport()) {
     openReceiptModal(receipt);
   } else if (newlyUnlocked.length > 0) {
     showToast(`完成 ${mins} 分钟值班 (+¥${focusReward})，解锁新藏品：${newlyUnlocked.join('、')}`);
@@ -3249,9 +3319,6 @@ function completeFocusSession(minutesCompleted) {
   } else {
     showToast(`完成 ${mins} 分钟专注值班，获得值班补贴 +¥${focusReward}！`);
   }
-
-  state.focusSecondsLeft = state.focusPresetMinutes * 60;
-  updateFocusDisplay();
 }
 
 // ---- 7-Day Revenue Trend Chart ----
@@ -4460,6 +4527,7 @@ function init() {
   renderShelf();
   renderTray();
   updateFocusDisplay();
+  restoreFocusSession();
   syncSoundToggleUI();
 
   // Interactive storefront glass ripple + night sky shooting star on tap
@@ -4838,20 +4906,16 @@ function init() {
 
   // Focus controls
   dom.presetBtns.forEach((btn) => {
-    btn.addEventListener('click', () => setFocusPreset(Number(btn.dataset.minutes)));
+    btn.addEventListener('click', () => resetFocusTimer(Number(btn.dataset.minutes)));
   });
 
   dom.focusStartBtn.addEventListener('click', toggleFocusTimer);
-  dom.focusResetBtn.addEventListener('click', () => {
-    stopFocusTimer();
-    state.focusSecondsLeft = state.focusPresetMinutes * 60;
-    updateFocusDisplay();
-  });
+  dom.focusTaskInput.addEventListener('input', saveFocusSession);
+  dom.focusViewBtn.addEventListener('click', () => setWindowView(!dom.focusStage.classList.contains('window-only')));
+  dom.focusResetBtn.addEventListener('click', () => resetFocusTimer());
   dom.focusCompleteEarlyBtn.addEventListener('click', () => {
-    const elapsedSeconds = state.focusPresetMinutes * 60 - state.focusSecondsLeft;
-    const mins = elapsedSeconds >= 60 ? Math.round(elapsedSeconds / 60) : state.focusPresetMinutes;
-    stopFocusTimer();
-    completeFocusSession(mins);
+    syncFocusTimerTick();
+    completeFocusSession((state.focusPresetMinutes * 60000 - state.focusMsLeft) / 60000);
   });
 
   // Ambient volume sliders (persisted in storeData.mixerVolumes)
@@ -4930,6 +4994,10 @@ function init() {
       }
       if (!dom.receiptModal.classList.contains('is-hidden')) {
         closeReceiptModal();
+        return;
+      }
+      if (state.mode === 'focus' && dom.focusStage.classList.contains('window-only')) {
+        setWindowView(false);
         return;
       }
       if (dom.quickComboPanel && !dom.quickComboPanel.classList.contains('is-hidden')) {
@@ -5129,6 +5197,8 @@ function init() {
       }
       state.confirmResetPending = false;
       storeData = resetStoreData();
+      dom.focusTaskInput.value = '';
+      resetFocusTimer(25);
       state.currentCustomer = null;
       state.customerServed = false;
       state.activeCounterEvent = null;
@@ -5179,6 +5249,8 @@ function init() {
     reader.onload = () => {
       try {
         storeData = importSaveJSON(String(reader.result));
+        dom.focusTaskInput.value = '';
+        resetFocusTimer(25);
         state.invitedCustomerId = null;
         state.currentCustomerWasInvited = false;
         state.craftSelectedIds = [];

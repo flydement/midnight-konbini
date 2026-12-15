@@ -14,7 +14,7 @@ import {
   DAILY_FORTUNES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=32';
+} from './data.js?v=33';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);

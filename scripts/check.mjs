@@ -50,8 +50,8 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=32 consistency check
-const expectedVer = 'v=32';
+// 3. Cache-busting ?v=33 consistency check
+const expectedVer = 'v=33';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -97,7 +97,7 @@ try {
 // 4b. Service Worker check
 try {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  if (!sw.includes(`midnight-konbini-${expectedVer}`)) {
+  if (!sw.includes(`midnight-konbini-${expectedVer.replace('=', '')}`)) {
     fail(`sw.js cache version does not match ${expectedVer}`);
   } else {
     ok(`sw.js present and synced to ${expectedVer}`);

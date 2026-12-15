@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles/main.css?v=32" />
+  <link rel="stylesheet" href="./styles/main.css?v=33" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -335,11 +335,13 @@
         <div class="stage-overlay is-hidden" id="focusStage">
           <div class="focus-panel">
             <div class="focus-sign-header">
-              <span class="flip-sign">安静值班中 · ON DUTY</span>
+              <span class="flip-sign" id="focusStatus" role="status">准备值班</span>
               <span class="focus-streak" id="focusTotalLabel">累计值班 0 分钟</span>
             </div>
 
-            <div class="focus-timer-display" id="focusTimerDisplay">25:00</div>
+            <div class="focus-timer-display" id="focusTimerDisplay" role="timer">25:00</div>
+            <progress class="focus-progress" id="focusProgress" aria-label="本次值班进度" max="1500" value="0"></progress>
+            <div class="focus-detail" id="focusDetail"></div>
 
             <div class="focus-presets" role="group" aria-label="专注时长预设">
               <button class="preset-btn" data-minutes="15">15 分钟</button>
@@ -354,7 +356,7 @@
                 type="text"
                 id="focusTaskInput"
                 class="focus-task-input"
-                placeholder="写下此刻要做的事（例如：读完这一章 / 写完周报）…"
+                placeholder="这次想做什么？比如读完一章书"
                 maxlength="36"
               />
             </div>
@@ -365,6 +367,7 @@
               <button class="btn-ghost" id="focusCompleteEarlyBtn" title="提前打卡并打印值班小票">提前打卡</button>
             </div>
 
+            <button id="focusViewBtn" class="focus-view-btn" aria-pressed="false">只看窗景</button>
             <div class="mixer-strip">
               <div class="mixer-item">
                 <label for="volRain">窗外细雨</label>
@@ -707,6 +710,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=32"></script>
+  <script type="module" src="./js/app.js?v=33"></script>
 </body>
 </html>

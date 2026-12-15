@@ -116,7 +116,14 @@ export class WindowScene {
         this.start();
       }
     };
-    window.addEventListener('resize', this.handleResize);
+    if ('ResizeObserver' in window) {
+      this.stageObserver = new ResizeObserver(() => {
+        if (this.canvas.parentElement.clientWidth) this.handleResize();
+      });
+      this.stageObserver.observe(this.canvas.parentElement);
+    } else {
+      window.addEventListener('resize', this.handleResize);
+    }
     document.addEventListener('visibilitychange', this.handleVisibility);
     this.reducedMotionQuery?.addEventListener?.('change', this.handleReducedMotion);
     this.resize();
