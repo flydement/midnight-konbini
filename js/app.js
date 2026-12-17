@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   STREET_COMMISSIONS
-} from './data.js?v=33';
-import { audioEngine } from './audio.js?v=33';
-import { WindowScene } from './scene.js?v=33';
+} from './data.js?v=34';
+import { audioEngine } from './audio.js?v=34';
+import { WindowScene } from './scene.js?v=34';
 import {
   todayKey,
   loadStoreData,
@@ -66,8 +66,8 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=33';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=33';
+} from './storage.js?v=34';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=34';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -129,6 +129,7 @@ const state = {
   craftSelectedIds: [],
   craftMethodId: 'bake',
   craftLastResult: null,
+  craftIngQuery: '',
 
   // Typewriter timer
   typeTimer: null,
@@ -318,6 +319,9 @@ const dom = {
   craftSlotB: document.getElementById('craftSlotB'),
   craftMethodRow: document.getElementById('craftMethodRow'),
   craftBrewBtn: document.getElementById('craftBrewBtn'),
+  craftHintBtn: document.getElementById('craftHintBtn'),
+  craftPoolTip: document.getElementById('craftPoolTip'),
+  craftIngSearch: document.getElementById('craftIngSearch'),
   craftResultBox: document.getElementById('craftResultBox'),
   craftIngGrid: document.getElementById('craftIngGrid'),
   craftRecipeCount: document.getElementById('craftRecipeCount'),
@@ -617,10 +621,11 @@ function handleClaimCommission() {
   renderTray();
   if (state.mode === 'almanac') renderAlmanac();
 
+  const stampExtra = res.stampBonus > 0 ? ` +¥${res.stampBonus} 火漆印章谢礼` : '';
   if (earnedAch.length > 0) {
-    showToast(`📋 团单「${res.claimedSpec.title}」已交付 (${res.claimedSpec.rewardLabel})，并解锁成就「${earnedAch[0].name}」+¥15！`);
+    showToast(`📋 团单「${res.claimedSpec.title}」已交付 (${res.claimedSpec.rewardLabel}${stampExtra})，并解锁成就「${earnedAch[0].name}」+¥15！`);
   } else {
-    showToast(`📋 团单「${res.claimedSpec.title}」交付成功！获得 ${res.claimedSpec.rewardLabel}，新团单「${res.nextSpec.title}」已接单！`);
+    showToast(`📋 团单「${res.claimedSpec.title}」交付成功！获得 ${res.claimedSpec.rewardLabel}${stampExtra}，新团单「${res.nextSpec.title}」已接单！`);
   }
 }
 
@@ -1106,17 +1111,31 @@ function renderCraftModal(lastResult = state.craftLastResult) {
     dom.craftResultBox.innerHTML = `<p class="gacha-result-placeholder">挑选 2 件合拍食材与收尾技法，调制成功即可摆上柜台招待下一位客人！</p>`;
   }
 
-  dom.craftIngGrid.innerHTML = CRAFT_POOL_IDS.map((id) => {
+  const uniquePoolIds = [...new Set(CRAFT_POOL_IDS)];
+  if (dom.craftPoolTip) {
+    dom.craftPoolTip.textContent = `${uniquePoolIds.length} 款基础食材`;
+  }
+  const craftQuery = (state.craftIngQuery || '').trim().toLowerCase();
+  const shelfLabelMap = new Map(SHELVES.map((s) => [s.id, s.label]));
+  const filteredPoolIds = uniquePoolIds.filter((id) => {
     const it = itemMap.get(id);
-    if (!it) return '';
-    const picked = state.craftSelectedIds.includes(id);
-    return `
-      <button class="craft-ing-btn ${picked ? 'is-picked' : ''}" type="button" data-craft-ing="${id}">
-        <span class="craft-ing-icon">${it.icon}</span>
-        <span class="craft-ing-name">${it.name}</span>
-      </button>
-    `;
-  }).join('');
+    if (!it) return false;
+    if (!craftQuery) return true;
+    const shelfLabel = shelfLabelMap.get(it.shelf) || '';
+    return `${it.name} ${shelfLabel}`.toLowerCase().includes(craftQuery);
+  });
+  dom.craftIngGrid.innerHTML = filteredPoolIds.length > 0
+    ? filteredPoolIds.map((id) => {
+        const it = itemMap.get(id);
+        const picked = state.craftSelectedIds.includes(id);
+        return `
+          <button class="craft-ing-btn ${picked ? 'is-picked' : ''}" type="button" data-craft-ing="${id}">
+            <span class="craft-ing-icon">${it.icon}</span>
+            <span class="craft-ing-name">${it.name}</span>
+          </button>
+        `;
+      }).join('')
+    : `<p class="craft-ing-empty">没有找到匹配「${craftQuery}」的研味食材，试试换个关键词吧～</p>`;
 
   dom.craftRecipeCount.textContent = `${discovered.size} / ${SECRET_RECIPES.length}`;
   dom.craftRecipeGrid.innerHTML = SECRET_RECIPES.map((r) => {
@@ -1149,6 +1168,8 @@ function renderCraftModal(lastResult = state.craftLastResult) {
 
 function openCraftModal() {
   state.craftLastResult = null;
+  state.craftIngQuery = '';
+  if (dom.craftIngSearch) dom.craftIngSearch.value = '';
   renderCraftModal(null);
   dom.craftModal.classList.remove('is-hidden');
   syncModalScrollLock();
@@ -1188,19 +1209,54 @@ function handleBrewCraft() {
     renderTray();
     renderCraftModal(res);
 
+    const taskSuffix = res.claimedDailyTasks?.length > 0 ? ` · 每日任务「${res.claimedDailyTasks[0].label}」+¥${res.claimedDailyTasks[0].reward}` : '';
     if (earnedAch.length > 0) {
-      showToast(`🧪 研发成功「${res.recipe.name}」并解锁成就「${earnedAch[0].name}」+¥15！`);
+      showToast(`🧪 研发成功「${res.recipe.name}」并解锁成就「${earnedAch[0].name}」+¥15！${taskSuffix}`);
     } else if (res.isNewDiscovery) {
-      showToast(`🧪 首创隐藏吃法「${res.recipe.name}」！获 +¥${res.discoveryBonus} 研发奖，下笔结账额外 +¥${res.recipe.bonus}！`);
+      showToast(`🧪 首创隐藏吃法「${res.recipe.name}」！获 +¥${res.discoveryBonus} 研发奖，下笔结账额外 +¥${res.recipe.bonus}！${taskSuffix}`);
     } else if (res.commissionCompleted) {
-      showToast(`📋 街角团单目标已完成！回到黑板报即可领取丰厚团单奖金！`);
+      showToast(`📋 街角团单目标已完成！回到黑板报即可领取丰厚团单奖金！${taskSuffix}`);
     } else {
-      showToast(`🍽️ 特调「${res.recipe.name}」已摆上柜台，下笔结账自动招待客人 (+¥${res.recipe.bonus})！`);
+      showToast(`🍽️ 特调「${res.recipe.name}」已摆上柜台，下笔结账自动招待客人 (+¥${res.recipe.bonus})！${taskSuffix}`);
     }
   } else {
     audioEngine.playEventChime();
     renderCraftModal(res);
   }
+}
+
+function handleCraftHint() {
+  const discovered = new Set(storeData.discoveredRecipes || []);
+  const undiscovered = SECRET_RECIPES.filter((r) => !discovered.has(r.id));
+  if (undiscovered.length === 0) {
+    showToast('🎉 全部 26 道隐藏神仙吃法已集齐！点击下方已发现食谱即可一键复刻～');
+    return;
+  }
+  const pick = undiscovered[Math.floor(Math.random() * undiscovered.length)];
+  const firstIng = pick.ingredients[0];
+  state.craftSelectedIds = [firstIng];
+  state.craftMethodId = pick.method;
+  state.craftLastResult = null;
+  state.craftIngQuery = '';
+  if (dom.craftIngSearch) dom.craftIngSearch.value = '';
+  try {
+    audioEngine.playScanBeep();
+  } catch {
+    // Ignore audio errors
+  }
+  renderCraftModal(null);
+  const itemMap = new Map(ITEMS.map((it) => [it.id, it]));
+  const methodObj = CRAFT_METHODS.find((m) => m.id === pick.method);
+  dom.craftResultBox.classList.add('is-pop');
+  dom.craftResultBox.innerHTML = `
+    <div class="gacha-result-card">
+      <div class="gacha-result-icon">🎲</div>
+      <div class="gacha-result-meta">
+        <h4>灵感试味提示：已为你备好「${itemMap.get(firstIng)?.name || firstIng}」+ ${methodObj ? `${methodObj.icon}${methodObj.label}` : pick.method}</h4>
+        <p>💡 ${pick.hint}（再从下方食材架挑 1 件合拍搭档即可调制！）</p>
+      </div>
+    </div>
+  `;
 }
 
 function handleRebrewRecipe(recipeId) {
@@ -1753,7 +1809,7 @@ function handleQuickAddSpotlight() {
   showToast(`✨ 已将今日特推「${item.name}」加入托盘（结账额外 +¥4）！`);
 }
 
-function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo) {
+function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo, estimatedTotal = subtotal) {
   if (dom.mobileDockTray) {
     if (items.length > 0 && !state.customerServed && !state.activeCounterEvent) {
       dom.mobileDockTray.innerHTML = `
@@ -1767,7 +1823,9 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo
     }
   }
   dom.mobileDockCount.textContent = `托盘 ${items.length}/${MAX_TRAY_ITEMS}`;
-  dom.mobileDockPrice.textContent = `¥${subtotal.toFixed(2)}`;
+  dom.mobileDockPrice.textContent = items.length > 0 && estimatedTotal > subtotal
+    ? `¥${subtotal.toFixed(0)} ≈ ¥${estimatedTotal}`
+    : `¥${subtotal.toFixed(2)}`;
   const rushPrefix = state.rushHourLeft > 0 ? `🔥高峰(${state.rushHourLeft}) · ` : '';
   const craftPrefix = storeData.activeCraftDish ? `🧪特调+¥${storeData.activeCraftDish.bonus} · ` : '';
   const livePrefix = rushPrefix + craftPrefix;
@@ -2043,7 +2101,22 @@ function renderTray() {
   }
 
   const subtotal = items.reduce((sum, it) => sum + getEffectiveItemPrice(it, storeData), 0);
-  syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo);
+  let estBonus = 0;
+  if (items.length > 0) {
+    if (combo) estBonus += combo.bonus;
+    if (state.trayHeated && hasHeatable) estBonus += heatBonusPreview;
+    if (state.trayIced && hasIceable) estBonus += iceBonusPreview;
+    if (state.trayBagged && bagInfo.eligible) estBonus += bagInfo.bonus;
+    if (storeData.activeCraftDish) estBonus += storeData.activeCraftDish.bonus;
+    if (items.some((it) => it.shelf === ev.bonusShelf || (ev.bonusItem && it.id === ev.bonusItem))) estBonus += ev.bonusAmount;
+    if (items.some((it) => isDailySpecial(it.id))) estBonus += Math.max(2, Math.round(subtotal * 0.2));
+    if (state.rushHourLeft > 0 && estBonus > 0) estBonus += Math.max(2, Math.round(estBonus * 0.5));
+  }
+  let estimatedTotal = subtotal + estBonus;
+  if (items.length > 0 && (storeData.activeBuffs?.dashi_pack || 0) > 0) {
+    estimatedTotal += Math.max(3, Math.round(estimatedTotal * 0.3));
+  }
+  syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo, estimatedTotal);
 
   if (items.length === 0) {
     dom.trayPrice.textContent = '¥0.00';
@@ -2058,7 +2131,9 @@ function renderTray() {
     return;
   }
 
-  dom.trayPrice.textContent = `¥${subtotal.toFixed(2)}`;
+  dom.trayPrice.innerHTML = estimatedTotal > subtotal
+    ? `¥${subtotal.toFixed(2)} <span class="tray-est-pill">≈ ¥${estimatedTotal}</span>`
+    : `¥${subtotal.toFixed(2)}`;
   dom.traySlot.innerHTML = items.map((it) => {
     const effPrice = getEffectiveItemPrice(it, storeData);
     const marks = `${state.trayHeated && isHeatable(it.id) ? ' ♨' : ''}${state.trayIced && isIceable(it.id) ? ' 🧊' : ''}${state.trayBagged && bagInfo.eligible ? ' 🛍️' : ''}`;
@@ -2660,6 +2735,14 @@ function handleCheckout() {
     tipBonus += 2;
     bonusReasons.push('猫爪挂坠');
   }
+  if (hasCharm('charm_eco_ribbon') && wasBagged) {
+    tipBonus += 3;
+    bonusReasons.push('惜食绸带');
+  }
+  if (hasCharm('charm_dawn_bell') && (state.currentPeriod === 'predawn' || state.currentPeriod === 'dawn')) {
+    tipBonus += 3;
+    bonusReasons.push('拂晓金风铃');
+  }
 
   // Daily Fortune Buff
   const todayFortune = getTodayFortune(storeData);
@@ -2741,6 +2824,10 @@ function handleCheckout() {
     servedCraftDish = { ...storeData.activeCraftDish };
     tipBonus += servedCraftDish.bonus;
     bonusReasons.unshift('🧪手作特调');
+    if (hasCharm('charm_craft_shaker')) {
+      tipBonus += 4;
+      bonusReasons.push('调酒雪克杯');
+    }
     storeData.activeCraftDish = null;
     storeData.craftedServedCount = (storeData.craftedServedCount || 0) + 1;
   }
@@ -2859,6 +2946,7 @@ function handleCheckout() {
   if (matchType === 'perfect') daily.perfects += 1;
   if (wasHeated) daily.heated += 1;
   if (wasIced) daily.iced = (daily.iced || 0) + 1;
+  if (wasBagged) daily.bagged = (daily.bagged || 0) + 1;
   if (activeCombo) daily.combos += 1;
   const claimedTasks = checkAndClaimDailyTasks(storeData);
   const commRes = advanceCommission(storeData, {
@@ -3457,7 +3545,7 @@ function getUnlockedCombos() {
 }
 
 function applyQuickCombo(comboId) {
-  if (state.isHeating || state.isIcing) return;
+  if (state.isHeating || state.isIcing || state.isBagging) return;
   const combo = COMBOS.find((c) => c.id === comboId);
   if (!combo) return;
   const unlockedItems = ITEMS.filter(isItemUnlocked);
@@ -3470,6 +3558,7 @@ function applyQuickCombo(comboId) {
   state.trayItemIds = resolved.pair.slice(0, MAX_TRAY_ITEMS);
   state.trayHeated = false;
   state.trayIced = false;
+  state.trayBagged = false;
   try {
     audioEngine.playScanBeep();
   } catch {
@@ -3487,7 +3576,7 @@ function applyQuickCombo(comboId) {
 }
 
 function handleSmartMatch() {
-  if (state.isHeating || state.isIcing) return;
+  if (state.isHeating || state.isIcing || state.isBagging) return;
   const unlockedAll = ITEMS.filter(isItemUnlocked);
   const unlockedCombos = getUnlockedCombos();
   const discoveredSet = new Set(storeData.discoveredCombos || []);
@@ -3570,6 +3659,14 @@ function handleSmartMatch() {
       const extraPick = candidateOrder.find((it) => !chosenIds.includes(it.id));
       if (extraPick) chosenIds.push(extraPick.id);
     }
+    if (wishId === 'wish_bag') {
+      while (chosenIds.length < MAX_TRAY_ITEMS) {
+        const usedShelves = new Set(chosenIds.map((id) => ITEMS.find((x) => x.id === id)?.shelf).filter(Boolean));
+        const crossShelfPick = candidateOrder.find((it) => !chosenIds.includes(it.id) && !usedShelves.has(it.shelf)) || candidateOrder.find((it) => !chosenIds.includes(it.id));
+        if (!crossShelfPick) break;
+        chosenIds.push(crossShelfPick.id);
+      }
+    }
 
     if (chosenIds.length === 0) {
       showToast('当前货架暂无可搭配商品。');
@@ -3579,6 +3676,7 @@ function handleSmartMatch() {
     state.trayItemIds = chosenIds.slice(0, MAX_TRAY_ITEMS);
     state.trayHeated = false;
     state.trayIced = false;
+    state.trayBagged = false;
     try {
       audioEngine.playScanBeep();
     } catch {
@@ -3590,7 +3688,9 @@ function handleSmartMatch() {
     renderTray();
 
     let actionTip = '';
-    if (wishId === 'wish_heat' && state.trayItemIds.some(isHeatable)) {
+    if (wishId === 'wish_bag' && state.trayItemIds.length === MAX_TRAY_ITEMS) {
+      actionTip = '（记得点🛍️魔法袋完成心愿！）';
+    } else if (wishId === 'wish_heat' && state.trayItemIds.some(isHeatable)) {
       actionTip = '（记得点♨加热完成心愿！）';
     } else if (wishId === 'wish_ice' && state.trayItemIds.some(isIceable)) {
       actionTip = '（记得点🧊加冰完成心愿！）';
@@ -3983,7 +4083,8 @@ function renderAlmanac() {
       if (state.storyAlmanacFilter === 'ongoing' && done) return false;
       if (state.storyAlmanacFilter === 'done' && !done) return false;
       const castNames = (arc.cast || []).map((cid) => CUSTOMERS.find((c) => c.id === cid)?.name || '').join(' ');
-      return matchQuery(arc.title, arc.summary, arc.epilogue, castNames);
+      const chapterText = (arc.chapters || []).map((ch) => ch.text || '').join(' ');
+      return matchQuery(arc.title, chapterText, castNames);
     }).sort((a, b) => {
       const aDone = doneArcIds.has(a.id) ? 1 : 0;
       const bDone = doneArcIds.has(b.id) ? 1 : 0;
@@ -4097,7 +4198,7 @@ function renderAlmanac() {
       if (state.recipeAlmanacFilter === 'found' && !found) return false;
       if (state.recipeAlmanacFilter === 'unfound' && found) return false;
       const ingNames = (r.ingredients || []).map((id) => itemMap.get(id)?.name || '').join(' ');
-      const methodName = methodMap.get(r.method)?.name || '';
+      const methodName = methodMap.get(r.method)?.label || '';
       return found ? matchQuery(r.name, r.desc, r.hint, ingNames, methodName) : matchQuery(r.hint, methodName, '未发现');
     });
     const recipeFilterHtml = `
@@ -4154,7 +4255,7 @@ function renderAlmanac() {
       if (state.customerAlmanacFilter === 'best' && !getCustomerBondInfo(rec).isBestFriend) return false;
       const periodText = (c.periods || []).map((p) => PERIODS[p]?.label || '').join(' ');
       return rec
-        ? matchQuery(c.name, c.role, c.story, periodText, ...(c.hints || []))
+        ? matchQuery(c.name, c.role, c.bio, periodText, ...(c.hints || []))
         : matchQuery(periodText, c.isRare ? '稀有' : '未邂逅');
     });
     const filterBarHtml = `
@@ -4404,6 +4505,7 @@ function renderAlmanac() {
           <div class="shortcut-item"><span>深夜研味工坊</span><kbd>R</kbd></div>
           <div class="shortcut-item"><span>微波炉加热</span><kbd>H</kbd></div>
           <div class="shortcut-item"><span>制冰机加冰</span><kbd>I</kbd></div>
+          <div class="shortcut-item"><span>🛍️ 打包深夜魔法袋</span><kbd>B</kbd></div>
           <div class="shortcut-item"><span>与客人聊两句</span><kbd>C</kbd></div>
           <div class="shortcut-item"><span>自动迎客开关</span><kbd>A</kbd></div>
           <div class="shortcut-item"><span>聚焦搜索框</span><kbd>/</kbd></div>
@@ -5308,6 +5410,67 @@ function init() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
+
+  // Craft Lab hint fill & ingredient search
+  if (dom.craftHintBtn) {
+    dom.craftHintBtn.addEventListener('click', handleCraftHint);
+  }
+  if (dom.craftIngSearch) {
+    dom.craftIngSearch.addEventListener('input', (e) => {
+      state.craftIngQuery = e.target.value || '';
+      renderCraftModal(state.craftLastResult);
+    });
+  }
+
+  // Mobile touch gesture 1: Swipe left/right on shelf grid to switch shelves
+  if (dom.goodsGrid) {
+    let shelfTouchStartX = 0;
+    let shelfTouchStartY = 0;
+    dom.goodsGrid.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      shelfTouchStartX = e.touches[0].clientX;
+      shelfTouchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    dom.goodsGrid.addEventListener('touchend', (e) => {
+      if (!isMobileViewport() || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - shelfTouchStartX;
+      const dy = e.changedTouches[0].clientY - shelfTouchStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dy) < 42) {
+        const shelfIds = SHELVES.map((s) => s.id);
+        const idx = shelfIds.indexOf(state.activeShelf);
+        if (idx >= 0) {
+          const nextIdx = dx < 0 ? (idx + 1) % shelfIds.length : (idx - 1 + shelfIds.length) % shelfIds.length;
+          state.activeShelf = shelfIds[nextIdx];
+          triggerHaptic(8);
+          renderShelf();
+          const activeTab = dom.shelfTabs?.querySelector('.shelf-tab.is-active');
+          if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+    }, { passive: true });
+  }
+
+  // Mobile touch gesture 2: Swipe down on any modal header bar to dismiss
+  document.querySelectorAll('.receipt-modal-bar').forEach((bar) => {
+    let modalStartY = 0;
+    bar.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      modalStartY = e.touches[0].clientY;
+    }, { passive: true });
+    bar.addEventListener('touchend', (e) => {
+      if (!e.changedTouches.length) return;
+      const dy = e.changedTouches[0].clientY - modalStartY;
+      if (dy > 58) {
+        triggerHaptic(8);
+        const modal = bar.closest('.receipt-modal');
+        if (modal === dom.receiptModal) closeReceiptModal();
+        else if (modal === dom.gachaModal) closeGachaModal();
+        else if (modal === dom.craftModal) closeCraftModal();
+        else if (modal === dom.comboModal) closeComboModal();
+        else if (modal === dom.commissionModal) closeCommissionModal();
+      }
+    }, { passive: true });
+  });
 
   // Register offline PWA Service Worker when served over HTTP(S)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

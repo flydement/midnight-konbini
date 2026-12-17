@@ -4789,6 +4789,36 @@ a:focus-visible,
   background: linear-gradient(180deg, rgba(35, 24, 58, 0.94), rgba(19, 14, 34, 0.9));
 }
 
+.app-shell[data-theme="sakura_dawn"] {
+  --bg-page: #1d1419;
+  --bg-surface: #2b1d24;
+  --bg-surface-elevated: #392630;
+  --bg-wood: #472c38;
+  --bg-wood-deep: #281820;
+  --amber-lamp: #ffb4a2;
+  --amber-soft: rgba(255, 180, 162, 0.19);
+  --border-warm: rgba(255, 180, 162, 0.3);
+  background-color: var(--bg-page);
+}
+.app-shell[data-theme="sakura_dawn"] .store-header {
+  background: linear-gradient(180deg, rgba(58, 34, 44, 0.94), rgba(31, 20, 26, 0.9));
+}
+
+.app-shell[data-theme="amber_vinyl"] {
+  --bg-page: #14110d;
+  --bg-surface: #211b14;
+  --bg-surface-elevated: #2d251b;
+  --bg-wood: #3a2e1f;
+  --bg-wood-deep: #1e170f;
+  --amber-lamp: #e6a94e;
+  --amber-soft: rgba(230, 169, 78, 0.18);
+  --border-warm: rgba(230, 169, 78, 0.3);
+  background-color: var(--bg-page);
+}
+.app-shell[data-theme="amber_vinyl"] .store-header {
+  background: linear-gradient(180deg, rgba(48, 36, 22, 0.95), rgba(22, 18, 12, 0.92));
+}
+
 .theme-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -5885,4 +5915,108 @@ button.completion-pill:hover {
 @media (max-width: 365px) {
   .focus-sign-header { margin-bottom: 36px; }
   .focus-panel:not(.window-only *) .focus-view-btn { top: 42px; }
+}
+
+/* ---- v34: Live Estimated Total, Craft Lab Search & Hint, Mobile Touch Ergonomics ---- */
+.tray-est-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #1d150e;
+  background: linear-gradient(135deg, #ffd17a, #f2a950);
+  vertical-align: middle;
+  letter-spacing: 0;
+}
+
+.craft-action-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.craft-brew-main {
+  flex: 1 1 auto;
+}
+
+.craft-hint-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding-inline: 12px;
+}
+
+.craft-ing-search-wrap {
+  margin: 0 0 8px;
+}
+
+.craft-ing-search {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-warm);
+  background: rgba(16, 12, 9, 0.45);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.craft-ing-search:focus {
+  border-color: var(--amber-lamp);
+  box-shadow: 0 0 0 2px var(--amber-soft);
+}
+
+.craft-ing-search::placeholder {
+  color: var(--text-muted);
+}
+
+.craft-ing-empty {
+  grid-column: 1 / -1;
+  margin: 4px 0;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+button,
+.shelf-tab,
+.filter-chip,
+.goods-card,
+.craft-ing-btn {
+  touch-action: manipulation;
+}
+
+@media (max-width: 680px) {
+  .craft-action-row {
+    flex-direction: column;
+  }
+  .craft-hint-btn {
+    min-height: 40px;
+  }
+  .register-sub-actions button {
+    min-height: 40px;
+  }
+  .receipt-modal-bar {
+    cursor: grab;
+    position: relative;
+  }
+  .receipt-modal-bar::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 34px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(255, 232, 200, 0.28);
+    pointer-events: none;
+  }
 }

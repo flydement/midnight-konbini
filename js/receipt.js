@@ -2,7 +2,7 @@
 // Thermal Receipt Renderer & High-DPI PNG Exporter (v16: Text Copy & High-DPI PNG)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js?v=33';
+import { RECEIPT_QUOTES } from './data.js?v=34';
 
 export function formatReceiptDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -345,10 +345,10 @@ export function downloadReceiptPNG(receipt) {
   rows.forEach(([label, val]) => {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#6c6257';
-    ctx.fillText(label, paddingX, y);
+    ctx.fillText(String(label ?? ''), paddingX, y, 132);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#241e1a';
-    ctx.fillText(val, width - paddingX, y);
+    ctx.fillText(String(val ?? ''), width - paddingX, y, 164);
     y += 24;
   });
 

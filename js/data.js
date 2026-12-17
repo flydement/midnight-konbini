@@ -2599,9 +2599,9 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'combo_20',
-    name: '黄金菜单传奇',
-    desc: '发现 20 组及以上隐藏黄金套餐',
-    check: (d) => (d.discoveredCombos || []).length >= 20
+    name: '星夜黄金套餐大师',
+    desc: '累计发现 28 组及以上隐藏黄金套餐',
+    check: (d) => (d.discoveredCombos || []).length >= 28
   },
   {
     id: 'customers_45',
@@ -2665,15 +2665,39 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'magic_bag_5',
-    name: '微光打包达人',
-    desc: '累计使用深夜微光魔法袋打包结账 5 次及以上',
-    check: (d) => (d.baggedCount || 0) >= 5
+    name: '微光打包大师',
+    desc: '累计使用深夜微光魔法袋打包结账 12 次及以上',
+    check: (d) => (d.baggedCount || 0) >= 12
   },
   {
     id: 'serve_150',
     name: '不打烊传奇店长',
     desc: '累计接待满 150 人次街角访客，成为整座城的深夜灯塔',
     check: (d) => (d.servedCount || 0) >= 150
+  },
+  {
+    id: 'craft_26',
+    name: '深夜味觉炼金术师',
+    desc: '研发并集齐全部 26 道便利店深夜研味隐藏食谱',
+    check: (d) => (d.discoveredRecipes || []).length >= 26
+  },
+  {
+    id: 'commission_12',
+    name: '老街团购守护者',
+    desc: '累计完成 12 笔及以上街角限时团单委托',
+    check: (d) => (d.commissionsCompleted || 0) >= 12
+  },
+  {
+    id: 'charm_20',
+    name: '扭蛋陈列收藏家',
+    desc: '在微光扭蛋机中集齐 20 枚及以上迷你挂件',
+    check: (d) => (d.collectedCharms || []).length >= 20
+  },
+  {
+    id: 'perfect_50',
+    name: '五十次心有灵犀',
+    desc: '累计达成 50 次及以上 ★★★ 正中下怀结账',
+    check: (d) => (d.perfectCount || 0) >= 50
   }
 ];
 
@@ -4170,6 +4194,20 @@ export const DAILY_TASKS = [
     reward: 15,
     target: 1,
     progress: (daily) => (daily.heated || 0) + (daily.iced || 0) + (daily.combos || 0)
+  },
+  {
+    id: 'bag_1',
+    label: '打包 1 份深夜魔法袋',
+    reward: 18,
+    target: 1,
+    progress: (daily) => daily.bagged || 0
+  },
+  {
+    id: 'brew_1',
+    label: '深夜研味工坊调制 1 次特调',
+    reward: 20,
+    target: 1,
+    progress: (daily) => daily.crafted || 0
   }
 ];
 
@@ -5047,6 +5085,114 @@ export const COUNTER_EVENTS = [
         }
       }
     ]
+  },
+  {
+    id: 'bakery_oven_aroma',
+    kicker: '街角小插曲 · 烘焙香气',
+    title: '凌晨黄油可颂刚出炉，香气飘出半条街',
+    desc: '深夜电烤箱发出清脆“叮”的一声，焦糖黄油香顺着门缝溜进微凉的夜风里。',
+    choices: [
+      {
+        label: '在橱窗贴上手写“刚出炉”小纸条招客',
+        sub: '免费触发：获得 1 张招客立牌 Buff',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 1;
+          return '暖黄橱窗贴上手写纸条，街角夜行人闻香而来，招客立牌 +1！';
+        }
+      },
+      {
+        label: '切好试吃盘招待刚路过的环卫大叔',
+        sub: '暖心回馈：大叔送来 1 份秘制高汤料包',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.dashi_pack = (data.activeBuffs.dashi_pack || 0) + 1;
+          return '大叔笑着夸赞黄油可颂真香，回赠了一包自家熬制的昆布高汤！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'stray_kitten_shelter',
+    kicker: '街角小插曲 · 躲雨奶猫',
+    title: '屋檐下缩着一只沾满露水的小橘猫',
+    desc: '它贴着暖气玻璃门悄悄打量店里的芝麻和团子，尾巴尖湿漉漉的。',
+    choices: [
+      {
+        label: '温一小碟北海道鲜奶端到门边（¥6）',
+        sub: '花 ¥6 换来整夜好运：祈愿风铃 +1 且下笔双倍小费',
+        cost: 6,
+        apply: (data) => {
+          data.balance = Math.max(0, (data.balance || 0) - 6);
+          data.activeBuffs.lucky_bell = (data.activeBuffs.lucky_bell || 0) + 1;
+          data.activeBuffs.event_double_tip = (data.activeBuffs.event_double_tip || 0) + 1;
+          return '小橘猫喝完奶蹭了蹭门框，路人拍下暖心一幕，祈愿风铃 +1 且下笔小费翻倍！';
+        }
+      },
+      {
+        label: '垫上干净纸箱帮它挡风避露',
+        sub: '爱心善举：获赠路过爱猫客人 ¥18 投喂赞助',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 18;
+          return '一位爱猫姑娘见状感动不已，往罐子里放了 ¥18 猫粮基金！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'midnight_radio_request',
+    kicker: '街角小插曲 · 午夜点歌',
+    title: '城市午夜电台读到了你店里的匿名来信',
+    desc: '收音机里主持人温柔念出“老街口那家亮着暖灯的 24H 便利店，谢谢你接住每个晚归的人”。',
+    choices: [
+      {
+        label: '顺势开启 2 单“电台听友专属高峰”',
+        sub: '迎客热潮：获得 1 枚暖光礼袋并吸引听友光临',
+        cost: 0,
+        apply: (data) => {
+          data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 1;
+          return '不少电台听友循着暖灯找上门，你备好了 1 份暖光礼袋迎接他们！';
+        }
+      },
+      {
+        label: '把电台纪念明信片装裱在柜台前',
+        sub: '打卡热潮：听友合影留念并送上 ¥28 纪念打赏',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 28;
+          return '装裱好的明信片成了新晋街角打卡点，收获 ¥28 暖心打赏！';
+        }
+      }
+    ]
+  },
+  {
+    id: 'lantern_festival_walk',
+    kicker: '街角小插曲 · 提灯夜行',
+    title: '街坊手工社提着纸灯笼路过店门',
+    desc: '五六个邻居提着自制和纸灯笼散步，暖橙光晕把便利店门口照得像画一样。',
+    choices: [
+      {
+        label: '借一盏纸灯笼挂在店门暖帘旁',
+        sub: '花 ¥8 买下灯笼：永久增加好口碑，获得招客立牌 +1 与礼袋 +1',
+        cost: 8,
+        apply: (data) => {
+          data.balance = Math.max(0, (data.balance || 0) - 8);
+          data.activeBuffs.signboard = (data.activeBuffs.signboard || 0) + 1;
+          data.activeBuffs.gift_bag = (data.activeBuffs.gift_bag || 0) + 1;
+          return '纸灯笼在晚风里轻轻摇曳，招客立牌 +1、暖光礼袋 +1！';
+        }
+      },
+      {
+        label: '热心帮大家拍一张暖光合影',
+        sub: '免费收获 ¥22 街坊谢礼',
+        cost: 0,
+        apply: (data) => {
+          data.balance = (data.balance || 0) + 22;
+          return '大家拿到照片开心极了，顺手买了些夜宵并留下 ¥22 谢礼！';
+        }
+      }
+    ]
   }
 ];
 
@@ -5812,6 +5958,38 @@ export const CAPSULE_CHARMS = [
     rarity: '珍藏',
     perk: '接待萌宠顾客或使用「加热」结账时额外 +¥2 软萌小费',
     desc: '软乎乎的黑白硅胶猫爪小挂坠，捏一捏仿佛能听见芝麻和团子的呼噜声。'
+  },
+  {
+    id: 'charm_craft_shaker',
+    name: '迷你星夜调酒雪克杯',
+    icon: '🧪',
+    rarity: '珍藏',
+    perk: '招待「深夜手作特调」结账时额外 +¥4 手作小费',
+    desc: '抛光不锈钢迷你雪克杯吊坠，轻轻一摇就能听见清脆冰块碰撞声。'
+  },
+  {
+    id: 'charm_eco_ribbon',
+    name: '惜食绸带蝴蝶结',
+    icon: '🎀',
+    rarity: '珍藏',
+    perk: '使用「🛍️ 深夜魔法袋」打包结账时额外 +¥3 环保小费',
+    desc: '印着微光星轨图案的环保棉布束带，系在魔法袋提手上温柔又体面。'
+  },
+  {
+    id: 'charm_delivery_stamp',
+    name: '街角团单火漆印章',
+    icon: '📋',
+    rarity: '传说',
+    perk: '完成「街角限时团单」领奖时额外 +¥10 团购谢礼',
+    desc: '刻着便利店暖灯徽记的迷你黄铜火漆印，盖在团单封口上仪式感拉满。'
+  },
+  {
+    id: 'charm_dawn_bell',
+    name: '拂晓金风铃吊坠',
+    icon: '🌅',
+    rarity: '传说',
+    perk: '「凌晨 / 拂晓」时段结账时额外 +¥3 守夜小费',
+    desc: '只有在凌晨微风里才会发出清亮泛音的鎏金小风铃，陪伴每位守夜人迎向晨光。'
   }
 ];
 
@@ -5880,7 +6058,9 @@ export const STORE_THEMES = [
   { id: 'aurora_blue', label: '北境极光', icon: '🌌' },
   { id: 'retro_amber', label: '昭和琥珀', icon: '🎞️' },
   { id: 'matcha_wood', label: '抹茶木屋', icon: '🍵' },
-  { id: 'midnight_plum', label: '暮梅靛青', icon: '🌙' }
+  { id: 'midnight_plum', label: '暮梅靛青', icon: '🌙' },
+  { id: 'sakura_dawn', label: '樱雾晨光', icon: '🌅' },
+  { id: 'amber_vinyl', label: '琥珀黑胶', icon: '🎷' }
 ];
 
 // ============================================================================
@@ -6093,6 +6273,66 @@ export const SECRET_RECIPES = [
     bonus: 17,
     desc: '无花果焦糖酥皮塔佐以桂花蜜冷萃冰美式，再收尾淋上琥珀桂花蜜，清雅花果香久久萦绕。',
     hint: '「桂花蜜冷萃冰美式」搭「无花果焦糖酥皮塔」，淋上桂花蜜…'
+  },
+  {
+    id: 'recipe_yuzu_ramen_skewer',
+    name: '松露柚子豚骨拉面串锅',
+    icon: '🍲',
+    ingredients: ['yuzu_tonkotsu_ramen', 'truffle_oden_skewer'],
+    method: 'bake',
+    bonus: 18,
+    desc: '把黑松露溏心关东煮串浸入滚烫柚子豚骨浓汤一起炙烤收香，柑橘清香与松露菌香绝妙交融。',
+    hint: '「柚子猪骨浓汤拉面」遇上「黑松露溏心关东煮串」，微波炙烤入味…'
+  },
+  {
+    id: 'recipe_chestnut_matcha_tonic',
+    name: '桂花栗香抹茶青柠特调',
+    icon: '🌰',
+    ingredients: ['chestnut_mont_blanc', 'matcha_tonic'],
+    method: 'drizzle',
+    bonus: 17,
+    desc: '绵密栗子蒙布朗小塔配清冽宇治抹茶青柠汤力，再淋一圈琥珀桂花蜜，秋夜层次感直接拉满。',
+    hint: '「栗子蒙布朗小塔」搭「宇治抹茶青柠汤力冰饮」，桂花蜜淋酱收尾…'
+  },
+  {
+    id: 'recipe_kyoho_berry_parfait',
+    name: '巨峰葡萄草莓星光圣代杯',
+    icon: '🍇',
+    ingredients: ['kyoho_grape_calpis', 'berry_sundae'],
+    method: 'shake',
+    bonus: 18,
+    desc: '将巨峰葡萄乳酸气泡与草莓巴斯克圣代碎冰轻摇出微光紫粉分层，每一口都是果香暴击！',
+    hint: '「巨峰葡萄乳酸气泡饮」遇上「微光草莓巴斯克圣代」，碎冰轻摇…'
+  },
+  {
+    id: 'recipe_eel_truffle_don',
+    name: '炙烤鳗鱼松露双蛋盖饭',
+    icon: '🍱',
+    ingredients: ['eel_tamago_sando', 'truffle_tamago_rice'],
+    method: 'bake',
+    bonus: 18,
+    desc: '厚烧鳗鱼玉子铺在黑松露滑蛋盖饭上炙烤出焦香鱼脂，深夜犒劳自己的一碗满分豪华夜宵！',
+    hint: '「厚烧玉子鳗鱼热压吐司」配「黑松露滑蛋盖饭」，微波炙烤融香…'
+  },
+  {
+    id: 'recipe_blood_orange_tiramisu',
+    name: '西西里血橙星夜提拉米苏',
+    icon: '🍊',
+    ingredients: ['blood_orange_soda', 'starry_tiramisu'],
+    method: 'drizzle',
+    bonus: 17,
+    desc: '星夜海盐提拉米苏点缀西西里血橙迷迭香苏打与桂花蜜，微苦可可与柑橘气泡在舌尖轻舞。',
+    hint: '「西西里血橙迷迭香苏打」配「星夜海盐提拉米苏」，淋上桂花蜜…'
+  },
+  {
+    id: 'recipe_jasmine_curry_feast',
+    name: '暴打茉莉冰茶佐爆浆咖喱',
+    icon: '🍋',
+    ingredients: ['jasmine_lemon_tea', 'curry_bun'],
+    method: 'shake',
+    bonus: 16,
+    desc: '暴打茉莉柠檬冰茶碎冰摇出绵密茶沫，一口爆浆芝士咖喱包一口冰爽花茶，解腻又上头！',
+    hint: '「暴打茉莉柠檬冰茶」配「芝士溏心咖喱包」，碎冰摇匀解腻…'
   }
 ];
 
@@ -6269,7 +6509,7 @@ export const STREET_COMMISSIONS = [
     title: '深夜值班站暖食团单',
     reward: 54,
     rewardLabel: '+¥54 · 🍲高汤×2',
-    rewardSupply: { dashi_pack: 2 },
+    rewardSupply: { key: 'dashi_pack', count: 2 },
     goals: [
       {
         label: '微波加热出餐',
@@ -6288,8 +6528,8 @@ export const STREET_COMMISSIONS = [
     icon: '🎸',
     title: '地下乐队排练冰饮单',
     reward: 52,
-    rewardLabel: '+¥52 · 🔔摇铃×2',
-    rewardSupply: { lucky_bell: 2 },
+    rewardLabel: '+¥52 · 🎐风铃×2',
+    rewardSupply: { key: 'lucky_bell', count: 2 },
     goals: [
       {
         label: '冷饮加冰出餐',
@@ -6309,7 +6549,7 @@ export const STREET_COMMISSIONS = [
     title: '街角隐藏菜单品鉴会',
     reward: 62,
     rewardLabel: '+¥62 · 🎁礼袋×2',
-    rewardSupply: { gift_bag: 2 },
+    rewardSupply: { key: 'gift_bag', count: 2 },
     goals: [
       {
         label: '研发深夜特调',
@@ -6340,6 +6580,86 @@ export const STREET_COMMISSIONS = [
         label: '打包深夜魔法袋',
         target: 1,
         check: (e) => e.type === 'checkout' && Boolean(e.wasBagged)
+      }
+    ]
+  },
+  {
+    id: 'comm_sundries_care',
+    icon: '🧣',
+    title: '夜归人杂货关怀补给箱',
+    reward: 48,
+    rewardLabel: '+¥48 · 🪧立牌×2',
+    rewardSupply: { key: 'signboard', count: 2 },
+    goals: [
+      {
+        label: '售出日用杂货',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Array.isArray(e.items) && e.items.some((it) => it.shelf === 'sundries')
+      },
+      {
+        label: '与客人聊两句',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.chatted)
+      }
+    ]
+  },
+  {
+    id: 'comm_magic_bag_eco',
+    icon: '🛍️',
+    title: '老街惜食盲盒环保计划',
+    reward: 64,
+    rewardLabel: '+¥64 · 🎁礼袋×2',
+    rewardSupply: { key: 'gift_bag', count: 2 },
+    goals: [
+      {
+        label: '打包深夜魔法袋',
+        target: 2,
+        check: (e) => e.type === 'checkout' && Boolean(e.wasBagged)
+      },
+      {
+        label: '正中下怀结账',
+        target: 1,
+        check: (e) => e.type === 'checkout' && e.matchType === 'perfect'
+      }
+    ]
+  },
+  {
+    id: 'comm_rare_night_salon',
+    icon: '✨',
+    title: '深夜珍稀星光品鉴席',
+    reward: 66,
+    rewardLabel: '+¥66 · 🔥深夜高峰+3单',
+    rewardSupply: { rushOrders: 3 },
+    goals: [
+      {
+        label: '研发深夜特调',
+        target: 1,
+        check: (e) => e.type === 'craft'
+      },
+      {
+        label: '触发黄金套餐',
+        target: 1,
+        check: (e) => e.type === 'checkout' && Boolean(e.hasCombo)
+      }
+    ]
+  },
+  {
+    id: 'comm_all_shelf_feast',
+    icon: '🏮',
+    title: '全货架街角夜宵大满贯',
+    reward: 58,
+    rewardLabel: '+¥58 · 🍲高汤×2',
+    rewardSupply: { key: 'dashi_pack', count: 2 },
+    goals: [
+      {
+        label: '接待街角访客',
+        target: 3,
+        check: (e) => e.type === 'checkout'
+      },
+      {
+        label: '加热或加冰出餐',
+        target: 2,
+        check: (e) => e.type === 'checkout' && (Boolean(e.wasHeated) || Boolean(e.wasIced))
       }
     ]
   }

@@ -1,5 +1,5 @@
 // Offline-capable PWA Service Worker for 24H 街角微光便利店
-const CACHE_NAME = 'midnight-konbini-v33';
+const CACHE_NAME = 'midnight-konbini-v34';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,13 +7,13 @@ const CORE_ASSETS = [
   './favicon.svg',
   './icon-192.png',
   './icon-512.png',
-  './styles/main.css?v=33',
-  './js/app.js?v=33',
-  './js/data.js?v=33',
-  './js/storage.js?v=33',
-  './js/audio.js?v=33',
-  './js/scene.js?v=33',
-  './js/receipt.js?v=33'
+  './styles/main.css?v=34',
+  './js/app.js?v=34',
+  './js/data.js?v=34',
+  './js/storage.js?v=34',
+  './js/audio.js?v=34',
+  './js/scene.js?v=34',
+  './js/receipt.js?v=34'
 ];
 
 self.addEventListener('install', (event) => {

@@ -12,9 +12,10 @@ import {
   MAILBOX_LETTERS,
   CAPSULE_CHARMS,
   DAILY_FORTUNES,
+  STORE_THEMES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=33';
+} from './data.js?v=34';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -38,6 +39,8 @@ function defaultDailyState(today) {
     heated: 0,
     iced: 0,
     combos: 0,
+    bagged: 0,
+    crafted: 0,
     claimedIds: []
   };
 }
@@ -134,7 +137,14 @@ export function normalizeStoreData(parsed) {
   const merged = { ...defaultState(), ...(parsed || {}) };
   const today = todayKey();
 
-  if (typeof parsed?.balance !== 'number') merged.balance = merged.totalRevenue || 0;
+  if (typeof parsed?.balance !== 'number' || !Number.isFinite(parsed.balance)) merged.balance = merged.totalRevenue || 0;
+  const clampNonNeg = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+  merged.balance = clampNonNeg(merged.balance);
+  merged.totalRevenue = clampNonNeg(merged.totalRevenue);
+  merged.servedCount = Math.floor(clampNonNeg(merged.servedCount));
+  merged.baggedCount = Math.floor(clampNonNeg(merged.baggedCount));
+  if (!STORE_THEMES.some((t) => t.id === merged.storeTheme)) merged.storeTheme = 'classic';
+  if (!['rain_jazz', 'midnight_lofi', 'dawn_citypop'].includes(merged.radioStation)) merged.radioStation = 'rain_jazz';
   if (!Array.isArray(merged.ownedUpgrades)) merged.ownedUpgrades = [];
   if (!Array.isArray(merged.discoveredCombos)) merged.discoveredCombos = [];
   if (!Array.isArray(merged.discoveredRecipes)) merged.discoveredRecipes = [];
@@ -224,8 +234,10 @@ export function normalizeStoreData(parsed) {
 
   if (!merged.dailyTasksState || merged.dailyTasksState.date !== today) {
     merged.dailyTasksState = defaultDailyState(today);
-  } else if (typeof merged.dailyTasksState.iced !== 'number') {
-    merged.dailyTasksState.iced = 0;
+  } else {
+    if (typeof merged.dailyTasksState.iced !== 'number') merged.dailyTasksState.iced = 0;
+    if (typeof merged.dailyTasksState.bagged !== 'number') merged.dailyTasksState.bagged = 0;
+    if (typeof merged.dailyTasksState.crafted !== 'number') merged.dailyTasksState.crafted = 0;
   }
 
   checkAndCompleteStoryArcs(merged);
@@ -716,6 +728,11 @@ export function brewSecretRecipe(data, itemIdA, itemIdB, methodId) {
     bonus: exact.bonus
   };
 
+  if (!data.dailyTasksState || data.dailyTasksState.date !== today) {
+    data.dailyTasksState = defaultDailyState(today);
+  }
+  data.dailyTasksState.crafted = (data.dailyTasksState.crafted || 0) + 1;
+  const claimedDailyTasks = checkAndClaimDailyTasks(data);
   const commRes = advanceCommission(data, { type: 'craft' });
   const newlyUnlocked = checkAndUnlockSpecials(data);
   saveStoreData(data);
@@ -729,6 +746,7 @@ export function brewSecretRecipe(data, itemIdA, itemIdB, methodId) {
     usedFree,
     cost,
     replacedPrev,
+    claimedDailyTasks,
     commissionCompleted: commRes.justCompleted,
     newlyUnlocked
   };
@@ -789,13 +807,23 @@ export function claimActiveCommission(data) {
     return { ok: false };
   }
   const spec = info.spec;
-  data.balance = (data.balance || 0) + spec.reward;
+  const stampBonus = Array.isArray(data.collectedCharms) && data.collectedCharms.includes('charm_delivery_stamp') ? 10 : 0;
+  data.balance = (data.balance || 0) + spec.reward + stampBonus;
   let rushOrders = 0;
-  if (spec.rewardSupply?.key && spec.rewardSupply?.count) {
-    data.activeBuffs[spec.rewardSupply.key] = (data.activeBuffs[spec.rewardSupply.key] || 0) + spec.rewardSupply.count;
-  }
-  if (spec.rewardSupply?.rushOrders) {
-    rushOrders = spec.rewardSupply.rushOrders;
+  if (spec.rewardSupply) {
+    if (spec.rewardSupply.key && spec.rewardSupply.count) {
+      data.activeBuffs[spec.rewardSupply.key] = (data.activeBuffs[spec.rewardSupply.key] || 0) + spec.rewardSupply.count;
+    } else {
+      Object.entries(spec.rewardSupply).forEach(([k, v]) => {
+        if (k === 'rushOrders') return;
+        if (typeof v === 'number' && v > 0) {
+          data.activeBuffs[k] = (data.activeBuffs[k] || 0) + v;
+        }
+      });
+    }
+    if (spec.rewardSupply.rushOrders) {
+      rushOrders = spec.rewardSupply.rushOrders;
+    }
   }
 
   data.commissionsCompleted = (data.commissionsCompleted || 0) + 1;
@@ -811,6 +839,7 @@ export function claimActiveCommission(data) {
     claimedSpec: spec,
     nextSpec,
     rushOrders,
+    stampBonus,
     newlyUnlocked
   };
 }
