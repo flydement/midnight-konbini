@@ -2734,6 +2734,42 @@ export const ACHIEVEMENTS = [
     name: '整条街都认识它',
     desc: '集齐小满的全部 12 则街角见闻',
     check: (d) => (d.cat?.finds || []).length >= 12
+  },
+  {
+    id: 'delivery_perfect_day',
+    name: '一步都没多走',
+    desc: '同一天把「末班外送」三张地图全部送到满星',
+    check: (d) => (d.delivery?.perfectDays || 0) >= 1
+  },
+  {
+    id: 'delivery_stars_60',
+    name: '闭着眼也认路',
+    desc: '「末班外送」累计拿到 60 颗星',
+    check: (d) => (d.delivery?.totalStars || 0) >= 60
+  },
+  {
+    id: 'simmer_master',
+    name: '汤头师傅',
+    desc: '「关东煮看火」单锅达到 40 分',
+    check: (d) => (d.simmer?.bestScore || 0) >= 40
+  },
+  {
+    id: 'simmer_combo_10',
+    name: '十块都正好',
+    desc: '「关东煮看火」连续 10 块火候正好',
+    check: (d) => (d.simmer?.bestCombo || 0) >= 10
+  },
+  {
+    id: 'weekly_first',
+    name: '写满一页手账',
+    desc: '完成一整周的「本周手账」',
+    check: (d) => (d.weekly?.chests || 0) >= 1
+  },
+  {
+    id: 'weekly_four',
+    name: '一整月都亮着灯',
+    desc: '累计完成 4 周「本周手账」',
+    check: (d) => (d.weekly?.chests || 0) >= 4
   }
 ];
 

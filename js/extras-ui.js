@@ -18,7 +18,7 @@ import {
   recordNightOrder,
   scoreNightOrder,
   startNightRun
-} from './night.js?v=36';
+} from './night.js?v=39';
 import {
   CAT_FINDS,
   CAT_NAME,
@@ -32,7 +32,9 @@ import {
   getPatrolMinutes,
   petCat,
   startPatrol
-} from './cat.js?v=36';
+} from './cat.js?v=39';
+
+import { setTile } from './activities-ui.js?v=39';
 
 const $ = (id) => document.getElementById(id);
 const MATCH_WORD = { perfect: '绝配', warm: '合意', curious: '意外' };
@@ -80,13 +82,8 @@ export function createExtras(ctx) {
     const left = unlockLeft();
     const theme = run ? getNightTheme(run.themeId) : getTodayNightTheme(ctx.today());
     const freshToday = night().lastRewardDate !== ctx.today();
-    el.nightBtn.classList.toggle('is-ready', !run && left === 0 && freshToday);
-    el.nightBtn.classList.toggle('is-active', Boolean(run));
-    el.nightBtn.textContent = run
-      ? `🌃 今夜营业 ${run.log.length}/${NIGHT_GUESTS}`
-      : left > 0
-        ? `🌃 今夜营业（再接待 ${left} 位）`
-        : `🌃 今夜营业 · ${theme.name}`;
+    const status = run ? `第 ${Math.min(run.log.length + 1, NIGHT_GUESTS)}/${NIGHT_GUESTS} 位客人` : left > 0 ? `再接待 ${left} 位开放` : theme.name;
+    setTile(el.nightBtn, '今夜营业', status, { ready: !run && left === 0 && freshToday, active: Boolean(run) });
     el.idleNightBtn.classList.toggle('is-hidden', left > 0);
     el.idleNightBtn.textContent = run ? `继续今夜营业 ${run.log.length}/${NIGHT_GUESTS}` : `挑战今夜营业 · ${theme.name}`;
   }
@@ -311,13 +308,11 @@ export function createExtras(ctx) {
     const { mealsLeft } = getCatToday(cat(), ctx.today());
     clearTimeout(bubbleTimer);
     el.catSprite.dataset.mode = status.mode;
-    el.catBtn.classList.toggle('is-ready', status.mode === 'back');
-    el.catBtn.textContent = status.mode === 'back'
-      ? `🐈 ${CAT_NAME}回来了`
-      : status.mode === 'away'
-        ? `🐈 巡逻中 ${minutesText(status.msLeft)}`
-        : `🐈 店猫${CAT_NAME}`;
-    el.catSprite.setAttribute('aria-label', el.catBtn.textContent.replace('🐈 ', ''));
+    const line = status.mode === 'back'
+      ? '回来了，看看收获'
+      : status.mode === 'away' ? `巡逻中，${minutesText(status.msLeft)}` : mealsLeft > 0 ? '在店里，可以喂食' : '在店里打盹';
+    setTile(el.catBtn, `店猫${CAT_NAME}`, line, { ready: status.mode === 'back' });
+    el.catSprite.setAttribute('aria-label', `店猫${CAT_NAME}，${line}`);
     const hint = status.mode === 'back' ? '🎁' : status.mode === 'home' && mealsLeft === 3 ? '饿了' : '';
     el.catBubble.textContent = hint;
     el.catBubble.classList.toggle('is-hidden', !hint);
@@ -435,6 +430,10 @@ export function createExtras(ctx) {
     return undefined;
   });
   el.catBtn.addEventListener('click', openCat);
+  $('playRecords').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-go]');
+    if (card) $(card.dataset.go).click();
+  });
   el.catSprite.addEventListener('click', openCat);
 
   return {
@@ -457,6 +456,22 @@ export function createExtras(ctx) {
     scoreOrder: (order) => (night().run ? scoreNightOrder(night().run, order) : null),
     recordOrder(order, result, total) {
       recordNightOrder(night(), order, result, total);
+    },
+    // 图鉴概览里的玩法战绩
+    renderRecords(target) {
+      const d = ctx.data();
+      const stamps = Object.keys(d.night.stamps).length;
+      const rows = [
+        ['nightShiftBtn', '🌃', '今夜营业', d.night.runs > 0 ? `最高 ${d.night.bestScore} 分` : '还没开过', `${d.night.runs} 夜 · 印章 ${stamps}/${NIGHT_THEMES.length}`],
+        ['deliveryBtn', '🛵', '末班外送', `累计 ${d.delivery.totalStars} 星`, `满星日 ${d.delivery.perfectDays} 天`],
+        ['simmerBtn', '🍢', '关东煮看火', d.simmer.runs > 0 ? `最高 ${d.simmer.bestScore} 分` : '还没开过火', `${d.simmer.runs} 锅 · 最长连续 ${d.simmer.bestCombo}`],
+        ['catBtn', '🐈', `店猫${CAT_NAME}`, `Lv.${getCatLevel(d.cat).current.level} ${getCatLevel(d.cat).current.title}`, `巡逻 ${d.cat.patrols} 趟 · 见闻 ${d.cat.finds.length}/${CAT_FINDS.length}`]
+      ];
+      target.innerHTML = rows.map(([id, icon, name, main, sub]) => `
+        <button class="record-card" type="button" data-go="${id}">
+          <span aria-hidden="true">${icon}</span>
+          <span class="record-text"><small>${name}</small><b>${main}</b><small>${sub}</small></span>
+        </button>`).join('');
     },
     // 结账后「下一位」按钮上的文字
     nextLabel() {

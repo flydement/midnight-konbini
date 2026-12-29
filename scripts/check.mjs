@@ -18,7 +18,7 @@ function fail(msg) {
 }
 
 // 1. JS syntax checks
-const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/extras-ui.js', 'js/app.js'];
+const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/delivery.js', 'js/simmer.js', 'js/weekly.js', 'js/sandbox.js', 'js/oneclick.js', 'js/sandbox-ui.js', 'js/activities-ui.js', 'js/extras-ui.js', 'js/app.js'];
 for (const rel of jsFiles) {
   try {
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'pipe' });
@@ -64,8 +64,8 @@ if (notImported.length === 0) {
   fail(`js/app.js uses exports it does not import: ${notImported.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=36 consistency check
-const expectedVer = 'v=36';
+// 3. Cache-busting ?v=39 consistency check
+const expectedVer = 'v=39';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -490,6 +490,130 @@ try {
     ok('Damaged night/cat save fields fall back safely');
   } else {
     fail('Night/cat save normalization mismatch');
+  }
+
+  // ---- 末班外送、关东煮看火、本周手账 ----
+  const delivery = await import('../js/delivery.js');
+  const simmer = await import('../js/simmer.js');
+  const weekly = await import('../js/weekly.js');
+
+  let badMaps = 0;
+  for (let day = 0; day < 40; day++) {
+    for (let lv = 0; lv < 3; lv++) {
+      const map = delivery.createDeliveryMap(`check-${day}`, lv);
+      const same = delivery.createDeliveryMap(`check-${day}`, lv);
+      if (!map || delivery.solveDelivery(map) !== map.par || JSON.stringify(map) !== JSON.stringify(same) || (lv === 2 && !map.iceLimit)) badMaps += 1;
+    }
+  }
+  const flat = { cells: Array(delivery.MAP_W * delivery.MAP_H).fill('road'), start: 0, parcels: [2], iceAt: 2, iceLimit: 2, par: 2 };
+  let route = delivery.startRoute(flat);
+  route = delivery.moveRoute(flat, delivery.moveRoute(flat, route, 'right'), 'right');
+  const quick = delivery.rateRoute(flat, route);
+  let slow = delivery.startRoute(flat);
+  ['down', 'up', 'right', 'right'].forEach((d) => { slow = delivery.moveRoute(flat, slow, d); });
+  const riderData = storageMod.normalizeStoreData({ balance: 0 });
+  delivery.settleDelivery(riderData, 0, 2, '2026-01-01');
+  delivery.settleDelivery(riderData, 0, 3, '2026-01-01');
+  const repeat = delivery.settleDelivery(riderData, 0, 3, '2026-01-01');
+  if (badMaps === 0 && quick === 3 && slow.iceMelted && delivery.rateRoute(flat, slow) === 1 &&
+    riderData.balance === 15 && repeat.coins === 0 && riderData.delivery.totalStars === 3) {
+    ok('Late Delivery maps are solvable, stable per day, rated fairly and never pay a star twice');
+  } else {
+    fail(`Late Delivery mismatch (badMaps=${badMaps}, quick=${quick}, balance=${riderData.balance})`);
+  }
+
+  const pot = simmer.createPotGame(() => 0.5);
+  let guard = 0;
+  while (!simmer.isPotDone(pot) && guard++ < 20000) {
+    simmer.tickPot(pot, 1 / 60);
+    pot.slots.forEach((piece, i) => { if (piece && piece.cook >= 0.9) simmer.scoopPot(pot, i); });
+  }
+  const idlePot = simmer.createPotGame(() => 0.5);
+  for (let i = 0; i < 20000 && !simmer.isPotDone(idlePot); i++) simmer.tickPot(idlePot, 1 / 60);
+  const cookData = storageMod.normalizeStoreData({ balance: 0 });
+  const firstPot = simmer.settlePot(cookData, pot, '2026-01-01');
+  const nextPot = simmer.settlePot(cookData, pot, '2026-01-01');
+  if (pot.perfects === simmer.POT_PIECES && firstPot.rank.id === 'master' && idlePot.score === 0 && simmer.isPotDone(idlePot) &&
+    nextPot.reward < firstPot.reward && nextPot.dashi === 0 && cookData.simmer.runs === 2) {
+    ok('Oden pot timing, scoring and once-a-day reward work');
+  } else {
+    fail('Oden pot mismatch');
+  }
+
+  const weekData = storageMod.normalizeStoreData({ servedCount: 500, focusMinutes: 900 });
+  weekly.rolloverWeekly(weekData, '2026-12-30');
+  const freshWeek = weekly.getWeeklyProgress(weekData);
+  const earlyClaim = weekly.claimWeekly(weekData, freshWeek[0].id);
+  weekly.WEEKLY_GOALS.forEach((g) => { weekData.weekly.base[g.id] = g.read(weekData) - g.target; });
+  const claims = freshWeek.map((g) => weekly.claimWeekly(weekData, g.id));
+  if (
+    freshWeek.length === weekly.WEEKLY_PICK && freshWeek.every((g) => g.value === 0) && earlyClaim === null &&
+    claims.filter((c) => c.chest).length === 1 && claims[4].chest && weekly.claimWeekly(weekData, freshWeek[0].id) === null &&
+    !weekly.rolloverWeekly(weekData, '2027-01-03') && weekly.rolloverWeekly(weekData, '2027-01-04') && weekData.weekly.claimed.length === 0
+  ) {
+    ok('Weekly journal starts from zero, pays each goal once and turns over on Monday');
+  } else {
+    fail('Weekly journal mismatch');
+  }
+
+  const junk = storageMod.normalizeStoreData({ delivery: { stars: [9, 'x'], totalStars: -1 }, simmer: 'x', weekly: { week: '<b>', base: { served: 'x' }, claimed: ['nope'] } });
+  if (junk.delivery.stars.join() === '3,0,0' && junk.delivery.totalStars === 0 && junk.simmer.runs === 0 && junk.weekly.week === '' && junk.weekly.claimed.length === 0) {
+    ok('Damaged delivery/simmer/weekly save fields fall back safely');
+  } else {
+    fail('Delivery/simmer/weekly normalization mismatch');
+  }
+
+  // ---- 沙盒与一键领取 ----
+  const sb = await import('../js/sandbox.js');
+  const one = await import('../js/oneclick.js');
+  const today = storageMod.todayKey();
+  const box = storageMod.normalizeStoreData({ sandbox: { rate: 7, instant: 'yes', keepBuffs: true } });
+  const keptRules = box.sandbox.rate === 1 && box.sandbox.instant === false && box.sandbox.keepBuffs === true;
+  sb.setCoins(box, 1e12);
+  const capped = box.balance === sb.SANDBOX_MAX_COINS && sb.setCoins(box, -5) === 0 && sb.setCoins(box, NaN) === 0;
+  const spec = sb.setStoreLevel(box, 7);
+  sb.setBuff(box, 'dashi_pack', -3);
+  sb.setBuff(box, 'balance', 9);
+  if (keptRules && capped && storageMod.getStoreLevelInfo(box.totalRevenue).current === spec && box.activeBuffs.dashi_pack === 0 && !('balance' in box.activeBuffs)) {
+    ok('Sandbox rules, coins, level and supplies stay within range');
+  } else {
+    fail('Sandbox value handling mismatch');
+  }
+
+  box.metCustomers[dataMod.CUSTOMERS[0].id] = { count: 9, bestMatch: 'warm', perfectCount: 0, favoriteItems: ['x'] };
+  sb.unlockCollection(box, 'all');
+  const reloaded = storageMod.normalizeStoreData(JSON.parse(JSON.stringify(box)));
+  const incomplete = sb.SANDBOX_COLLECTIONS.filter((c) => c.count(reloaded) !== c.total).map((c) => c.id);
+  if (incomplete.length === 0 && reloaded.metCustomers[dataMod.CUSTOMERS[0].id].count === 9 && storageMod.checkAndClaimAchievements(reloaded).length === 0) {
+    ok('Sandbox unlock-all completes every collection, survives reload and keeps existing records');
+  } else {
+    fail(`Sandbox unlock-all incomplete: ${incomplete.join(', ')}`);
+  }
+
+  const claimer = storageMod.normalizeStoreData({ servedCount: 20, milestoneProgress: 12, balance: 0 });
+  weekly.rolloverWeekly(claimer, today);
+  weekly.getWeeklyProgress(claimer).forEach((g) => { claimer.weekly.base[g.id] = weekly.WEEKLY_GOALS.find((x) => x.id === g.id).read(claimer) - g.target; });
+  cat.startPatrol(claimer.cat, 'alley', Date.now() - 3600000);
+  const pending = one.countClaimables(claimer);
+  const takeAll = one.claimEverything(claimer);
+  const after = one.countClaimables(claimer);
+  sb.resetToday(claimer);
+  storageMod.rolloverDailyStateIfNeeded(claimer);
+  const again = one.countClaimables(claimer);
+  if (pending === 11 && takeAll.lines.length === 11 && takeAll.lines.every((l) => l.text && !/undefined/.test(l.text)) && takeAll.coins === claimer.balance && after === 0 && claimer.milestoneProgress === 2 && again === 3) {
+    ok('One-click claim collects everything once; sandbox reset makes the daily ones available again');
+  } else {
+    fail(`One-click claim mismatch: ${pending} pending, ${takeAll.lines.length} lines, ${after} left, ${again} after reset`);
+  }
+
+  const shopper = storageMod.normalizeStoreData({ balance: 200 });
+  const cheapest = Math.min(...dataMod.UPGRADES.map((u) => u.price));
+  const bought = one.buyPlannedUpgrades(shopper);
+  const leftOver = one.planUpgrades(shopper).picks.length;
+  if (bought.picks.length > 0 && bought.picks[0].price === cheapest && shopper.balance === 200 - bought.cost && shopper.balance >= 0 && leftOver === 0 && shopper.ownedUpgrades.length === bought.picks.length) {
+    ok('One-click upgrades buy cheapest first and never overspend');
+  } else {
+    fail('One-click upgrade purchase mismatch');
   }
 } catch (err) {
   fail(`v30 feature test error: ${err.message}`);

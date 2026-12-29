@@ -1,5 +1,5 @@
 // Offline-capable PWA Service Worker for 24H 街角微光便利店
-const CACHE_NAME = 'midnight-konbini-v36';
+const CACHE_NAME = 'midnight-konbini-v39';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,16 +7,23 @@ const CORE_ASSETS = [
   './favicon.svg',
   './icon-192.png',
   './icon-512.png',
-  './styles/main.css?v=36',
-  './js/app.js?v=36',
-  './js/data.js?v=36',
-  './js/storage.js?v=36',
-  './js/audio.js?v=36',
-  './js/scene.js?v=36',
-  './js/receipt.js?v=36',
-  './js/night.js?v=36',
-  './js/cat.js?v=36',
-  './js/extras-ui.js?v=36'
+  './styles/main.css?v=39',
+  './js/app.js?v=39',
+  './js/data.js?v=39',
+  './js/storage.js?v=39',
+  './js/audio.js?v=39',
+  './js/scene.js?v=39',
+  './js/receipt.js?v=39',
+  './js/night.js?v=39',
+  './js/cat.js?v=39',
+  './js/extras-ui.js?v=39',
+  './js/delivery.js?v=39',
+  './js/simmer.js?v=39',
+  './js/weekly.js?v=39',
+  './js/sandbox.js?v=39',
+  './js/sandbox-ui.js?v=39',
+  './js/oneclick.js?v=39',
+  './js/activities-ui.js?v=39'
 ];
 
 self.addEventListener('install', (event) => {

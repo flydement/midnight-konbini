@@ -14,7 +14,7 @@
   <!-- Web fonts load without blocking first paint; system fonts show until they arrive -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles/main.css?v=36" />
+  <link rel="stylesheet" href="./styles/main.css?v=39" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -30,6 +30,8 @@
         </div>
       </div>
 
+      <button class="env-toggle" id="envToggleBtn" type="button" aria-expanded="false" aria-controls="envControls">氛围与声音</button>
+
       <nav class="mode-tabs" aria-label="便利店模式切换">
         <button class="mode-tab is-active" id="tabCounter" data-mode="counter">
           <span class="tab-label">柜台营业</span>
@@ -44,7 +46,7 @@
         </button>
       </nav>
 
-      <div class="env-controls">
+      <div class="env-controls" id="envControls">
         <div class="clock-chip" id="clockChip" title="点击切换时段氛围">
           <span class="clock-time" id="liveClock">23:42</span>
           <span class="clock-period" id="periodLabel">深夜</span>
@@ -287,6 +289,11 @@
             <div class="idle-card">
               <p class="idle-kicker" id="ambientWhisper">窗外的路灯正把雨丝照成暖金色。</p>
               <h2 class="idle-heading">柜台正亮着暖灯，等待下一声门铃</h2>
+              <ol class="idle-steps">
+                <li>摇响门铃，请一位客人进来</li>
+                <li>读读 TA 的话，从货架挑 1～3 件</li>
+                <li>结账递给 TA，拿不准就用「一键搭配」</li>
+              </ol>
               <p class="idle-desc">听听路人的心事，组合 1~3 件合意小物、试试微波加热、冷饮加冰或黄金套餐，邂逅街角小插曲。</p>
               <div class="idle-actions">
                 <button class="btn-primary" id="ringBellBtn">摇响门铃 · 迎接客人</button>
@@ -462,9 +469,22 @@
               </div>
               <button class="board-toggle" id="boardToggle" type="button" aria-expanded="true" aria-controls="boardDetails">今日手账</button>
             </div>
+            <div class="play-tiles" role="group" aria-label="今晚的玩法">
+              <button class="play-tile" id="nightShiftBtn" type="button" title="一晚 8 位客人的计分挑战，每天换一个主题">
+                <span aria-hidden="true">🌃</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="deliveryBtn" type="button" title="每天 3 张街区地图，用最少的步数送完包裹">
+                <span aria-hidden="true">🛵</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="simmerBtn" type="button" title="看准火候，把煮得正好的关东煮捞起来">
+                <span aria-hidden="true">🍢</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="catBtn" type="button" title="照顾店猫，或者让它出门巡逻">
+                <span aria-hidden="true">🐈</span><span class="play-text"><b></b><small></small></span>
+              </button>
+            </div>
             <div class="quick-actions" role="group" aria-label="店里的事">
-              <button class="quick-btn" id="nightShiftBtn" type="button" title="一晚 8 位客人的计分挑战，每天换一个主题">🌃 今夜营业</button>
-              <button class="quick-btn" id="catBtn" type="button" title="照顾店猫，或者让它出门巡逻">🐈 店猫小满</button>
+              <button class="quick-btn has-free is-hidden" id="claimAllBtn" type="button" title="快捷键 G：福袋、运势、免费扭蛋、礼盒、团单、手账、巡逻收获一次领完">🎀 一键领取</button>
               <button class="quick-btn btn-lucky-bag is-hidden" id="dailyLuckyBagBtn" type="button">🎁 领今日福袋</button>
               <button class="quick-btn btn-craft" id="craftLabBtn" type="button" title="快捷键 R：深夜研味工坊，组合 2 件商品与技法发现便利店隐藏神仙吃法">🧪 深夜研味</button>
               <button class="quick-btn btn-gacha" id="gachaOpenBtn" type="button" title="街角扭蛋机：每日免费扭一次，收集微光挂件获得永久加成">🎴 街角扭蛋</button>
@@ -473,11 +493,13 @@
               <button class="quick-btn btn-rush" id="rushChallengeBtn" type="button" title="连续 3 单完美或温暖结账赢取丰厚奖金与镇店热锅">⚡ 三连单挑战</button>
               <button class="quick-btn btn-spotlight" id="spotlightBtn" type="button" title="点击一键将当前店长特推商品加入托盘（结账 +¥4）">✨ 特推</button>
               <button class="quick-btn" id="openShopShortcutBtn" type="button">🔨 装潢</button>
+              <button class="quick-btn" id="openSandboxBtn" type="button" title="改规则、改零钱、点名客人、解锁收藏，直接作用于当前存档">🧰 沙盒</button>
             </div>
             <div class="active-buffs-strip is-hidden" id="activeBuffsStrip" aria-label="生效中的经营补给"></div>
             <div class="board-details" id="boardDetails">
               <div class="commission-bar" id="commissionBar" aria-label="街角限时团单委托"></div>
               <div class="daily-tasks-strip" id="dailyTasksStrip" aria-label="今日营业小目标"></div>
+              <div class="daily-tasks-strip weekly-strip" id="weeklyStrip" aria-label="本周手账"></div>
             </div>
           </div>
 
@@ -539,6 +561,10 @@
 
             <div class="register-actions">
               <button class="btn-primary btn-full" id="checkoutBtn" disabled>扫码结账 · 递给客人</button>
+              <div class="one-serve-row">
+                <button class="btn-secondary btn-sm" id="oneServeBtn" type="button" title="快捷键 E：迎客、寒暄、搭配、加工、结账一次做完；托盘里已经挑好的不会动">⚡ 一键接待</button>
+                <button class="btn-ghost btn-sm" id="tenServeBtn" type="button" title="连续接待 10 位，随时可以停下">连续 10 位</button>
+              </div>
               <div class="register-sub-actions">
                 <button class="btn-warm-heat btn-sm" id="heatTrayBtn" type="button" disabled title="快捷键 H">♨ 加热 (+¥2)</button>
                 <button class="btn-cool-ice btn-sm" id="iceTrayBtn" type="button" disabled title="快捷键 I">🧊 加冰 (+¥2)</button>
@@ -575,30 +601,9 @@
 
       <!-- Almanac, Upgrades, Supplies, Combos, Guestbook & Settings View -->
       <section class="almanac-view is-hidden" id="almanacView" aria-label="小店装潢、营业账本与图鉴">
-        <div class="almanac-summary">
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacBalance">¥0</span>
-            <span class="stat-label">可用零钱 · 累计营收 <span id="almanacTotalRevenue">¥0</span></span>
-          </div>
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacTodayRevenue">¥0</span>
-            <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
-          </div>
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 60</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/37</span></span>
-          </div>
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 16</span>
-            <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
-          </div>
-        </div>
-
-        <div class="completion-card" id="almanacCompletionCard" aria-label="便利店总收集进度"></div>
-        <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
-
-        <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 <small data-count="upgrades"></small></button>
+        <div class="almanac-subtabs" role="group" aria-label="图鉴分类">
+          <button class="subtab-btn is-active" data-almanac-tab="overview">概览</button>
+          <button class="subtab-btn" data-almanac-tab="upgrades">装潢与进货 <small data-count="upgrades"></small></button>
           <button class="subtab-btn" data-almanac-tab="mailbox">街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
           <button class="subtab-btn" data-almanac-tab="stories">街角连载 <small data-count="stories"></small></button>
           <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 <small data-count="combos"></small></button>
@@ -608,29 +613,56 @@
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
           <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 <small data-count="achievements"></small></button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
+          <button class="subtab-btn" data-almanac-tab="sandbox">🧰 沙盒</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
+        <div class="almanac-main">
+          <div class="almanac-overview" id="almanacOverview">
+            <div class="almanac-summary">
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacBalance">¥0</span>
+                <span class="stat-label">可用零钱 · 累计营收 <span id="almanacTotalRevenue">¥0</span></span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacTodayRevenue">¥0</span>
+                <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacCustomers">0 / 60</span>
+                <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/37</span></span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacCurios">2 / 16</span>
+                <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
+              </div>
+            </div>
 
-        <div class="almanac-search-bar" id="almanacSearchBar">
-          <input type="search" id="almanacSearchInput" class="almanac-search-input" placeholder="在当前图鉴页搜索关键字（按 / 聚焦）…" aria-label="搜索图鉴内容" maxlength="24" />
-          <button class="btn-ghost btn-xs is-hidden" id="almanacSearchClear" type="button">清空</button>
+            <div class="completion-card" id="almanacCompletionCard" aria-label="便利店总收集进度"></div>
+            <div class="play-records" id="playRecords" aria-label="玩法战绩"></div>
+            <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
+          </div>
+          <div class="almanac-search-bar" id="almanacSearchBar">
+            <input type="search" id="almanacSearchInput" class="almanac-search-input" placeholder="在当前图鉴页搜索关键字（按 / 聚焦）…" aria-label="搜索图鉴内容" maxlength="24" />
+            <button class="btn-ghost btn-xs is-hidden" id="almanacSearchClear" type="button">清空</button>
+          </div>
+
+          <div class="almanac-grid" id="almanacContent"></div>
         </div>
-
-        <div class="almanac-grid" id="almanacContent"></div>
       </section>
     </main>
 
     <!-- Mobile Floating Checkout Dock (<= 960px only) -->
     <div class="mobile-dock" id="mobileDock" aria-label="手机端快捷收银条">
       <div class="mobile-dock-tray is-hidden" id="mobileDockTray" aria-label="当前托盘快捷编辑"></div>
-      <div class="mobile-dock-info">
-        <div class="mobile-dock-top">
+      <button class="mobile-dock-info" id="mobileDockInfo" type="button" title="回到橱窗看客人的话">
+        <span class="mobile-dock-top">
           <span class="mobile-dock-count" id="mobileDockCount">托盘 0/3</span>
           <span class="mobile-dock-price" id="mobileDockPrice">¥0.00</span>
-        </div>
-        <p class="mobile-dock-sub" id="mobileDockSub">先摇响门铃迎接客人吧</p>
-      </div>
+        </span>
+        <span class="mobile-dock-sub" id="mobileDockSub">先摇响门铃迎接客人吧</span>
+      </button>
       <div class="mobile-dock-actions">
+        <button class="btn-secondary btn-sm mobile-serve-btn" id="mobileServeBtn" type="button" title="迎客、搭配、加工、结账一次做完">⚡ 一键</button>
         <button class="btn-quick-match btn-sm mobile-match-btn is-hidden" id="mobileSmartMatchBtn" type="button" title="按当前客人喜好一键搭配">✨ 搭配</button>
         <button class="btn-quick-combo btn-sm mobile-combo-btn is-hidden" id="mobileComboBtn" type="button" title="打开黄金套餐速选菜单">🍱 套餐</button>
         <button class="btn-warm-heat btn-sm mobile-heat-btn" id="mobileHeatBtn" type="button" disabled>♨ 加热</button>
@@ -773,6 +805,41 @@
       </div>
     </div>
 
+    <!-- One-click Claim Summary -->
+    <div class="receipt-modal is-hidden" id="claimModal" role="dialog" aria-modal="true" aria-labelledby="claimModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="claimModalTitle">🎀 这次的收获</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="claimModalBody"></div>
+      </div>
+    </div>
+
+    <!-- Late Delivery Puzzle & Oden Pot (rendered by js/activities-ui.js) -->
+    <div class="receipt-modal is-hidden" id="deliveryModal" role="dialog" aria-modal="true" aria-labelledby="deliveryModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="deliveryModalTitle">🛵 末班外送</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="deliveryModalBody"></div>
+      </div>
+    </div>
+
+    <div class="receipt-modal is-hidden" id="simmerModal" role="dialog" aria-modal="true" aria-labelledby="simmerModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="simmerModalTitle">🍢 关东煮看火</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="simmerModalBody"></div>
+      </div>
+    </div>
+
     <!-- Mobile Scroll-to-Top Shortcut -->
     <button class="mobile-scroll-top is-hidden" id="mobileScrollTopBtn" type="button" aria-label="返回顶部" title="返回顶部">↑ 顶部</button>
 
@@ -780,6 +847,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=36"></script>
+  <script type="module" src="./js/app.js?v=39"></script>
 </body>
 </html>
