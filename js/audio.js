@@ -49,6 +49,7 @@ class KonbiniAudio {
     this.chordTimer = null;
     this.stopTimer = null;
     this.pendingStopSources = [];
+    this.noiseBuffers = {};
     this.chordIndex = 0;
     this.radioStation = 'rain_jazz';
     this.volumes = {
@@ -60,7 +61,8 @@ class KonbiniAudio {
   }
 
   setRadioStation(stationId) {
-    if (!RADIO_STATIONS[stationId]) return;
+    // Called on every ledger refresh: restarting an unchanged station would stack chords
+    if (!RADIO_STATIONS[stationId] || stationId === this.radioStation) return;
     this.radioStation = stationId;
     this.chordIndex = 0;
     if (this.chordTimer) {
@@ -287,6 +289,7 @@ class KonbiniAudio {
   }
 
   createNoiseBuffer(ctx, type = 'pink') {
+    if (this.noiseBuffers[type]) return this.noiseBuffers[type];
     const bufferSize = ctx.sampleRate * 3;
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -311,6 +314,7 @@ class KonbiniAudio {
         b6 = white * 0.115926;
       }
     }
+    this.noiseBuffers[type] = buffer;
     return buffer;
   }
 

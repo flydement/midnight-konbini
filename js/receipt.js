@@ -2,7 +2,17 @@
 // Thermal Receipt Renderer & High-DPI PNG Exporter (v16: Text Copy & High-DPI PNG)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js?v=34';
+import { RECEIPT_QUOTES } from './data.js?v=36';
+
+// 不同小票类型的栏目名
+const RECEIPT_LABELS = {
+  sale: { who: '来访顾客', item: '选购小物', bonus: '暖心小费', match: '契合评价', total: '实收 TOTAL' },
+  focus: { who: '值班记录', item: '专注内容', bonus: '暖心小费', match: '值班状态', total: '专注计次' },
+  report: { who: '值班店长', item: '选购小物', bonus: '暖心小费', match: '店铺等级', total: '今日营业额', head: 'DAILY REPORT · 营业日报' },
+  night: { who: '当班店长', item: '今夜主题', bonus: '打烊奖励', match: '今夜评级', total: '今夜得分', head: 'NIGHT SHIFT · 今夜营业' }
+};
+const labelsOf = (receipt) => RECEIPT_LABELS[receipt.type] || RECEIPT_LABELS.sale;
+const headOf = (receipt) => labelsOf(receipt).head || `MIDNIGHT KONBINI · NO.${receipt.receiptNo}`;
 
 export function formatReceiptDate(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -11,7 +21,7 @@ export function formatReceiptDate(date = new Date()) {
 
 export function createReceiptRecord({
   receiptNo,
-  type, // 'sale' | 'focus' | 'report'
+  type, // 'sale' | 'focus' | 'report' | 'night'
   shopTitle,
   periodLabel,
   weatherLabel,
@@ -59,20 +69,19 @@ export function createReceiptRecord({
 }
 
 export function formatReceiptText(receipt) {
-  const isFocus = receipt.type === 'focus';
-  const isReport = receipt.type === 'report';
+  const labels = labelsOf(receipt);
   const lines = [
     `━━━━━━━━━━━━━━━`,
     `24H ${receipt.shopTitle || '街角微光便利店'}`,
-    isReport ? 'DAILY REPORT · 营业日报' : `MIDNIGHT KONBINI · NO.${receipt.receiptNo}`,
+    headOf(receipt),
     `${receipt.timestamp} · ${receipt.periodLabel}/${receipt.weatherLabel}`,
     `───────────────`,
-    `${isReport ? '值班店长' : isFocus ? '值班记录' : '来访顾客'}：${receipt.customerName}`
+    `${labels.who}：${receipt.customerName}`
   ];
   if (Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0) {
     receipt.lineItems.forEach((li) => lines.push(`· ${li.name}  ${li.priceText}`));
   } else {
-    lines.push(`· ${isFocus ? '专注内容' : '选购小物'}：${receipt.itemName}`);
+    lines.push(`· ${labels.item}：${receipt.itemName}`);
   }
   if (receipt.heated) lines.push('· 贴心服务：♨ 微波加热');
   if (receipt.iced) lines.push('· 贴心服务：🧊 现调加冰');
@@ -80,10 +89,10 @@ export function formatReceiptText(receipt) {
   if (receipt.giftBag) lines.push('· 精致包装：🎁 暖光手提礼袋');
   if (receipt.craftDishName) lines.push(`· 店长手作：🧪 ${receipt.craftDishName}`);
   if (receipt.comboName) lines.push(`· 黄金套餐：✨ ${receipt.comboName}`);
-  if (receipt.bonusText) lines.push(`· 暖心小费：${receipt.bonusText}`);
-  if (receipt.matchLabel) lines.push(`· 评价：${receipt.matchLabel}`);
+  if (receipt.bonusText) lines.push(`· ${labels.bonus}：${receipt.bonusText}`);
+  if (receipt.matchLabel) lines.push(`· ${labels.match}：${receipt.matchLabel}`);
   lines.push(`───────────────`);
-  lines.push(`${isReport ? '今日营业额' : isFocus ? '专注计次' : '实收 TOTAL'}：${receipt.priceText}`);
+  lines.push(`${labels.total}：${receipt.priceText}`);
   lines.push(`「${receipt.quote}」`);
   lines.push(`━━━━━━━━━━━━━━━`);
   return lines.join('\n');
@@ -98,8 +107,7 @@ function escapeHtml(str) {
 }
 
 export function renderReceiptHTML(receipt) {
-  const isFocus = receipt.type === 'focus';
-  const isReport = receipt.type === 'report';
+  const labels = labelsOf(receipt);
   const hasLines = Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0;
 
   const itemsBlock = hasLines
@@ -114,23 +122,21 @@ export function renderReceiptHTML(receipt) {
         .join('')
     : `
       <div class="receipt-row">
-        <span>${isFocus ? '专注内容' : '选购小物'}</span>
+        <span>${labels.item}</span>
         <span>${escapeHtml(receipt.itemName)}</span>
       </div>`;
 
-  const topRowLabel = isReport ? '值班店长' : isFocus ? '值班记录' : '来访顾客';
-  const totalLabel = isReport ? '今日营业额' : isFocus ? '专注计次' : '实收 TOTAL';
   const headerTitle = `24H ${receipt.shopTitle || '街角微光便利店'}`;
 
   return `
     <div class="receipt-header">
       <div class="receipt-shop-name">${escapeHtml(headerTitle)}</div>
-      <div class="receipt-meta">${isReport ? 'DAILY REPORT · 营业日报' : `MIDNIGHT KONBINI · NO.${escapeHtml(receipt.receiptNo)}`}</div>
+      <div class="receipt-meta">${escapeHtml(headOf(receipt))}</div>
       <div class="receipt-meta">${escapeHtml(receipt.timestamp)} · ${escapeHtml(receipt.periodLabel)} / ${escapeHtml(receipt.weatherLabel)}</div>
     </div>
 
     <div class="receipt-row">
-      <span>${topRowLabel}</span>
+      <span>${labels.who}</span>
       <span>${escapeHtml(receipt.customerName)}</span>
     </div>
 
@@ -176,20 +182,20 @@ export function renderReceiptHTML(receipt) {
 
     ${receipt.bonusText ? `
     <div class="receipt-row" style="color:#7c4a1e;">
-      <span>暖心小费</span>
+      <span>${labels.bonus}</span>
       <span>${escapeHtml(receipt.bonusText)}</span>
     </div>` : ''}
 
     ${receipt.matchLabel ? `
     <div class="receipt-row">
-      <span>${isReport ? '店铺等级' : isFocus ? '值班状态' : '契合评价'}</span>
+      <span>${labels.match}</span>
       <span>${escapeHtml(receipt.matchLabel)}</span>
     </div>` : ''}
 
     <hr class="receipt-divider" />
 
     <div class="receipt-row" style="font-weight:600;font-size:0.84rem;">
-      <span>${totalLabel}</span>
+      <span>${labels.total}</span>
       <span>${escapeHtml(receipt.priceText)}</span>
     </div>
 
@@ -234,16 +240,15 @@ export function downloadReceiptPNG(receipt) {
   mctx.font = '15px "Noto Serif SC", Georgia, serif';
   const quoteLines = wrapText(mctx, receipt.quote, contentW - 12);
 
-  const isFocus = receipt.type === 'focus';
-  const isReport = receipt.type === 'report';
+  const labels = labelsOf(receipt);
   const rows = [
-    [isReport ? '值班店长' : isFocus ? '值班记录' : '来访顾客', receipt.customerName]
+    [labels.who, receipt.customerName]
   ];
 
   if (Array.isArray(receipt.lineItems) && receipt.lineItems.length > 0) {
     receipt.lineItems.forEach((li) => rows.push([li.name, li.priceText]));
   } else {
-    rows.push([isFocus ? '专注内容' : '选购小物', receipt.itemName]);
+    rows.push([labels.item, receipt.itemName]);
   }
   if (receipt.heated) {
     rows.push(['贴心微波加热服务', '♨ 已加热']);
@@ -264,10 +269,10 @@ export function downloadReceiptPNG(receipt) {
     rows.push(['黄金套餐', receipt.comboName]);
   }
   if (receipt.bonusText) {
-    rows.push(['暖心小费', receipt.bonusText]);
+    rows.push([labels.bonus, receipt.bonusText]);
   }
   if (receipt.matchLabel) {
-    rows.push([isReport ? '店铺等级' : isFocus ? '值班状态' : '契合评价', receipt.matchLabel]);
+    rows.push([labels.match, receipt.matchLabel]);
   }
 
   const height = 365 + rows.length * 24 + quoteLines.length * 24 + (receipt.goldStamp ? 26 : 0);
@@ -318,7 +323,7 @@ export function downloadReceiptPNG(receipt) {
   ctx.fillStyle = '#6c6257';
   ctx.font = '11px "JetBrains Mono", monospace';
   ctx.fillText(
-    isReport ? 'DAILY REPORT · 营业日报' : `MIDNIGHT KONBINI · NO.${receipt.receiptNo}`,
+    headOf(receipt),
     width / 2,
     y
   );
@@ -358,7 +363,7 @@ export function downloadReceiptPNG(receipt) {
   ctx.font = '600 14px "JetBrains Mono", "Noto Sans SC", monospace';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#241e1a';
-  ctx.fillText(isReport ? '今日营业额' : isFocus ? '专注计次' : '实收 TOTAL', paddingX, y);
+  ctx.fillText(labels.total, paddingX, y);
   ctx.textAlign = 'right';
   ctx.fillText(receipt.priceText, width - paddingX, y);
 

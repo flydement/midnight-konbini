@@ -2697,7 +2697,43 @@ export const ACHIEVEMENTS = [
     id: 'perfect_50',
     name: '五十次心有灵犀',
     desc: '累计达成 50 次及以上 ★★★ 正中下怀结账',
-    check: (d) => (d.perfectCount || 0) >= 50
+    check: (d) => Object.values(d.metCustomers || {}).reduce((n, m) => n + (m.perfectCount || 0), 0) >= 50
+  },
+  {
+    id: 'night_first',
+    name: '第一次打烊',
+    desc: '完成 1 次「今夜营业」',
+    check: (d) => (d.night?.runs || 0) >= 1
+  },
+  {
+    id: 'night_rank_s',
+    name: '今晚是谁当班',
+    desc: '在「今夜营业」拿到 S 级印章',
+    check: (d) => Object.values(d.night?.stamps || {}).includes('S')
+  },
+  {
+    id: 'night_stamps_all',
+    name: '六夜全勤',
+    desc: '集齐「今夜营业」全部 6 枚主题印章',
+    check: (d) => Object.keys(d.night?.stamps || {}).length >= 6
+  },
+  {
+    id: 'cat_regular',
+    name: '柜台上的重量',
+    desc: '店猫小满亲近度达到 Lv.3「柜台常客」',
+    check: (d) => (d.cat?.affection || 0) >= 40
+  },
+  {
+    id: 'cat_finds_6',
+    name: '半本街角见闻',
+    desc: '小满巡逻带回 6 则街角见闻',
+    check: (d) => (d.cat?.finds || []).length >= 6
+  },
+  {
+    id: 'cat_finds_all',
+    name: '整条街都认识它',
+    desc: '集齐小满的全部 12 则街角见闻',
+    check: (d) => (d.cat?.finds || []).length >= 12
   }
 ];
 
@@ -6298,11 +6334,11 @@ export const SECRET_RECIPES = [
     id: 'recipe_kyoho_berry_parfait',
     name: '巨峰葡萄草莓星光圣代杯',
     icon: '🍇',
-    ingredients: ['kyoho_grape_calpis', 'berry_sundae'],
+    ingredients: ['kyoho_grape_calpis', 'strawberry_sando'],
     method: 'shake',
     bonus: 18,
-    desc: '将巨峰葡萄乳酸气泡与草莓巴斯克圣代碎冰轻摇出微光紫粉分层，每一口都是果香暴击！',
-    hint: '「巨峰葡萄乳酸气泡饮」遇上「微光草莓巴斯克圣代」，碎冰轻摇…'
+    desc: '将巨峰葡萄乳酸气泡与草莓鲜奶油碎冰轻摇出微光紫粉分层，每一口都是果香暴击！',
+    hint: '「巨峰葡萄乳酸气泡饮」遇上「草莓鲜奶油三明治」，碎冰轻摇…'
   },
   {
     id: 'recipe_eel_truffle_don',
@@ -6318,11 +6354,11 @@ export const SECRET_RECIPES = [
     id: 'recipe_blood_orange_tiramisu',
     name: '西西里血橙星夜提拉米苏',
     icon: '🍊',
-    ingredients: ['blood_orange_soda', 'starry_tiramisu'],
+    ingredients: ['blood_orange_soda', 'hot_cocoa'],
     method: 'drizzle',
     bonus: 17,
-    desc: '星夜海盐提拉米苏点缀西西里血橙迷迭香苏打与桂花蜜，微苦可可与柑橘气泡在舌尖轻舞。',
-    hint: '「西西里血橙迷迭香苏打」配「星夜海盐提拉米苏」，淋上桂花蜜…'
+    desc: '海盐热可可浸出提拉米苏般的绵密夹层，点缀西西里血橙迷迭香苏打与桂花蜜，微苦可可与柑橘气泡在舌尖轻舞。',
+    hint: '「西西里血橙迷迭香苏打」配「棉花糖海盐热可可」，淋上桂花蜜…'
   },
   {
     id: 'recipe_jasmine_curry_feast',
@@ -6339,7 +6375,7 @@ export const SECRET_RECIPES = [
 export const CRAFT_POOL_IDS = SECRET_RECIPES.flatMap((r) => r.ingredients);
 
 // ============================================================================
-// 📋 v30 街角限时团单委托（8 笔街坊团购委托，循环接单赢奖金与经营补给）
+// 📋 v30 街角限时团单委托（街坊团购委托，循环接单赢奖金与经营补给）
 // ============================================================================
 
 export const STREET_COMMISSIONS = [
