@@ -18,7 +18,7 @@ import {
   recordNightOrder,
   scoreNightOrder,
   startNightRun
-} from './night.js?v=39';
+} from './night.js?v=40';
 import {
   CAT_FINDS,
   CAT_NAME,
@@ -32,9 +32,9 @@ import {
   getPatrolMinutes,
   petCat,
   startPatrol
-} from './cat.js?v=39';
+} from './cat.js?v=40';
 
-import { setTile } from './activities-ui.js?v=39';
+import { setTile } from './activities-ui.js?v=40';
 
 const $ = (id) => document.getElementById(id);
 const MATCH_WORD = { perfect: '绝配', warm: '合意', curious: '意外' };
@@ -458,14 +458,15 @@ export function createExtras(ctx) {
       recordNightOrder(night(), order, result, total);
     },
     // 图鉴概览里的玩法战绩
-    renderRecords(target) {
+    renderRecords(target, more = []) {
       const d = ctx.data();
       const stamps = Object.keys(d.night.stamps).length;
       const rows = [
         ['nightShiftBtn', '🌃', '今夜营业', d.night.runs > 0 ? `最高 ${d.night.bestScore} 分` : '还没开过', `${d.night.runs} 夜 · 印章 ${stamps}/${NIGHT_THEMES.length}`],
         ['deliveryBtn', '🛵', '末班外送', `累计 ${d.delivery.totalStars} 星`, `满星日 ${d.delivery.perfectDays} 天`],
         ['simmerBtn', '🍢', '关东煮看火', d.simmer.runs > 0 ? `最高 ${d.simmer.bestScore} 分` : '还没开过火', `${d.simmer.runs} 锅 · 最长连续 ${d.simmer.bestCombo}`],
-        ['catBtn', '🐈', `店猫${CAT_NAME}`, `Lv.${getCatLevel(d.cat).current.level} ${getCatLevel(d.cat).current.title}`, `巡逻 ${d.cat.patrols} 趟 · 见闻 ${d.cat.finds.length}/${CAT_FINDS.length}`]
+        ['catBtn', '🐈', `店猫${CAT_NAME}`, `Lv.${getCatLevel(d.cat).current.level} ${getCatLevel(d.cat).current.title}`, `巡逻 ${d.cat.patrols} 趟 · 见闻 ${d.cat.finds.length}/${CAT_FINDS.length}`],
+        ...more
       ];
       target.innerHTML = rows.map(([id, icon, name, main, sub]) => `
         <button class="record-card" type="button" data-go="${id}">

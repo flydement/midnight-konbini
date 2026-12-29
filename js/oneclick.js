@@ -1,5 +1,5 @@
 // 一键领取 / 一键购入：纯数据逻辑
-import { UPGRADES } from './data.js?v=39';
+import { UPGRADES } from './data.js?v=40';
 import {
   canClaimDailyLuckyBag,
   claimActiveCommission,
@@ -10,9 +10,9 @@ import {
   getFreeGachaLeft,
   getTodayFortune,
   spinGachaCapsule
-} from './storage.js?v=39';
-import { CAT_NAME, collectPatrol, getCatStatus } from './cat.js?v=39';
-import { claimWeekly, getWeeklyProgress } from './weekly.js?v=39';
+} from './storage.js?v=40';
+import { CAT_NAME, collectPatrol, getCatStatus } from './cat.js?v=40';
+import { claimWeekly, getWeeklyProgress } from './weekly.js?v=40';
 
 const weeklyReady = (data) => getWeeklyProgress(data).filter((g) => g.done && !g.claimed);
 const milestonesReady = (data) => Math.floor((data.milestoneProgress || 0) / 5);

@@ -7128,11 +7128,6 @@ button.weekly-goal:hover {
     display: none;
   }
 }
-@media (max-width: 960px) and (min-width: 681px) {
-  .play-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 680px) {
   .play-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7227,7 +7222,7 @@ button.weekly-goal:hover {
 }
 .play-records {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
   gap: 12px;
 }
 .record-card {
@@ -7554,5 +7549,459 @@ button.weekly-goal:hover {
 @media (max-width: 960px) {
   .sandbox-card :is(.btn-sm, .settings-input) {
     min-height: 36px;
+  }
+}
+
+/* ==========================================================================
+   v40 失物招领、深夜点歌、橱窗陈列、新版本提示
+   ========================================================================== */
+
+.sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- 失物招领 ---- */
+.lost-clues {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding-left: 1.5em;
+  color: var(--amber-lamp);
+}
+.lost-clue {
+  appearance: none;
+  width: 100%;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lost-clue:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.lost-clue.is-used {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+.lost-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lost-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 6px 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.lost-guest {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  color: var(--paper-cream);
+}
+.lost-guest svg {
+  width: 44px;
+  height: 50px;
+}
+.lost-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 5px;
+}
+.lost-pick {
+  appearance: none;
+  min-height: 36px;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.lost-pick span {
+  margin-right: 3px;
+}
+.lost-pick.is-taken {
+  opacity: 0.42;
+}
+.lost-pick.is-on {
+  border-color: var(--amber-lamp);
+  background: rgba(230, 168, 79, 0.2);
+  color: var(--paper-cream);
+  font-weight: 600;
+}
+.lost-answer,
+.lost-stories {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lost-answer li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr auto;
+  gap: 8px;
+}
+.lost-answer b,
+.lost-stories b,
+.lost-story b {
+  color: var(--paper-cream);
+}
+.lost-story,
+.lost-stories li {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(230, 168, 79, 0.1);
+}
+.lost-story b,
+.lost-stories b {
+  display: block;
+}
+.lost-stories li.is-locked {
+  padding: 7px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-muted);
+}
+
+/* ---- 深夜点歌 ---- */
+.song-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.song-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.song-list li.is-daily {
+  border-color: rgba(230, 168, 79, 0.5);
+}
+.song-list li > span:first-child {
+  font-size: 1.3rem;
+}
+.song-list li > div {
+  flex: 1;
+  min-width: 0;
+}
+.song-list b,
+.song-list small {
+  display: block;
+}
+.song-list b {
+  color: var(--paper-cream);
+}
+.song-list small {
+  font-size: 0.75rem;
+}
+.song-stars {
+  color: var(--amber-lamp);
+  white-space: nowrap;
+}
+.song-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+.song-hud b {
+  color: var(--paper-cream);
+}
+.song-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.song-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+}
+.song-dots i.is-now {
+  background: var(--amber-lamp);
+}
+.song-dots i.is-done {
+  background: #7fd6a4;
+}
+.feature-sheet .song-status {
+  min-height: 1.6em;
+  text-align: center;
+  font-size: 1rem;
+  color: var(--paper-cream);
+}
+.song-keys {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+  height: 210px;
+  touch-action: manipulation;
+}
+.song-key {
+  --tone: hsl(calc(8 + var(--i) * 34) 62% 56%);
+  appearance: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* 音越高，键越短，像铝板琴 */
+  height: calc(100% - var(--i) * 13px);
+  padding: 0 0 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 70%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tone) 30%, #17120f);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.12s, transform 0.12s;
+}
+.song-key kbd {
+  color: var(--paper-cream);
+}
+.song-keys.is-listening .song-key {
+  cursor: default;
+}
+.song-key.is-lit {
+  background: var(--tone);
+  transform: translateY(3px);
+}
+.song-key.is-wrong {
+  background: #6b1f1a;
+  border-color: #ff8a75;
+}
+
+/* ---- 橱窗陈列 ---- */
+.show-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.show-head .sheet-lead {
+  flex: 1 1 220px;
+}
+.show-score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.show-score strong {
+  min-width: 1.4em;
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  line-height: 1;
+  text-align: right;
+  color: var(--amber-lamp);
+}
+.show-score b,
+.show-score small {
+  display: block;
+}
+.show-score b {
+  color: var(--paper-cream);
+}
+.show-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 12px;
+  border: 1px solid rgba(230, 168, 79, 0.3);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(230, 168, 79, 0.13), rgba(20, 15, 12, 0.5));
+}
+.show-slot {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 78px;
+  padding: 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: rgba(14, 11, 9, 0.6);
+  color: var(--ink-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.show-slot svg {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+.show-slot small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.show-slot.is-themed {
+  background: rgba(230, 168, 79, 0.17);
+}
+.show-slot.is-selected {
+  border-color: var(--amber-lamp);
+  box-shadow: 0 0 0 1px var(--amber-lamp);
+}
+.show-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 600;
+  color: #9fdcb8;
+}
+.show-link.is-combo,
+.show-chips .is-combo {
+  color: var(--amber-lamp);
+}
+.show-link.is-clash,
+.show-chips .is-clash {
+  color: #ff9d8a;
+}
+.show-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  min-height: 1.5em;
+  font-size: 0.8rem;
+}
+.show-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 5px;
+  flex-shrink: 0; /* 弹窗内容超高时别把列表压扁 */
+  max-height: 196px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.show-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.show-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.show-item small {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  color: var(--ink-muted);
+}
+.show-item small.is-up {
+  color: #9fdcb8;
+}
+.show-item small.is-down {
+  color: #ff9d8a;
+}
+.show-item.is-placed {
+  border-color: rgba(230, 168, 79, 0.5);
+}
+
+/* ---- 新版本提示 ---- */
+.update-bar {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid rgba(230, 168, 79, 0.5);
+  border-radius: 99px;
+  background: #241b15;
+  color: var(--paper-cream);
+  font-size: 0.86rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.update-bar.is-hidden {
+  display: none;
+}
+
+/* ---- 八个玩法入口：手机上四个一排，图标在上 ---- */
+@media (max-width: 680px) {
+  .play-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .play-tile {
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 4px 7px;
+    text-align: center;
+  }
+  .play-text {
+    max-width: 100%;
+  }
+  .play-tile b {
+    font-size: 0.75rem;
+  }
+  .play-tile small {
+    font-size: 0.66rem;
+  }
+  .lost-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 8px;
+  }
+  .lost-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .show-grid {
+    grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr) 22px minmax(0, 1fr);
+    padding: 8px;
+  }
+  .show-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

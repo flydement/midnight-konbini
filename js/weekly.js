@@ -13,7 +13,9 @@ export const WEEKLY_GOALS = [
   { id: 'simmer', label: '看火煮汤', unit: '锅', target: 4, read: (d) => d.simmer?.runs || 0 },
   { id: 'patrol', label: '小满巡逻', unit: '趟', target: 5, read: (d) => d.cat?.patrols || 0 },
   { id: 'focus', label: '安静值班', unit: '分钟', target: 90, read: (d) => d.focusMinutes || 0 },
-  { id: 'commission', label: '交付团单', unit: '笔', target: 4, read: (d) => d.commissionsCompleted || 0 }
+  { id: 'commission', label: '交付团单', unit: '笔', target: 4, read: (d) => d.commissionsCompleted || 0 },
+  { id: 'lost', label: '失物结案', unit: '件', target: 6, read: (d) => d.lost?.solved || 0 },
+  { id: 'song', label: '深夜点歌', unit: '首', target: 4, read: (d) => d.songs?.plays || 0 }
 ];
 export const WEEKLY_PICK = 5;
 export const WEEKLY_PAY = 20;
@@ -27,14 +29,15 @@ export function getWeekKey(dateKey) {
   return date.toISOString().slice(0, 10);
 }
 
-export function getWeeklyGoals(weekKey) {
+export function getWeeklyGoals(weekKey, pool = WEEKLY_GOALS) {
   const week = Math.floor(Date.parse(weekKey) / 604800000);
-  // 每周跳过连续的 3 个，8 周一轮
-  return WEEKLY_GOALS.filter((_, i) => (i - (week * 3) % 8 + 8) % 8 < WEEKLY_PICK);
+  // 起点每周后移 3 格，取连续 5 个，转一圈后重来
+  const n = pool.length;
+  return pool.filter((_, i) => (i - ((week * 3) % n) + n) % n < WEEKLY_PICK);
 }
 
 export function createWeeklyState() {
-  return { week: '', base: {}, claimed: [], chests: 0 };
+  return { week: '', pick: null, base: {}, claimed: [], chests: 0 };
 }
 
 export function normalizeWeeklyState(raw) {
@@ -46,6 +49,7 @@ export function normalizeWeeklyState(raw) {
   });
   return {
     week: /^\d{4}-\d{2}-\d{2}$/.test(raw.week) ? raw.week : '',
+    pick: Array.isArray(raw.pick) && raw.pick.length === WEEKLY_PICK && raw.pick.every((id) => known.includes(id)) ? raw.pick : null,
     base,
     claimed: Array.isArray(raw.claimed) ? known.filter((id) => raw.claimed.includes(id)) : [],
     chests: Number.isFinite(raw.chests) && raw.chests > 0 ? Math.floor(raw.chests) : 0
@@ -58,6 +62,7 @@ export function rolloverWeekly(data, dateKey) {
   const w = data.weekly;
   if (w.week === week) return false;
   w.week = week;
+  w.pick = getWeeklyGoals(week).map((g) => g.id);
   w.claimed = [];
   w.base = Object.fromEntries(WEEKLY_GOALS.map((g) => [g.id, g.read(data)]));
   return true;
@@ -66,7 +71,9 @@ export function rolloverWeekly(data, dateKey) {
 export function getWeeklyProgress(data) {
   const w = data.weekly;
   if (!w.week) return [];
-  return getWeeklyGoals(w.week).map((g) => {
+  // 旧存档没记下本周选了哪些：那时只有前 8 个目标，照旧推算，免得一周过半换题
+  const goals = w.pick ? WEEKLY_GOALS.filter((g) => w.pick.includes(g.id)) : getWeeklyGoals(w.week, WEEKLY_GOALS.slice(0, 8));
+  return goals.map((g) => {
     const value = Math.min(g.target, Math.max(0, g.read(data) - (w.base[g.id] ?? g.read(data))));
     return { ...g, value, done: value >= g.target, claimed: w.claimed.includes(g.id) };
   });

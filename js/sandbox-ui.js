@@ -1,7 +1,7 @@
 // 图鉴里的「沙盒」页
-import { COUNTER_EVENTS, CUSTOMERS, STORE_LEVELS } from './data.js?v=39';
-import { getStoreLevelInfo, rolloverDailyStateIfNeeded } from './storage.js?v=39';
-import { CAT_NAME, getCatStatus } from './cat.js?v=39';
+import { COUNTER_EVENTS, CUSTOMERS, STORE_LEVELS } from './data.js?v=40';
+import { getStoreLevelInfo, rolloverDailyStateIfNeeded } from './storage.js?v=40';
+import { CAT_NAME, getCatStatus } from './cat.js?v=40';
 import {
   SANDBOX_BUFFS,
   SANDBOX_COLLECTIONS,
@@ -14,7 +14,7 @@ import {
   setCoins,
   setStoreLevel,
   unlockCollection
-} from './sandbox.js?v=39';
+} from './sandbox.js?v=40';
 
 const UNDO_LIMIT = 20;
 
@@ -151,7 +151,7 @@ export function createSandbox(ctx) {
 
       <article class="almanac-card sandbox-card">
         <h3 class="almanac-title">今天与店猫</h3>
-        <p class="almanac-sub">重置后，福袋、运势、免费扭蛋与研味、每日目标、今日推荐、逗猫喂食，以及今夜营业、外送、看火的每日奖励都能再来一遍。</p>
+        <p class="almanac-sub">重置后，福袋、运势、免费扭蛋与研味、每日目标、今日推荐、逗猫喂食，以及今夜营业、外送、看火、失物招领、点歌的每日奖励都能再来一遍。</p>
         <div class="sandbox-group">
           <button class="btn-secondary btn-sm" type="button" data-sb="today">重置今日次数</button>
           <button class="btn-ghost btn-sm" type="button" data-sb="catMax">${CAT_NAME}亲近度拉满</button>

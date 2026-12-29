@@ -18,7 +18,7 @@ const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const DIR_KEYS = Object.keys(DIRS);
 
 // mulberry32：同一天所有人拿到同一张图
-function makeRng(seedText) {
+export function makeRng(seedText) {
   let a = 2166136261;
   for (const ch of seedText) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
   return () => {
