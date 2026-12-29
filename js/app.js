@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   SHELVES
-} from './data.js?v=36';
-import { audioEngine } from './audio.js?v=36';
-import { WindowScene } from './scene.js?v=36';
+} from './data.js?v=37';
+import { audioEngine } from './audio.js?v=37';
+import { WindowScene } from './scene.js?v=37';
 import {
   todayKey,
   loadStoreData,
@@ -66,16 +66,19 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=36';
-import { createExtras } from './extras-ui.js?v=36';
-import { getCatTip } from './cat.js?v=36';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=36';
+} from './storage.js?v=37';
+import { createExtras } from './extras-ui.js?v=37';
+import { createActivities } from './activities-ui.js?v=37';
+import { getWeeklyProgress } from './weekly.js?v=37';
+import { getCatTip } from './cat.js?v=37';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=37';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
 const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();
 let sceneInstance = null;
+let activities = null; // 末班外送、关东煮看火、本周手账
 let extras = null; // 今夜营业 + 店猫小满的界面控制器，init() 中创建
 
 const state = {
@@ -315,6 +318,8 @@ const dom = {
 
   nightModal: document.getElementById('nightModal'),
   catModal: document.getElementById('catModal'),
+  deliveryModal: document.getElementById('deliveryModal'),
+  simmerModal: document.getElementById('simmerModal'),
   boardToggle: document.getElementById('boardToggle'),
   boardDetails: document.getElementById('boardDetails'),
 
@@ -450,7 +455,7 @@ function setDialogueTextAnimated(text) {
 // ---- Unified Modal Scroll Lock & Receipt Modal Sheet ----
 let modalOpener = null;
 function getOpenModal() {
-  return [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal, dom.nightModal, dom.catModal].find(
+  return [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal, dom.nightModal, dom.catModal, dom.deliveryModal, dom.simmerModal].find(
     (el) => el && !el.classList.contains('is-hidden')
   );
 }
@@ -462,6 +467,7 @@ function closeModal(modal) {
   else if (modal === dom.comboModal) closeComboModal();
   else if (modal === dom.nightModal) extras.closeNight();
   else if (modal === dom.catModal) extras.closeCat();
+  else activities.close(modal);
 }
 
 function syncModalScrollLock() {
@@ -699,12 +705,14 @@ function syncBoardToggle() {
   const open = isBoardOpen();
   const { goals, allDone } = getActiveCommissionInfo(storeData);
   const claimed = storeData.dailyTasksState?.claimedIds?.length || 0;
+  const weekly = getWeeklyProgress(storeData);
+  const weeklyReady = weekly.some((g) => g.done && !g.claimed);
   dom.boardDetails.classList.toggle('is-hidden', !open);
   dom.boardToggle.setAttribute('aria-expanded', String(open));
-  dom.boardToggle.classList.toggle('is-ready', allDone);
+  dom.boardToggle.classList.toggle('is-ready', allDone || weeklyReady);
   dom.boardToggle.textContent = allDone
     ? '团单完成，可领奖'
-    : `今日手账 ${claimed}/${DAILY_TASKS.length} · 团单 ${goals.filter((g) => g.done).length}/${goals.length}`;
+    : weeklyReady ? '本周手账可领奖' : `今日手账 ${claimed}/${DAILY_TASKS.length} · 团单 ${goals.filter((g) => g.done).length}/${goals.length}`;
 }
 
 function toggleBoard() {
@@ -896,6 +904,7 @@ function startRushChallenge() {
 }
 
 function updateHeaderAndLedger() {
+  activities.rollover();
   const metCount = Object.keys(storeData.metCustomers).length;
   const todayRev = getTodayRevenue(storeData);
   const totalRev = storeData.totalRevenue || 0;
@@ -936,6 +945,7 @@ function updateHeaderAndLedger() {
   syncAutoBellButton();
   renderChalkboardAndTasks();
   extras.sync();
+  activities.sync();
 }
 
 function hasCharm(charmId) {
@@ -4744,7 +4754,7 @@ function init() {
   sceneInstance = scene;
   scene.start();
 
-  extras = createExtras({
+  const uiContext = {
     data: () => storeData,
     save: () => saveStoreData(storeData),
     toast: showToast,
@@ -4784,7 +4794,9 @@ function init() {
       if (storeData.receipts.length > 40) storeData.receipts.pop();
       displayReceipt(receipt);
     }
-  });
+  };
+  extras = createExtras(uiContext);
+  activities = createActivities(uiContext);
   dom.boardToggle.addEventListener('click', toggleBoard);
 
   // Tab counts come from the data tables so they never drift from the content

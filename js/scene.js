@@ -328,11 +328,13 @@ export class WindowScene {
     if (this.rafId || document.hidden || !this.onScreen) return;
     this.lastFrameTs = 0;
     const loop = (ts) => {
+      this.rafId = requestAnimationFrame(loop);
+      // Ambient scenery: ~30fps looks the same and halves the paint cost (more on 120Hz screens)
+      if (this.lastFrameTs && ts - this.lastFrameTs < 30) return;
       const dt = this.lastFrameTs ? Math.min(0.05, Math.max(0.001, (ts - this.lastFrameTs) / 1000)) : 1 / 60;
       this.lastFrameTs = ts;
       this.time += dt;
       this.render(dt * 60);
-      this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
   }

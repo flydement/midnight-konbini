@@ -6797,3 +6797,381 @@ button,
     animation: none;
   }
 }
+
+/* ==========================================================================
+   v37 玩法入口、末班外送、关东煮看火、本周手账
+   ========================================================================== */
+
+.play-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.play-tile {
+  appearance: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(200, 220, 208, 0.16);
+  background: rgba(9, 15, 12, 0.42);
+  color: #dfeae3;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s;
+}
+.play-tile > span:first-child {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+.play-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.play-tile b {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.play-tile small {
+  overflow: hidden;
+  font-size: 0.72rem;
+  color: #a5bcb0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.play-tile:hover,
+.play-tile.is-active {
+  border-color: rgba(243, 213, 141, 0.6);
+  background: rgba(243, 213, 141, 0.1);
+}
+.play-tile.is-ready::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffc857;
+}
+.play-tile.is-ready small {
+  color: #ffdc94;
+}
+
+/* ---- 本周手账 ---- */
+.weekly-strip {
+  align-items: center;
+}
+.weekly-head {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e8dcb8;
+}
+.weekly-head small {
+  margin-left: 10px;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #a5bcb0;
+}
+.weekly-goal {
+  appearance: none;
+  font-family: inherit;
+  background-image: linear-gradient(90deg, rgba(119, 199, 140, 0.26) var(--fill, 0%), transparent var(--fill, 0%));
+}
+button.weekly-goal {
+  cursor: pointer;
+}
+button.weekly-goal:hover {
+  border-color: rgba(243, 213, 141, 0.6);
+}
+.weekly-goal.is-claim {
+  border-color: #f3ce78;
+  background: rgba(230, 168, 79, 0.28);
+  color: #ffe6ae;
+  font-weight: 600;
+}
+
+/* ---- 末班外送 ---- */
+.map-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.map-tab {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.map-tab small {
+  color: var(--amber-lamp);
+}
+.map-tab.is-active {
+  border-color: var(--amber-lamp);
+  background: var(--amber-soft);
+  color: var(--paper-cream);
+}
+.map-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--ink-primary);
+}
+.map-status strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  color: var(--amber-lamp);
+}
+.map-status .is-bad {
+  color: #f0907a;
+}
+.map-left {
+  margin-left: auto;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: #191f2b;
+  touch-action: manipulation;
+}
+.map-cell {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: #3a4254;
+  color: #dfe5ef;
+  font-size: clamp(1rem, 5vw, 1.55rem);
+  line-height: 1;
+  cursor: pointer;
+}
+.map-cell:hover:not(:disabled) {
+  background-color: #4a546a;
+}
+.map-cell.is-wall {
+  cursor: default;
+  background:
+    linear-gradient(90deg, transparent 20%, #e9b765 20% 36%, transparent 36% 64%, #57607a 64% 80%, transparent 80%) 0 28% / 100% 18% no-repeat,
+    linear-gradient(90deg, transparent 20%, #57607a 20% 36%, transparent 36% 64%, #e9b765 64% 80%, transparent 80%) 0 68% / 100% 18% no-repeat,
+    #232a3a;
+}
+.map-cell.is-puddle {
+  background-image: radial-gradient(ellipse 40% 27% at 50% 56%, #79b7dc 0 62%, #a9d5ee 64% 76%, transparent 78%);
+}
+/* 单行箭头：朝上画，再按方向旋转 */
+.map-cell:is(.is-up, .is-down, .is-left, .is-right)::before {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  background: #f3c667;
+  clip-path: polygon(50% 0, 100% 52%, 68% 52%, 68% 100%, 32% 100%, 32% 52%, 0 52%);
+}
+.map-cell.is-down::before { transform: rotate(180deg); }
+.map-cell.is-left::before { transform: rotate(-90deg); }
+.map-cell.is-right::before { transform: rotate(90deg); }
+.map-cell.is-trail {
+  background-color: #6b5a40;
+}
+.map-cell.is-trail:hover:not(:disabled) {
+  background-color: #7d6a4c;
+}
+.map-cell.is-parcel:not(.is-done) {
+  box-shadow: inset 0 0 0 2px #f3c667;
+}
+.map-cell.is-done {
+  color: #9be2ad;
+}
+.map-cell.is-here {
+  background: #c94e35;
+}
+.map-cell.is-here::before {
+  display: none;
+}
+.map-result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: var(--ink-primary);
+}
+.map-stars {
+  font-size: 1.7rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffce5c;
+}
+
+/* ---- 关东煮看火 ---- */
+.pot-ranks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pot-ranks b {
+  font-size: 0.95rem;
+  color: var(--paper-cream);
+}
+.pot-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  color: var(--ink-primary);
+}
+.pot-hud > :last-child {
+  text-align: right;
+}
+.pot-hud strong {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  color: var(--amber-lamp);
+}
+#potCombo {
+  color: #ffd98a;
+  font-weight: 600;
+}
+.pot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 5px solid #8d6a48;
+  background: #8d6a48;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pot-slot {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: radial-gradient(ellipse at 50% 40%, #c98f4d 0%, #a56c33 78%);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pot-slot > * {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+.pot-ring {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background:
+    conic-gradient(transparent calc(var(--cook, 0turn) - 0.022turn), #2a1a10 0 var(--cook, 0turn), transparent 0),
+    conic-gradient(rgba(255, 246, 226, 0.5) var(--cook, 0turn), transparent 0),
+    conic-gradient(#6f4a28 var(--good-from), #63d68a 0 var(--good-to), #b7412c 0);
+  -webkit-mask: radial-gradient(circle, transparent 37px, #000 38px);
+  mask: radial-gradient(circle, transparent 37px, #000 38px);
+}
+.pot-slot[data-food=""] .pot-ring,
+.pot-slot:not([data-food]) .pot-ring {
+  opacity: 0;
+}
+.pot-food svg {
+  display: block;
+  width: 58px;
+  height: 58px;
+}
+.pot-slot kbd {
+  align-self: start;
+  justify-self: start;
+  margin: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: rgba(44, 26, 12, 0.75);
+}
+.pot-pop {
+  opacity: 0;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #2a1d14;
+  color: #f6e7cf;
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pot-pop:is(.is-perfect, .is-fine, .is-raw, .is-mushy) {
+  animation: potPop 0.7s var(--ease-out);
+}
+.pot-pop.is-perfect { color: #8ff0ae; }
+.pot-pop.is-mushy,
+.pot-pop.is-raw { color: #ff9f88; }
+@keyframes potPop {
+  0% { opacity: 0; transform: translateY(8px); }
+  20%, 70% { opacity: 1; transform: translateY(-8px); }
+  100% { opacity: 0; transform: translateY(-18px); }
+}
+.pot-result {
+  text-align: center;
+}
+
+@media (hover: none) {
+  .kbd-hint,
+  .pot-slot kbd {
+    display: none;
+  }
+}
+@media (max-width: 960px) and (min-width: 681px) {
+  .play-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .play-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .play-tile {
+    padding: 7px 10px;
+    min-height: 48px;
+  }
+  .daily-tasks-strip.weekly-strip {
+    flex-wrap: wrap;
+  }
+  .weekly-goal {
+    min-height: 32px;
+  }
+  .feature-sheet .receipt-modal-body {
+    gap: 11px;
+  }
+  .pot-slot {
+    min-height: 118px;
+  }
+  .pot-ring {
+    width: 92px;
+    height: 92px;
+    -webkit-mask: radial-gradient(circle, transparent 34px, #000 35px);
+    mask: radial-gradient(circle, transparent 34px, #000 35px);
+  }
+}

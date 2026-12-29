@@ -2,7 +2,7 @@
 // Thermal Receipt Renderer & High-DPI PNG Exporter (v16: Text Copy & High-DPI PNG)
 // ============================================================================
 
-import { RECEIPT_QUOTES } from './data.js?v=36';
+import { RECEIPT_QUOTES } from './data.js?v=37';
 
 // 不同小票类型的栏目名
 const RECEIPT_LABELS = {

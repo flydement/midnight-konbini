@@ -14,7 +14,7 @@
   <!-- Web fonts load without blocking first paint; system fonts show until they arrive -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles/main.css?v=36" />
+  <link rel="stylesheet" href="./styles/main.css?v=37" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -462,9 +462,21 @@
               </div>
               <button class="board-toggle" id="boardToggle" type="button" aria-expanded="true" aria-controls="boardDetails">今日手账</button>
             </div>
+            <div class="play-tiles" role="group" aria-label="今晚的玩法">
+              <button class="play-tile" id="nightShiftBtn" type="button" title="一晚 8 位客人的计分挑战，每天换一个主题">
+                <span aria-hidden="true">🌃</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="deliveryBtn" type="button" title="每天 3 张街区地图，用最少的步数送完包裹">
+                <span aria-hidden="true">🛵</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="simmerBtn" type="button" title="看准火候，把煮得正好的关东煮捞起来">
+                <span aria-hidden="true">🍢</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="catBtn" type="button" title="照顾店猫，或者让它出门巡逻">
+                <span aria-hidden="true">🐈</span><span class="play-text"><b></b><small></small></span>
+              </button>
+            </div>
             <div class="quick-actions" role="group" aria-label="店里的事">
-              <button class="quick-btn" id="nightShiftBtn" type="button" title="一晚 8 位客人的计分挑战，每天换一个主题">🌃 今夜营业</button>
-              <button class="quick-btn" id="catBtn" type="button" title="照顾店猫，或者让它出门巡逻">🐈 店猫小满</button>
               <button class="quick-btn btn-lucky-bag is-hidden" id="dailyLuckyBagBtn" type="button">🎁 领今日福袋</button>
               <button class="quick-btn btn-craft" id="craftLabBtn" type="button" title="快捷键 R：深夜研味工坊，组合 2 件商品与技法发现便利店隐藏神仙吃法">🧪 深夜研味</button>
               <button class="quick-btn btn-gacha" id="gachaOpenBtn" type="button" title="街角扭蛋机：每日免费扭一次，收集微光挂件获得永久加成">🎴 街角扭蛋</button>
@@ -478,6 +490,7 @@
             <div class="board-details" id="boardDetails">
               <div class="commission-bar" id="commissionBar" aria-label="街角限时团单委托"></div>
               <div class="daily-tasks-strip" id="dailyTasksStrip" aria-label="今日营业小目标"></div>
+              <div class="daily-tasks-strip weekly-strip" id="weeklyStrip" aria-label="本周手账"></div>
             </div>
           </div>
 
@@ -773,6 +786,29 @@
       </div>
     </div>
 
+    <!-- Late Delivery Puzzle & Oden Pot (rendered by js/activities-ui.js) -->
+    <div class="receipt-modal is-hidden" id="deliveryModal" role="dialog" aria-modal="true" aria-labelledby="deliveryModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="deliveryModalTitle">🛵 末班外送</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="deliveryModalBody"></div>
+      </div>
+    </div>
+
+    <div class="receipt-modal is-hidden" id="simmerModal" role="dialog" aria-modal="true" aria-labelledby="simmerModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="simmerModalTitle">🍢 关东煮看火</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="simmerModalBody"></div>
+      </div>
+    </div>
+
     <!-- Mobile Scroll-to-Top Shortcut -->
     <button class="mobile-scroll-top is-hidden" id="mobileScrollTopBtn" type="button" aria-label="返回顶部" title="返回顶部">↑ 顶部</button>
 
@@ -780,6 +816,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=36"></script>
+  <script type="module" src="./js/app.js?v=37"></script>
 </body>
 </html>
