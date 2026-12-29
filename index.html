@@ -14,7 +14,7 @@
   <!-- Web fonts load without blocking first paint; system fonts show until they arrive -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles/main.css?v=37" />
+  <link rel="stylesheet" href="./styles/main.css?v=38" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -30,6 +30,8 @@
         </div>
       </div>
 
+      <button class="env-toggle" id="envToggleBtn" type="button" aria-expanded="false" aria-controls="envControls">氛围与声音</button>
+
       <nav class="mode-tabs" aria-label="便利店模式切换">
         <button class="mode-tab is-active" id="tabCounter" data-mode="counter">
           <span class="tab-label">柜台营业</span>
@@ -44,7 +46,7 @@
         </button>
       </nav>
 
-      <div class="env-controls">
+      <div class="env-controls" id="envControls">
         <div class="clock-chip" id="clockChip" title="点击切换时段氛围">
           <span class="clock-time" id="liveClock">23:42</span>
           <span class="clock-period" id="periodLabel">深夜</span>
@@ -287,6 +289,11 @@
             <div class="idle-card">
               <p class="idle-kicker" id="ambientWhisper">窗外的路灯正把雨丝照成暖金色。</p>
               <h2 class="idle-heading">柜台正亮着暖灯，等待下一声门铃</h2>
+              <ol class="idle-steps">
+                <li>摇响门铃，请一位客人进来</li>
+                <li>读读 TA 的话，从货架挑 1～3 件</li>
+                <li>结账递给 TA，拿不准就用「一键搭配」</li>
+              </ol>
               <p class="idle-desc">听听路人的心事，组合 1~3 件合意小物、试试微波加热、冷饮加冰或黄金套餐，邂逅街角小插曲。</p>
               <div class="idle-actions">
                 <button class="btn-primary" id="ringBellBtn">摇响门铃 · 迎接客人</button>
@@ -588,30 +595,9 @@
 
       <!-- Almanac, Upgrades, Supplies, Combos, Guestbook & Settings View -->
       <section class="almanac-view is-hidden" id="almanacView" aria-label="小店装潢、营业账本与图鉴">
-        <div class="almanac-summary">
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacBalance">¥0</span>
-            <span class="stat-label">可用零钱 · 累计营收 <span id="almanacTotalRevenue">¥0</span></span>
-          </div>
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacTodayRevenue">¥0</span>
-            <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
-          </div>
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacCustomers">0 / 60</span>
-            <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/37</span></span>
-          </div>
-          <div class="summary-stat">
-            <span class="stat-num" id="almanacCurios">2 / 16</span>
-            <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
-          </div>
-        </div>
-
-        <div class="completion-card" id="almanacCompletionCard" aria-label="便利店总收集进度"></div>
-        <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
-
-        <div class="almanac-subtabs" role="tablist">
-          <button class="subtab-btn is-active" data-almanac-tab="upgrades">装潢与进货 <small data-count="upgrades"></small></button>
+        <div class="almanac-subtabs" role="group" aria-label="图鉴分类">
+          <button class="subtab-btn is-active" data-almanac-tab="overview">概览</button>
+          <button class="subtab-btn" data-almanac-tab="upgrades">装潢与进货 <small data-count="upgrades"></small></button>
           <button class="subtab-btn" data-almanac-tab="mailbox">街角信箱 <span class="tab-badge is-hidden" id="mailboxBadge">0</span></button>
           <button class="subtab-btn" data-almanac-tab="stories">街角连载 <small data-count="stories"></small></button>
           <button class="subtab-btn" data-almanac-tab="combos">黄金套餐 <small data-count="combos"></small></button>
@@ -623,26 +609,51 @@
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
+        <div class="almanac-main">
+          <div class="almanac-overview" id="almanacOverview">
+            <div class="almanac-summary">
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacBalance">¥0</span>
+                <span class="stat-label">可用零钱 · 累计营收 <span id="almanacTotalRevenue">¥0</span></span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacTodayRevenue">¥0</span>
+                <span class="stat-label">今日营业额 · 接待 <span id="almanacServed">0</span> 人次</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacCustomers">0 / 60</span>
+                <span class="stat-label">邂逅顾客 · 套餐 <span id="almanacCombos">0/37</span></span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-num" id="almanacCurios">2 / 16</span>
+                <span class="stat-label">神秘奇物 · 专注 <span id="almanacFocus">0 min</span></span>
+              </div>
+            </div>
 
-        <div class="almanac-search-bar" id="almanacSearchBar">
-          <input type="search" id="almanacSearchInput" class="almanac-search-input" placeholder="在当前图鉴页搜索关键字（按 / 聚焦）…" aria-label="搜索图鉴内容" maxlength="24" />
-          <button class="btn-ghost btn-xs is-hidden" id="almanacSearchClear" type="button">清空</button>
+            <div class="completion-card" id="almanacCompletionCard" aria-label="便利店总收集进度"></div>
+            <div class="play-records" id="playRecords" aria-label="玩法战绩"></div>
+            <div class="revenue-chart-card" id="revenueChartCard" aria-label="近7日营业额趋势"></div>
+          </div>
+          <div class="almanac-search-bar" id="almanacSearchBar">
+            <input type="search" id="almanacSearchInput" class="almanac-search-input" placeholder="在当前图鉴页搜索关键字（按 / 聚焦）…" aria-label="搜索图鉴内容" maxlength="24" />
+            <button class="btn-ghost btn-xs is-hidden" id="almanacSearchClear" type="button">清空</button>
+          </div>
+
+          <div class="almanac-grid" id="almanacContent"></div>
         </div>
-
-        <div class="almanac-grid" id="almanacContent"></div>
       </section>
     </main>
 
     <!-- Mobile Floating Checkout Dock (<= 960px only) -->
     <div class="mobile-dock" id="mobileDock" aria-label="手机端快捷收银条">
       <div class="mobile-dock-tray is-hidden" id="mobileDockTray" aria-label="当前托盘快捷编辑"></div>
-      <div class="mobile-dock-info">
-        <div class="mobile-dock-top">
+      <button class="mobile-dock-info" id="mobileDockInfo" type="button" title="回到橱窗看客人的话">
+        <span class="mobile-dock-top">
           <span class="mobile-dock-count" id="mobileDockCount">托盘 0/3</span>
           <span class="mobile-dock-price" id="mobileDockPrice">¥0.00</span>
-        </div>
-        <p class="mobile-dock-sub" id="mobileDockSub">先摇响门铃迎接客人吧</p>
-      </div>
+        </span>
+        <span class="mobile-dock-sub" id="mobileDockSub">先摇响门铃迎接客人吧</span>
+      </button>
       <div class="mobile-dock-actions">
         <button class="btn-quick-match btn-sm mobile-match-btn is-hidden" id="mobileSmartMatchBtn" type="button" title="按当前客人喜好一键搭配">✨ 搭配</button>
         <button class="btn-quick-combo btn-sm mobile-combo-btn is-hidden" id="mobileComboBtn" type="button" title="打开黄金套餐速选菜单">🍱 套餐</button>
@@ -816,6 +827,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=37"></script>
+  <script type="module" src="./js/app.js?v=38"></script>
 </body>
 </html>

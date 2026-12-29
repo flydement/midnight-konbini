@@ -64,8 +64,8 @@ if (notImported.length === 0) {
   fail(`js/app.js uses exports it does not import: ${notImported.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=37 consistency check
-const expectedVer = 'v=37';
+// 3. Cache-busting ?v=38 consistency check
+const expectedVer = 'v=38';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))

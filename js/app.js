@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   SHELVES
-} from './data.js?v=37';
-import { audioEngine } from './audio.js?v=37';
-import { WindowScene } from './scene.js?v=37';
+} from './data.js?v=38';
+import { audioEngine } from './audio.js?v=38';
+import { WindowScene } from './scene.js?v=38';
 import {
   todayKey,
   loadStoreData,
@@ -66,12 +66,13 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=37';
-import { createExtras } from './extras-ui.js?v=37';
-import { createActivities } from './activities-ui.js?v=37';
-import { getWeeklyProgress } from './weekly.js?v=37';
-import { getCatTip } from './cat.js?v=37';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=37';
+} from './storage.js?v=38';
+import { createExtras } from './extras-ui.js?v=38';
+import { createActivities } from './activities-ui.js?v=38';
+import { getWeeklyProgress } from './weekly.js?v=38';
+import { NIGHT_THEMES } from './night.js?v=38';
+import { CAT_FINDS, getCatTip } from './cat.js?v=38';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=38';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -117,7 +118,7 @@ const state = {
   currentReceipt: null,
   modalReceipt: null,
   lastDateKey: todayKey(),
-  almanacTab: 'upgrades',
+  almanacTab: 'overview',
   almanacSearchQuery: '',
   storyAlmanacFilter: 'all',
   comboAlmanacFilter: 'all',
@@ -320,6 +321,9 @@ const dom = {
   catModal: document.getElementById('catModal'),
   deliveryModal: document.getElementById('deliveryModal'),
   simmerModal: document.getElementById('simmerModal'),
+  almanacOverview: document.getElementById('almanacOverview'),
+  playRecords: document.getElementById('playRecords'),
+  mobileDockInfo: document.getElementById('mobileDockInfo'),
   boardToggle: document.getElementById('boardToggle'),
   boardDetails: document.getElementById('boardDetails'),
 
@@ -905,6 +909,7 @@ function startRushChallenge() {
 
 function updateHeaderAndLedger() {
   activities.rollover();
+  dom.appShell.classList.toggle('is-newcomer', !storeData.servedCount);
   const metCount = Object.keys(storeData.metCustomers).length;
   const todayRev = getTodayRevenue(storeData);
   const totalRev = storeData.totalRevenue || 0;
@@ -1919,10 +1924,9 @@ function syncMobileDock(items, subtotal, combo, hasHeatable, hasIceable, bagInfo
     dom.mobileDockSub.textContent = `${livePrefix}✨ ${combo.name} (+¥${combo.bonus})`;
   } else if (state.customerServed && state.currentCustomer) {
     dom.mobileDockSub.textContent = `${livePrefix}已接待 ${state.currentCustomer.name} · 可看小票或迎下一位`;
-  } else if (state.currentCustomer && items.length === 0) {
-    dom.mobileDockSub.textContent = `${livePrefix}正为 ${state.currentCustomer.name} 挑选小物`;
-  } else if (state.currentCustomer && items.length > 0) {
-    dom.mobileDockSub.textContent = `${livePrefix}${items.map((it) => it.name).join(' + ')}`;
+  } else if (state.currentCustomer) {
+    // 滚到货架时已经看不到橱窗，把客人的线索带到底栏
+    dom.mobileDockSub.textContent = `${livePrefix}${state.currentCustomer.name}：${state.currentCustomer.hints.join('、')}`;
   } else {
     dom.mobileDockSub.textContent = `${livePrefix}轻点右侧「迎接客人」开始营业`;
   }
@@ -2020,6 +2024,7 @@ function renderTray() {
   syncSpotlightUI();
   const items = getTrayItems();
   extras.renderHud(buildNightOrder(items));
+  dom.appShell.classList.toggle('is-serving', Boolean(state.currentCustomer) && !state.customerServed && !state.activeCounterEvent);
   dom.nextCustomerBtn.textContent = extras.nextLabel() || '目送离开 · 迎接下一位';
   dom.trayCount.textContent = String(items.length);
 
@@ -4003,7 +4008,9 @@ function renderAlmanacCompletion() {
     { label: '扭蛋挂件', current: (storeData.collectedCharms || []).length, total: CAPSULE_CHARMS.length, gacha: true },
     { label: '永久装潢', current: (storeData.ownedUpgrades || []).length, total: UPGRADES.length, tab: 'upgrades' },
     { label: '成就徽章', current: ACHIEVEMENTS.filter((a) => a.check(storeData)).length, total: ACHIEVEMENTS.length, tab: 'achievements' },
-    { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length, tab: 'mailbox' }
+    { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length, tab: 'mailbox' },
+    { label: '今夜印章', current: Object.keys(storeData.night.stamps).length, total: NIGHT_THEMES.length, go: 'nightShiftBtn' },
+    { label: '街角见闻', current: storeData.cat.finds.length, total: CAT_FINDS.length, go: 'catBtn' }
   ];
   const earned = categories.reduce((sum, c) => sum + Math.min(c.current, c.total), 0);
   const total = categories.reduce((sum, c) => sum + c.total, 0);
@@ -4019,12 +4026,25 @@ function renderAlmanacCompletion() {
     </div>
     <div class="completion-pills">
       ${categories.map((c) => `
-        <button type="button" class="completion-pill ${c.current >= c.total ? 'is-done' : ''}" ${c.gacha ? 'data-jump-gacha="1"' : `data-jump-tab="${c.tab}"`} title="点击直达${c.label}">
+        <button type="button" class="completion-pill ${c.current >= c.total ? 'is-done' : ''}" ${c.gacha ? 'data-jump-gacha="1"' : c.go ? `data-go="${c.go}"` : `data-jump-tab="${c.tab}"`} title="点击直达${c.label}">
           ${c.label} <strong>${Math.min(c.current, c.total)}/${c.total}</strong>
         </button>
       `).join('')}
     </div>
   `;
+}
+
+// 换分类：清掉上一页的搜索词，并回到列表开头
+function openAlmanacTab(tab) {
+  state.almanacTab = tab;
+  state.almanacSearchQuery = '';
+  if (dom.almanacSearchInput) dom.almanacSearchInput.value = '';
+  renderAlmanac();
+  if (dom.almanacView.getBoundingClientRect().top < 0) dom.almanacView.scrollIntoView({ block: 'start' });
+  // 手机上标签横向滚动，让当前这个露出来（只横滚，不带动页面）
+  const strip = document.querySelector('.almanac-subtabs');
+  const active = strip.querySelector('.is-active');
+  strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
 }
 
 function renderAlmanac() {
@@ -4039,28 +4059,20 @@ function renderAlmanac() {
   dom.almanacCombos.textContent = `${storeData.discoveredCombos.length}/${COMBOS.length}`;
   dom.almanacCurios.textContent = `${storeData.unlockedCurios.length} / ${totalCurios}`;
   dom.almanacFocus.textContent = `${storeData.focusMinutes} min`;
-  renderAlmanacCompletion();
-  renderRevenueChart();
-
-  const tabLabels = {
-    upgrades: `装潢与进货 (${UPGRADES.length + SHOP_SUPPLIES.length})`,
-    stories: `街角连载 (${STORY_ARCS.length})`,
-    combos: `黄金套餐 (${COMBOS.length})`,
-    recipes: `🧪 研味食谱 (${SECRET_RECIPES.length})`,
-    customers: `顾客档案 (${CUSTOMERS.length})`,
-    items: `货架与奇物 (${ITEMS.length})`,
-    achievements: `成就徽章 (${ACHIEVEMENTS.length})`
-  };
   dom.subtabBtns.forEach((b) => {
-    const key = b.dataset.almanacTab;
-    if (tabLabels[key]) b.textContent = tabLabels[key];
-    b.classList.toggle('is-active', key === state.almanacTab);
+    const active = b.dataset.almanacTab === state.almanacTab;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', String(active));
   });
+
+  const onOverview = state.almanacTab === 'overview';
+  dom.almanacOverview.classList.toggle('is-hidden', !onOverview);
+  dom.almanacContent.classList.toggle('is-hidden', onOverview);
 
   const q = (state.almanacSearchQuery || '').trim().toLowerCase();
   const matchQuery = (...fields) => !q || fields.some((f) => String(f || '').toLowerCase().includes(q));
   if (dom.almanacSearchBar) {
-    const showSearch = state.almanacTab !== 'settings';
+    const showSearch = !onOverview && state.almanacTab !== 'settings';
     dom.almanacSearchBar.classList.toggle('is-hidden', !showSearch);
     if (dom.almanacSearchInput && showSearch) {
       const placeholders = {
@@ -4082,7 +4094,11 @@ function renderAlmanac() {
     }
   }
 
-  if (state.almanacTab === 'upgrades') {
+  if (onOverview) {
+    renderAlmanacCompletion();
+    extras.renderRecords(dom.playRecords);
+    renderRevenueChart();
+  } else if (state.almanacTab === 'upgrades') {
     const filteredSupplies = SHOP_SUPPLIES.filter((sup) => matchQuery(sup.name, sup.effect, sup.desc));
     const supplyCards = filteredSupplies.map((sup) => {
       const activeCount = sup.isInstantRush ? state.rushHourLeft : (storeData.activeBuffs?.[sup.id] || 0);
@@ -4798,6 +4814,13 @@ function init() {
   extras = createExtras(uiContext);
   activities = createActivities(uiContext);
   dom.boardToggle.addEventListener('click', toggleBoard);
+  // 手机头部：时段、天气、主题与声音收在一个开关后面
+  const envToggle = document.getElementById('envToggleBtn');
+  envToggle.addEventListener('click', () => {
+    const open = dom.appShell.classList.toggle('is-env-open');
+    envToggle.setAttribute('aria-expanded', String(open));
+  });
+  dom.mobileDockInfo.addEventListener('click', () => dom.windowStage.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
   // Tab counts come from the data tables so they never drift from the content
   document.querySelectorAll('[data-count]').forEach((el) => {
@@ -5236,8 +5259,7 @@ function init() {
   // Almanac subtabs & clickable completion pills
   dom.subtabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.almanacTab = btn.dataset.almanacTab;
-      renderAlmanac();
+      openAlmanacTab(btn.dataset.almanacTab);
     });
   });
   if (dom.almanacCompletionCard) {
@@ -5247,9 +5269,9 @@ function init() {
       if (pill.dataset.jumpGacha) {
         openGachaModal();
       } else if (pill.dataset.jumpTab) {
-        state.almanacTab = pill.dataset.jumpTab;
-        renderAlmanac();
-        dom.almanacContent?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        openAlmanacTab(pill.dataset.jumpTab);
+      } else if (pill.dataset.go) {
+        document.getElementById(pill.dataset.go).click();
       }
     });
   }
@@ -5319,7 +5341,7 @@ function init() {
       showToast('⌨️ Space迎客 · Enter结账 · Q搭配 · R研味 · H加热 · I加冰 · C聊天 · A自动 · /搜索 · 1-5切架 · Esc关闭');
       return;
     }
-    if (state.mode === 'almanac' && e.key === '/' && dom.almanacSearchInput && state.almanacTab !== 'settings') {
+    if (state.mode === 'almanac' && e.key === '/' && dom.almanacSearchInput && !['overview', 'settings'].includes(state.almanacTab)) {
       e.preventDefault();
       dom.almanacSearchInput.focus();
       return;

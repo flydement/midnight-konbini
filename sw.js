@@ -1,5 +1,5 @@
 // Offline-capable PWA Service Worker for 24H 街角微光便利店
-const CACHE_NAME = 'midnight-konbini-v37';
+const CACHE_NAME = 'midnight-konbini-v38';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,20 +7,20 @@ const CORE_ASSETS = [
   './favicon.svg',
   './icon-192.png',
   './icon-512.png',
-  './styles/main.css?v=37',
-  './js/app.js?v=37',
-  './js/data.js?v=37',
-  './js/storage.js?v=37',
-  './js/audio.js?v=37',
-  './js/scene.js?v=37',
-  './js/receipt.js?v=37',
-  './js/night.js?v=37',
-  './js/cat.js?v=37',
-  './js/extras-ui.js?v=37',
-  './js/delivery.js?v=37',
-  './js/simmer.js?v=37',
-  './js/weekly.js?v=37',
-  './js/activities-ui.js?v=37'
+  './styles/main.css?v=38',
+  './js/app.js?v=38',
+  './js/data.js?v=38',
+  './js/storage.js?v=38',
+  './js/audio.js?v=38',
+  './js/scene.js?v=38',
+  './js/receipt.js?v=38',
+  './js/night.js?v=38',
+  './js/cat.js?v=38',
+  './js/extras-ui.js?v=38',
+  './js/delivery.js?v=38',
+  './js/simmer.js?v=38',
+  './js/weekly.js?v=38',
+  './js/activities-ui.js?v=38'
 ];
 
 self.addEventListener('install', (event) => {

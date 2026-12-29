@@ -15,12 +15,12 @@ import {
   STORE_THEMES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=37';
-import { createNightState, normalizeNightState } from './night.js?v=37';
-import { createDeliveryState, normalizeDeliveryState } from './delivery.js?v=37';
-import { createSimmerState, normalizeSimmerState } from './simmer.js?v=37';
-import { createWeeklyState, normalizeWeeklyState } from './weekly.js?v=37';
-import { createCatState, normalizeCatState } from './cat.js?v=37';
+} from './data.js?v=38';
+import { createNightState, normalizeNightState } from './night.js?v=38';
+import { createDeliveryState, normalizeDeliveryState } from './delivery.js?v=38';
+import { createSimmerState, normalizeSimmerState } from './simmer.js?v=38';
+import { createWeeklyState, normalizeWeeklyState } from './weekly.js?v=38';
+import { createCatState, normalizeCatState } from './cat.js?v=38';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
