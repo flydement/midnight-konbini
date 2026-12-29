@@ -15,7 +15,9 @@ import {
   STORE_THEMES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=35';
+} from './data.js?v=36';
+import { createNightState, normalizeNightState } from './night.js?v=36';
+import { createCatState, normalizeCatState } from './cat.js?v=36';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -128,6 +130,9 @@ function defaultState() {
     autoBell: false,
     compactDecor: false,
     hapticsEnabled: true,
+    boardOpen: null, // null：按屏幕宽度决定今日手账是否展开
+    night: createNightState(),
+    cat: createCatState(),
     mixerVolumes: { rain: 55, fridge: 35, warm: 25, music: 45 },
     receipts: []
   };
@@ -136,6 +141,8 @@ function defaultState() {
 export function normalizeStoreData(parsed) {
   const merged = { ...defaultState(), ...(parsed || {}) };
   const today = todayKey();
+  merged.night = normalizeNightState(parsed?.night);
+  merged.cat = normalizeCatState(parsed?.cat);
 
   if (typeof parsed?.balance !== 'number' || !Number.isFinite(parsed.balance)) merged.balance = merged.totalRevenue || 0;
   const clampNonNeg = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);

@@ -18,7 +18,7 @@ function fail(msg) {
 }
 
 // 1. JS syntax checks
-const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/app.js'];
+const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/extras-ui.js', 'js/app.js'];
 for (const rel of jsFiles) {
   try {
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'pipe' });
@@ -64,8 +64,8 @@ if (notImported.length === 0) {
   fail(`js/app.js uses exports it does not import: ${notImported.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=35 consistency check
-const expectedVer = 'v=35';
+// 3. Cache-busting ?v=36 consistency check
+const expectedVer = 'v=36';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -421,6 +421,75 @@ try {
     ok('Thermal receipt renders both Magic Bag & Midnight Craft Dish in HTML and text');
   } else {
     fail('Thermal receipt missing Magic Bag or Craft Dish lines');
+  }
+  // ---- 今夜营业 & 店猫小满 ----
+  const night = await import('../js/night.js');
+  const cat = await import('../js/cat.js');
+  const baseItems = dataMod.ITEMS.filter((it) => !it.isSignature && (!it.isCurio || it.unlockedByDefault));
+  const priceOf = (it) => it.price;
+
+  const nightData = storageMod.normalizeStoreData({ balance: 100 });
+  night.startNightRun(nightData.night, '2026-01-01');
+  let nightOk = nightData.night.run.draft.length === 3;
+  let drafts = 0;
+  let unsolvable = 0;
+  while (!night.isNightOver(nightData.night)) {
+    const { run } = nightData.night;
+    if (run.draft.length > 0) {
+      drafts += 1;
+      nightOk = nightOk && night.pickNightPerk(nightData.night, run.draft[0]);
+    }
+    const guest = dataMod.CUSTOMERS[run.log.length * 5];
+    const perfect = baseItems.filter((it) => guest.perfectItems.includes(it.id));
+    night.drawNightChallenge(run, perfect, baseItems, priceOf);
+    const order = { items: perfect.slice(0, 1), subtotal: perfect[0].price, matchType: 'perfect' };
+    night.recordNightOrder(nightData.night, order, night.scoreNightOrder(run, order), 10);
+    // 存档往返不丢进度
+    nightData.night = night.normalizeNightState(JSON.parse(JSON.stringify(nightData.night)));
+  }
+  const first = night.finishNightRun(nightData, '2026-01-01');
+  nightOk = nightOk && drafts === 3 && first.firstToday && nightData.balance === 100 + first.rank.reward &&
+    nightData.night.run === null && nightData.night.stamps[first.theme.id] === first.rank.id;
+  dataMod.CUSTOMERS.forEach((c) => {
+    const perfect = baseItems.filter((it) => c.perfectItems.includes(it.id));
+    const quiz = night.drawNightChallenge({ challengeId: null }, perfect, baseItems, priceOf);
+    const solvable = perfect.some((p) => quiz.check({ items: [p], subtotal: p.price }) || baseItems.some((a) => a !== p && (
+      quiz.check({ items: [p, a], subtotal: p.price + a.price }) ||
+      baseItems.some((b) => b !== p && b !== a && quiz.check({ items: [p, a, b], subtotal: p.price + a.price + b.price })))));
+    if (!solvable) unsolvable += 1;
+  });
+  const themeDays = new Set(Array.from({ length: 6 }, (_, i) => night.getTodayNightTheme(`2026-02-0${i + 1}`).id));
+  if (nightOk && unsolvable === 0 && themeDays.size === 6) {
+    ok('Night Shift runs 8 guests with 3 drafts, solvable quizzes, daily themes and one full reward per day');
+  } else {
+    fail(`Night Shift mismatch (ok=${nightOk}, drafts=${drafts}, unsolvable=${unsolvable}, themes=${themeDays.size})`);
+  }
+
+  const catData = storageMod.normalizeStoreData({ balance: 50 });
+  for (let i = 0; i < 7; i++) cat.petCat(catData.cat, '2026-01-01', 0);
+  cat.feedCat(catData, 'fish', '2026-01-01', 0);
+  const carePts = catData.cat.affection;
+  cat.startPatrol(catData.cat, 'station', 0);
+  const early = cat.collectPatrol(catData, 59 * 60000);
+  const haul = cat.collectPatrol(catData, 60 * 60000);
+  if (
+    carePts === 9 && early === null && haul?.find && haul.coins >= 22 && haul.coins <= 32 &&
+    catData.balance === 50 - 8 + haul.coins && cat.getCatToday(catData.cat, '2026-01-02').petsLeft === 5
+  ) {
+    ok('Shop cat petting/feeding limits, real-time patrol and finds work');
+  } else {
+    fail('Shop cat mismatch');
+  }
+
+  const messy = storageMod.normalizeStoreData({
+    night: { run: { themeId: 'nope', log: [] }, stamps: { hot_soup: '<img>' }, bestScore: 'x' },
+    cat: { affection: -5, finds: ['alley_lid', '<b>'], patrol: { routeId: 'moon', endAt: 1 } }
+  });
+  if (messy.night.run === null && Object.keys(messy.night.stamps).length === 0 && messy.night.bestScore === 0 &&
+    messy.cat.affection === 0 && messy.cat.finds.length === 1 && messy.cat.patrol === null) {
+    ok('Damaged night/cat save fields fall back safely');
+  } else {
+    fail('Night/cat save normalization mismatch');
   }
 } catch (err) {
   fail(`v30 feature test error: ${err.message}`);

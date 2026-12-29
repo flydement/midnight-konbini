@@ -2697,7 +2697,43 @@ export const ACHIEVEMENTS = [
     id: 'perfect_50',
     name: '五十次心有灵犀',
     desc: '累计达成 50 次及以上 ★★★ 正中下怀结账',
-    check: (d) => (d.perfectCount || 0) >= 50
+    check: (d) => Object.values(d.metCustomers || {}).reduce((n, m) => n + (m.perfectCount || 0), 0) >= 50
+  },
+  {
+    id: 'night_first',
+    name: '第一次打烊',
+    desc: '完成 1 次「今夜营业」',
+    check: (d) => (d.night?.runs || 0) >= 1
+  },
+  {
+    id: 'night_rank_s',
+    name: '今晚是谁当班',
+    desc: '在「今夜营业」拿到 S 级印章',
+    check: (d) => Object.values(d.night?.stamps || {}).includes('S')
+  },
+  {
+    id: 'night_stamps_all',
+    name: '六夜全勤',
+    desc: '集齐「今夜营业」全部 6 枚主题印章',
+    check: (d) => Object.keys(d.night?.stamps || {}).length >= 6
+  },
+  {
+    id: 'cat_regular',
+    name: '柜台上的重量',
+    desc: '店猫小满亲近度达到 Lv.3「柜台常客」',
+    check: (d) => (d.cat?.affection || 0) >= 40
+  },
+  {
+    id: 'cat_finds_6',
+    name: '半本街角见闻',
+    desc: '小满巡逻带回 6 则街角见闻',
+    check: (d) => (d.cat?.finds || []).length >= 6
+  },
+  {
+    id: 'cat_finds_all',
+    name: '整条街都认识它',
+    desc: '集齐小满的全部 12 则街角见闻',
+    check: (d) => (d.cat?.finds || []).length >= 12
   }
 ];
 

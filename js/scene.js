@@ -50,6 +50,14 @@ const SKY_PALETTES = {
   }
 };
 
+// Cheap deterministic pseudo-random so the skyline is stable across redraws
+const hash = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const WINDOW_TINTS = ['255, 206, 122', '255, 188, 104', '255, 232, 188', '176, 214, 230'];
+const STREET_H = 24;
+
 export class WindowScene {
   constructor(canvas) {
     this.canvas = canvas;
@@ -61,6 +69,10 @@ export class WindowScene {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     this.buildings = [];
+    this.blinkWindows = [];
+    this.splashes = [];
+    this.layers = { key: '', sky: null, city: null }; // static art, redrawn only when time/weather/size changes
+    this.streetY = 0;
     this.stars = [];
     this.particles = [];
     this.mistBands = [];
@@ -213,31 +225,42 @@ export class WindowScene {
   }
 
   seedStaticElements() {
+    this.layers.key = '';
+    // The street sits right above the wooden counter bar (hidden in focus mode)
+    const bar = this.canvas.parentElement.querySelector('.wooden-counter-bar');
+    this.streetY = this.height - (bar ? bar.offsetHeight : 0) - STREET_H;
+
     // Deterministic-feel neighborhood skyline
     this.buildings = [];
+    this.blinkWindows = [];
     let x = -10;
     let idx = 0;
     while (x < this.width + 80) {
-      const w = 52 + ((idx * 37) % 58);
-      const h = 72 + ((idx * 53) % 115);
+      const w = 54 + Math.floor(hash(idx) * 56);
+      const h = Math.min(this.streetY * 0.62, 58 + hash(idx + 40) * 100);
+      const top = this.streetY - h;
       const windows = [];
-      const cols = Math.max(2, Math.floor((w - 16) / 14));
-      const rows = Math.max(2, Math.floor((h - 24) / 18));
+      const cols = Math.max(2, Math.floor((w - 14) / 14));
+      const rows = Math.max(2, Math.floor((h - 20) / 17));
+      const inset = (w - cols * 14 + 6) / 2;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const lit = ((idx * 13 + r * 7 + c * 11) % 5) === 0 || ((idx + r + c) % 7 === 0);
-          if (lit) {
-            windows.push({
-              x: x + 10 + c * 14,
-              y: this.height - h + 14 + r * 18,
-              w: 7,
-              h: 9
-            });
-          }
+          const seed = idx * 101 + r * 17 + c * 5;
+          const win = {
+            x: x + inset + c * 14,
+            y: top + 13 + r * 17,
+            w: 8,
+            h: 9,
+            lit: hash(seed) < 0.34,
+            tint: WINDOW_TINTS[Math.floor(hash(seed + 9) * WINDOW_TINTS.length)],
+            alpha: 0.55 + hash(seed + 21) * 0.45
+          };
+          windows.push(win);
+          if (win.lit && hash(seed + 33) < 0.14) this.blinkWindows.push({ ...win, phase: hash(seed + 55) * 40 });
         }
       }
-      this.buildings.push({ x, w, h, windows });
-      x += w - 4;
+      this.buildings.push({ x, w, h, top, windows, roof: Math.floor(hash(idx + 80) * 4) });
+      x += w + (hash(idx + 7) < 0.3 ? 8 : -2);
       idx++;
     }
 
@@ -322,13 +345,26 @@ export class WindowScene {
     this.lastFrameTs = 0;
   }
 
-  render(scale = 1) {
-    const ctx = this.ctx;
+  // Sky and skyline never change between frames, so paint them once and blit
+  ensureLayers(pal) {
+    const key = [this.period, this.weather, this.width, this.height, this.streetY].join('|');
+    if (this.layers.key === key) return;
+    this.layers.key = key;
+    ['sky', 'city'].forEach((name) => {
+      const layer = this.layers[name] || document.createElement('canvas');
+      layer.width = this.canvas.width;
+      layer.height = this.canvas.height;
+      const ctx = layer.getContext('2d');
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (name === 'sky') this.paintSky(ctx, pal);
+      else this.paintCity(ctx, pal);
+      this.layers[name] = layer;
+    });
+  }
+
+  paintSky(ctx, pal) {
     const w = this.width;
     const h = this.height;
-    const pal = SKY_PALETTES[this.period] || SKY_PALETTES.night;
-
-    // 1. Sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, pal.top);
     sky.addColorStop(0.55, pal.mid);
@@ -336,7 +372,160 @@ export class WindowScene {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Stars, occasional shooting star & Celestial body (moon / sun)
+    if (this.period === 'night' || this.period === 'predawn') {
+      const mx = w * 0.84;
+      const my = h * 0.24;
+      const halo = ctx.createRadialGradient(mx, my, 6, mx, my, 48);
+      halo.addColorStop(0, 'rgba(255, 244, 214, 0.32)');
+      halo.addColorStop(1, 'rgba(255, 244, 214, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, 48, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 246, 222, 0.85)';
+      ctx.beginPath();
+      ctx.arc(mx, my, 12, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (this.period === 'dusk' || this.period === 'dawn') {
+      const sx = w * 0.78;
+      const sy = h * 0.52;
+      const sunHalo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 90);
+      sunHalo.addColorStop(0, 'rgba(255, 215, 152, 0.45)');
+      sunHalo.addColorStop(1, 'rgba(255, 160, 100, 0)');
+      ctx.fillStyle = sunHalo;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 90, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  paintCity(ctx, pal) {
+    const w = this.width;
+    const h = this.height;
+    const base = this.streetY;
+
+    // Far skyline fading into the haze
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = pal.building;
+    for (let x = -20, i = 0; x < w + 40; i++) {
+      const bw = 34 + hash(i + 200) * 46;
+      const bh = Math.min(base * 0.78, 96 + hash(i + 260) * 104);
+      ctx.fillRect(x, base - bh, bw, bh);
+      x += bw + hash(i + 300) * 14;
+    }
+    ctx.globalAlpha = 1;
+    const haze = ctx.createLinearGradient(0, base - 150, 0, base);
+    haze.addColorStop(0, 'rgba(255, 214, 150, 0)');
+    haze.addColorStop(1, `rgba(255, 196, 128, ${0.05 + pal.lampAlpha * 0.13})`);
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, base - 150, w, 150);
+
+    // Near buildings with rooftops
+    const glow = Number(pal.windowGlow.match(/([\d.]+)\)$/)[1]);
+    this.buildings.forEach((b) => {
+      ctx.fillStyle = pal.building;
+      ctx.fillRect(b.x, b.top, b.w, b.h);
+      if (b.roof === 0) {
+        // Water tank on legs
+        ctx.fillRect(b.x + b.w * 0.58, b.top - 15, 16, 10);
+        ctx.fillRect(b.x + b.w * 0.58 + 2, b.top - 6, 2, 6);
+        ctx.fillRect(b.x + b.w * 0.58 + 12, b.top - 6, 2, 6);
+      } else if (b.roof === 1) {
+        // TV antenna
+        ctx.fillRect(b.x + b.w * 0.3, b.top - 20, 1.5, 20);
+        ctx.fillRect(b.x + b.w * 0.3 - 6, b.top - 17, 13, 1.5);
+        ctx.fillRect(b.x + b.w * 0.3 - 4, b.top - 12, 9, 1.5);
+      } else if (b.roof === 2) {
+        // Stairwell hut
+        ctx.fillRect(b.x + b.w * 0.18, b.top - 9, 20, 9);
+      }
+      ctx.fillStyle = 'rgba(255, 236, 206, 0.07)';
+      ctx.fillRect(b.x, b.top, b.w, 1.5);
+      b.windows.forEach((win) => {
+        ctx.fillStyle = win.lit ? `rgba(${win.tint}, ${glow * win.alpha})` : 'rgba(255, 240, 220, 0.035)';
+        ctx.fillRect(win.x, win.y, win.w, win.h);
+      });
+    });
+
+    // Street: wet asphalt mirrors the lights when it rains
+    ctx.fillStyle = pal.building;
+    ctx.fillRect(0, base, w, h - base);
+    ctx.fillStyle = 'rgba(255, 236, 206, 0.05)';
+    ctx.fillRect(0, base, w, h - base);
+    ctx.fillStyle = 'rgba(255, 236, 206, 0.14)';
+    ctx.fillRect(0, base, w, 1);
+    const wet = { rain: 0.5, snow: 0.2, mist: 0.24 }[this.weather] || 0.1;
+    this.buildings.forEach((b) => {
+      b.windows.forEach((win, i) => {
+        if (!win.lit || i % 2) return;
+        const streak = ctx.createLinearGradient(0, base, 0, base + STREET_H);
+        streak.addColorStop(0, `rgba(${win.tint}, ${glow * wet * 0.55})`);
+        streak.addColorStop(1, `rgba(${win.tint}, 0)`);
+        ctx.fillStyle = streak;
+        ctx.fillRect(win.x, base + 1, win.w - 2, STREET_H);
+      });
+    });
+    if (this.weather === 'snow') {
+      ctx.fillStyle = 'rgba(244, 244, 248, 0.5)';
+      this.buildings.forEach((b) => ctx.fillRect(b.x, b.top - 2, b.w, 3));
+      ctx.fillRect(0, base, w, 3);
+    }
+
+    // Streetlamp on the left side
+    const lampX = w * 0.14;
+    const lampTop = h * 0.38;
+    ctx.strokeStyle = 'rgba(22, 19, 18, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(lampX, this.streetY + 4);
+    ctx.lineTo(lampX, lampTop);
+    ctx.lineTo(lampX + 26, lampTop);
+    ctx.stroke();
+
+    if (pal.lampAlpha > 0) {
+      const cone = ctx.createRadialGradient(
+        lampX + 26, lampTop + 4, 2,
+        lampX + 26, lampTop + 4, 125
+      );
+      cone.addColorStop(0, `rgba(255, 212, 134, ${0.52 * pal.lampAlpha})`);
+      cone.addColorStop(0.35, `rgba(244, 178, 92, ${0.2 * pal.lampAlpha})`);
+      cone.addColorStop(1, 'rgba(244, 178, 92, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.arc(lampX + 26, lampTop + 4, 125, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `rgba(255, 238, 198, ${pal.lampAlpha})`;
+      ctx.beginPath();
+      ctx.arc(lampX + 26, lampTop + 3, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (pal.lampAlpha > 0) {
+      const pool = ctx.createRadialGradient(lampX + 26, 0, 2, lampX + 26, 0, 70);
+      pool.addColorStop(0, `rgba(255, 214, 140, ${(0.2 + wet * 0.5) * pal.lampAlpha})`);
+      pool.addColorStop(1, 'rgba(255, 214, 140, 0)');
+      ctx.save();
+      ctx.translate(0, base + STREET_H / 2);
+      ctx.scale(1, 0.2);
+      ctx.fillStyle = pool;
+      ctx.fillRect(lampX - 50, -70, 152, 140);
+      ctx.restore();
+    }
+  }
+
+  render(scale = 1) {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+    const pal = SKY_PALETTES[this.period] || SKY_PALETTES.night;
+
+    this.ensureLayers(pal);
+
+    // 1. Sky with moon / sun
+    ctx.drawImage(this.layers.sky, 0, 0, w, h);
+
+    // 2. Stars & occasional shooting star
     if (pal.stars > 0) {
       this.stars.forEach((s) => {
         const twinkle = 0.55 + 0.45 * Math.sin(this.time * 1.6 + s.phase);
@@ -373,44 +562,11 @@ export class WindowScene {
       }
     }
 
-    if (this.period === 'night' || this.period === 'predawn') {
-      const mx = w * 0.84;
-      const my = h * 0.24;
-      const halo = ctx.createRadialGradient(mx, my, 6, mx, my, 48);
-      halo.addColorStop(0, 'rgba(255, 244, 214, 0.32)');
-      halo.addColorStop(1, 'rgba(255, 244, 214, 0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(mx, my, 48, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255, 246, 222, 0.85)';
-      ctx.beginPath();
-      ctx.arc(mx, my, 12, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.period === 'dusk' || this.period === 'dawn') {
-      const sx = w * 0.78;
-      const sy = h * 0.52;
-      const sunHalo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 90);
-      sunHalo.addColorStop(0, 'rgba(255, 215, 152, 0.45)');
-      sunHalo.addColorStop(1, 'rgba(255, 160, 100, 0)');
-      ctx.fillStyle = sunHalo;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 90, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 3. Distant silhouettes & warm windows
+    // 3. Skyline, street and lamp; a few windows switch off and on
+    ctx.drawImage(this.layers.city, 0, 0, w, h);
     ctx.fillStyle = pal.building;
-    this.buildings.forEach((b) => {
-      ctx.fillRect(b.x, h - b.h, b.w, b.h);
-    });
-
-    ctx.fillStyle = pal.windowGlow;
-    this.buildings.forEach((b) => {
-      b.windows.forEach((win) => {
-        ctx.fillRect(win.x, win.y, win.w, win.h);
-      });
+    this.blinkWindows.forEach((win) => {
+      if (Math.sin(this.time * 0.22 + win.phase) > 0.35) ctx.fillRect(win.x - 0.5, win.y - 0.5, win.w + 1, win.h + 1);
     });
 
     // 3b. Subtle passing distant street car bokeh at dusk/night/predawn
@@ -420,7 +576,7 @@ export class WindowScene {
         if (car.dir === 1 && car.x > w + 260) car.x = -220;
         if (car.dir === -1 && car.x < -260) car.x = w + 240;
 
-        const cy = h - 38;
+        const cy = this.streetY + 9;
         const grad = ctx.createRadialGradient(car.x, cy, 2, car.x, cy, 32);
         grad.addColorStop(0, car.color);
         grad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -429,36 +585,6 @@ export class WindowScene {
         ctx.ellipse(car.x, cy, 36, 10, 0, 0, Math.PI * 2);
         ctx.fill();
       });
-    }
-
-    // 4. Streetlamp on the left side
-    const lampX = w * 0.14;
-    const lampTop = h * 0.38;
-    ctx.strokeStyle = 'rgba(22, 19, 18, 0.72)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(lampX, h);
-    ctx.lineTo(lampX, lampTop);
-    ctx.lineTo(lampX + 26, lampTop);
-    ctx.stroke();
-
-    if (pal.lampAlpha > 0) {
-      const cone = ctx.createRadialGradient(
-        lampX + 26, lampTop + 4, 2,
-        lampX + 26, lampTop + 4, 125
-      );
-      cone.addColorStop(0, `rgba(255, 212, 134, ${0.52 * pal.lampAlpha})`);
-      cone.addColorStop(0.35, `rgba(244, 178, 92, ${0.2 * pal.lampAlpha})`);
-      cone.addColorStop(1, 'rgba(244, 178, 92, 0)');
-      ctx.fillStyle = cone;
-      ctx.beginPath();
-      ctx.arc(lampX + 26, lampTop + 4, 125, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = `rgba(255, 238, 198, ${pal.lampAlpha})`;
-      ctx.beginPath();
-      ctx.arc(lampX + 26, lampTop + 3, 4, 0, Math.PI * 2);
-      ctx.fill();
     }
 
     // 5. Weather overlay
@@ -478,6 +604,22 @@ export class WindowScene {
           p.y = -20;
           p.x = Math.random() * (w + 120);
         }
+      });
+
+      // Raindrops landing on the street
+      if (this.splashes.length < 22) {
+        this.splashes.push({ x: Math.random() * w, y: this.streetY + 3 + Math.random() * (STREET_H - 5), r: 0.5, life: 1 });
+      }
+      ctx.lineWidth = 0.9;
+      this.splashes = this.splashes.filter((sp) => {
+        sp.r += 0.28 * scale;
+        sp.life -= (0.035 + (sp.x % 5) * 0.006) * scale;
+        if (sp.life <= 0) return false;
+        ctx.strokeStyle = `rgba(226, 236, 248, ${sp.life * 0.42})`;
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.34, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        return true;
       });
     } else if (this.weather === 'snow') {
       this.particles.forEach((p) => {
