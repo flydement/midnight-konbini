@@ -16,7 +16,7 @@ import {
   startRoute,
   stepCost,
   stepTo
-} from './delivery.js?v=39';
+} from './delivery.js?v=40';
 import {
   COOK_GOOD,
   COOK_MAX,
@@ -28,8 +28,8 @@ import {
   scoopPot,
   settlePot,
   tickPot
-} from './simmer.js?v=39';
-import { WEEKLY_CHEST, WEEKLY_PAY, WEEKLY_PICK, claimWeekly, getWeeklyProgress, rolloverWeekly } from './weekly.js?v=39';
+} from './simmer.js?v=40';
+import { WEEKLY_CHEST, WEEKLY_PAY, WEEKLY_PICK, claimWeekly, getWeeklyProgress, rolloverWeekly } from './weekly.js?v=40';
 
 const $ = (id) => document.getElementById(id);
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
@@ -374,7 +374,7 @@ export function createActivities(ctx) {
   });
 
   // ---- 本周手账 ----
-  const GO = { night: 'nightShiftBtn', delivery: 'deliveryBtn', simmer: 'simmerBtn', patrol: 'catBtn', focus: 'tabFocus' };
+  const GO = { night: 'nightShiftBtn', delivery: 'deliveryBtn', simmer: 'simmerBtn', patrol: 'catBtn', focus: 'tabFocus', lost: 'lostBtn', song: 'songBtn' };
 
   function renderWeekly() {
     const goals = getWeeklyProgress(ctx.data());

@@ -18,7 +18,7 @@ function fail(msg) {
 }
 
 // 1. JS syntax checks
-const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/delivery.js', 'js/simmer.js', 'js/weekly.js', 'js/sandbox.js', 'js/oneclick.js', 'js/sandbox-ui.js', 'js/activities-ui.js', 'js/extras-ui.js', 'js/app.js'];
+const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/delivery.js', 'js/simmer.js', 'js/weekly.js', 'js/sandbox.js', 'js/oneclick.js', 'js/sandbox-ui.js', 'js/lostfound.js', 'js/jukebox.js', 'js/display.js', 'js/pastimes-ui.js', 'js/activities-ui.js', 'js/extras-ui.js', 'js/app.js'];
 for (const rel of jsFiles) {
   try {
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'pipe' });
@@ -64,8 +64,8 @@ if (notImported.length === 0) {
   fail(`js/app.js uses exports it does not import: ${notImported.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=39 consistency check
-const expectedVer = 'v=39';
+// 3. Cache-busting ?v=40 consistency check
+const expectedVer = 'v=40';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -614,6 +614,85 @@ try {
     ok('One-click upgrades buy cheapest first and never overspend');
   } else {
     fail('One-click upgrade purchase mismatch');
+  }
+
+  // ---- 失物招领、深夜点歌、橱窗陈列 ----
+  const lostMod = await import('../js/lostfound.js');
+  const songMod = await import('../js/jukebox.js');
+  const show = await import('../js/display.js');
+
+  let badCases = 0;
+  for (let i = 0; i < 150; i += 1) {
+    [0, 1].forEach((idx) => {
+      const k = lostMod.createLostCase(`case-${i}`, idx);
+      const minimal = k.clues.every((c) => lostMod.countSolutions({ ...k, clues: k.clues.filter((x) => x !== c) }) > 1);
+      if (lostMod.countSolutions(k) !== 1 || !minimal || k.clues.some((c) => /undefined/.test(c.text))) badCases += 1;
+    });
+  }
+  const sameCase = JSON.stringify(lostMod.createLostCase(today, 1).answer) === JSON.stringify(lostMod.createLostCase(today, 1).answer);
+  const lostData = storageMod.normalizeStoreData({ balance: 0 });
+  const caseA = lostMod.createLostCase(today, 0);
+  const wrongGuess = { item: [...caseA.answer.item].reverse(), place: caseA.answer.place };
+  const paidCase = lostMod.settleLostCase(lostData, caseA, 0, 1, today);
+  const repeatCase = lostMod.settleLostCase(lostData, caseA, 0, 0, today);
+  const practiceCase = lostMod.settleLostCase(lostData, lostMod.createLostCase('p', 1), 1, 0, today, true);
+  if (badCases === 0 && sameCase && lostMod.countCorrect(caseA, caseA.answer) === 3 && lostMod.countCorrect(caseA, wrongGuess) === 1 &&
+    paidCase.stars === 2 && lostData.balance === 2 * lostMod.LOST_STAR_PAY && repeatCase.coins === 0 && practiceCase.coins === 0 && lostData.lost.stars.join() === '2,0' && lostData.lost.stories.length === 3) {
+    ok('300 lost-and-found cases have exactly one answer, no spare clues, and pay once a day');
+  } else {
+    fail(`Lost-and-found mismatch (${badCases} bad cases)`);
+  }
+
+  const songsOk = songMod.SONGS.every((s) => {
+    const song = songMod.loadSong(s.id);
+    return song.keys.length >= 4 && song.keys.length <= 8 && song.phrases.every((p) => p.length <= 11 && p.every((n) => n.key >= 0 && n.beats > 0));
+  });
+  const playThrough = (slip) => {
+    const r = songMod.startSong(songMod.loadSong(songMod.getDailySong(today).id));
+    let first = slip;
+    for (let guard = 0; r.phase !== 'done' && guard < 500; guard += 1) {
+      if (r.phase === 'listen') r.phase = 'play';
+      const want = r.song.phrases[r.phrase][r.step].key;
+      songMod.pressKey(r, first ? (want + 1) % r.song.keys.length : want);
+      first = false;
+    }
+    return r;
+  };
+  const songData = storageMod.normalizeStoreData({ balance: 0 });
+  const slipped = songMod.settleSong(songData, playThrough(true), today);
+  const clean = songMod.settleSong(songData, playThrough(false), today);
+  if (songsOk && slipped.stars === 2 && slipped.daily && slipped.coins === 28 && clean.stars === 3 && !clean.daily && clean.coins === 8 && songData.balance === 36 && songData.songs.plays === 2) {
+    ok('All songs parse; jukebox stars pay only for improvement and the request pays once a day');
+  } else {
+    fail('Jukebox mismatch');
+  }
+
+  const openItems = dataMod.ITEMS.filter((it) => !it.isSignature && (!it.isCurio || it.unlockedByDefault));
+  const arranged = show.DISPLAY_THEMES.map((th) => {
+    const slots = show.arrangeDisplay(openItems, th);
+    return new Set(slots).size === 9 ? show.scoreDisplay(slots, th).score : -1;
+  });
+  const empty = storageMod.normalizeStoreData({ display: { slots: ['oden', 'oden', 'nope', 7], best: 'x' } });
+  const lure = show.getDisplayTip(empty.display, dataMod.CUSTOMERS[0], today);
+  if (arranged.every((n) => n >= 45) && empty.display.slots.filter(Boolean).join() === 'oden' && empty.display.best === 0 && lure.lured.id === 'oden' && lure.tip === show.DISPLAY_LURE_TIP) {
+    ok(`Window display reaches the top tier with starter goods for every theme (${arranged.join('/')})`);
+  } else {
+    fail(`Window display mismatch: ${arranged.join('/')}`);
+  }
+
+  // 旧存档没有记下本周目标：周中升级不换题，下周起才会出现新目标
+  const midWeek = storageMod.normalizeStoreData({ weekly: { week: '2026-12-28', base: {}, claimed: [] } });
+  const oldGoals = weekly.getWeeklyProgress(midWeek).map((g) => g.id);
+  const seenGoals = new Set();
+  for (let i = 1; i <= 10; i += 1) {
+    weekly.rolloverWeekly(midWeek, new Date(Date.UTC(2026, 11, 28 + i * 7)).toISOString().slice(0, 10));
+    const ids = weekly.getWeeklyProgress(storageMod.normalizeStoreData(JSON.parse(JSON.stringify(midWeek)))).map((g) => g.id);
+    if (ids.length === weekly.WEEKLY_PICK) ids.forEach((id) => seenGoals.add(id));
+  }
+  if (oldGoals.length === 5 && !oldGoals.includes('lost') && !oldGoals.includes('song') && seenGoals.size === weekly.WEEKLY_GOALS.length) {
+    ok('Weekly journal keeps the current week intact and rotates through every goal');
+  } else {
+    fail(`Weekly rotation mismatch: ${oldGoals.join()} / ${seenGoals.size}`);
   }
 } catch (err) {
   fail(`v30 feature test error: ${err.message}`);

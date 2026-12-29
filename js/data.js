@@ -2770,6 +2770,42 @@ export const ACHIEVEMENTS = [
     name: '一整月都亮着灯',
     desc: '累计完成 4 周「本周手账」',
     check: (d) => (d.weekly?.chests || 0) >= 4
+  },
+  {
+    id: 'lost_first',
+    name: '物归原主',
+    desc: '在「失物招领」结 1 案',
+    check: (d) => (d.lost?.solved || 0) >= 1
+  },
+  {
+    id: 'lost_stories_all',
+    name: '每件东西都记得',
+    desc: '听完「失物招领」全部 18 件失物的故事',
+    check: (d) => (d.lost?.stories || []).length >= 18
+  },
+  {
+    id: 'songs_all',
+    name: '街角曲目单',
+    desc: '在「深夜点歌」学会全部 8 首曲子',
+    check: (d) => Object.keys(d.songs?.stars || {}).length >= 8
+  },
+  {
+    id: 'songs_perfect',
+    name: '一个音都没错',
+    desc: '「深夜点歌」全部 8 首拿到三星',
+    check: (d) => Object.values(d.songs?.stars || {}).filter((n) => n === 3).length >= 8
+  },
+  {
+    id: 'display_22',
+    name: '看着很舒服',
+    desc: '「橱窗陈列」达到 22 分',
+    check: (d) => (d.display?.best || 0) >= 22
+  },
+  {
+    id: 'display_45',
+    name: '整条街都停下来看',
+    desc: '「橱窗陈列」达到 45 分',
+    check: (d) => (d.display?.best || 0) >= 45
   }
 ];
 

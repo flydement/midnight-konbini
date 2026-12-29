@@ -15,13 +15,16 @@ import {
   STORE_THEMES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=39';
-import { createNightState, normalizeNightState } from './night.js?v=39';
-import { createDeliveryState, normalizeDeliveryState } from './delivery.js?v=39';
-import { createSimmerState, normalizeSimmerState } from './simmer.js?v=39';
-import { createWeeklyState, normalizeWeeklyState } from './weekly.js?v=39';
-import { createSandboxState, normalizeSandboxState } from './sandbox.js?v=39';
-import { createCatState, normalizeCatState } from './cat.js?v=39';
+} from './data.js?v=40';
+import { createNightState, normalizeNightState } from './night.js?v=40';
+import { createDeliveryState, normalizeDeliveryState } from './delivery.js?v=40';
+import { createSimmerState, normalizeSimmerState } from './simmer.js?v=40';
+import { createWeeklyState, normalizeWeeklyState } from './weekly.js?v=40';
+import { createLostState, normalizeLostState } from './lostfound.js?v=40';
+import { createSongState, normalizeSongState } from './jukebox.js?v=40';
+import { createDisplayState, normalizeDisplayState } from './display.js?v=40';
+import { createSandboxState, normalizeSandboxState } from './sandbox.js?v=40';
+import { createCatState, normalizeCatState } from './cat.js?v=40';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -140,6 +143,9 @@ function defaultState() {
     delivery: createDeliveryState(),
     simmer: createSimmerState(),
     weekly: createWeeklyState(),
+    lost: createLostState(),
+    songs: createSongState(),
+    display: createDisplayState(),
     sandbox: createSandboxState(),
     mixerVolumes: { rain: 55, fridge: 35, warm: 25, music: 45 },
     receipts: []
@@ -154,6 +160,9 @@ export function normalizeStoreData(parsed) {
   merged.delivery = normalizeDeliveryState(parsed?.delivery);
   merged.simmer = normalizeSimmerState(parsed?.simmer);
   merged.weekly = normalizeWeeklyState(parsed?.weekly);
+  merged.lost = normalizeLostState(parsed?.lost);
+  merged.songs = normalizeSongState(parsed?.songs);
+  merged.display = normalizeDisplayState(parsed?.display);
   merged.sandbox = normalizeSandboxState(parsed?.sandbox);
 
   if (typeof parsed?.balance !== 'number' || !Number.isFinite(parsed.balance)) merged.balance = merged.totalRevenue || 0;

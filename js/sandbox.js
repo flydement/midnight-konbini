@@ -10,9 +10,11 @@ import {
   STORE_LEVELS,
   STORY_ARCS,
   UPGRADES
-} from './data.js?v=39';
-import { NIGHT_THEMES } from './night.js?v=39';
-import { CAT_FINDS, CAT_LEVELS } from './cat.js?v=39';
+} from './data.js?v=40';
+import { NIGHT_THEMES } from './night.js?v=40';
+import { CAT_FINDS, CAT_LEVELS } from './cat.js?v=40';
+import { LOST_ITEMS } from './lostfound.js?v=40';
+import { SONGS } from './jukebox.js?v=40';
 
 export const SANDBOX_RATES = [1, 2, 5, 10];
 export const SANDBOX_MAX_COINS = 9999999;
@@ -106,6 +108,20 @@ export const SANDBOX_COLLECTIONS = [
     count: (d) => d.cat.finds.length,
     fill: (d) => { d.cat.finds = ids(CAT_FINDS); }
   },
+  {
+    id: 'stories',
+    label: '失物故事',
+    total: LOST_ITEMS.length,
+    count: (d) => d.lost.stories.length,
+    fill: (d) => { d.lost.stories = ids(LOST_ITEMS); }
+  },
+  {
+    id: 'songs',
+    label: '点歌三星',
+    total: SONGS.length,
+    count: (d) => SONGS.filter((s) => d.songs.stars[s.id] === 3).length,
+    fill: (d) => SONGS.forEach((s) => { d.songs.stars[s.id] = 3; })
+  },
   listOf('achievements', '成就徽章', ids(ACHIEVEMENTS), 'unlockedAchievements')
 ];
 
@@ -147,6 +163,8 @@ export function resetToday(data) {
   data.delivery.day = '';
   data.simmer.day = '';
   data.cat.day = '';
+  data.lost.day = '';
+  data.songs.day = '';
 }
 
 export function maxOutCat(data) {

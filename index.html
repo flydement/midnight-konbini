@@ -14,7 +14,7 @@
   <!-- Web fonts load without blocking first paint; system fonts show until they arrive -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles/main.css?v=39" />
+  <link rel="stylesheet" href="./styles/main.css?v=40" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -479,8 +479,20 @@
               <button class="play-tile" id="simmerBtn" type="button" title="看准火候，把煮得正好的关东煮捞起来">
                 <span aria-hidden="true">🍢</span><span class="play-text"><b></b><small></small></span>
               </button>
+              <button class="play-tile" id="lostBtn" type="button" title="看线索推理谁丢了什么，每天一小一大两案">
+                <span aria-hidden="true">🔍</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="songBtn" type="button" title="点唱机放一句，你跟着弹一句">
+                <span aria-hidden="true">🎵</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="displayBtn" type="button" title="九宫格摆货，摆得好每单多拿小费">
+                <span aria-hidden="true">🪟</span><span class="play-text"><b></b><small></small></span>
+              </button>
               <button class="play-tile" id="catBtn" type="button" title="照顾店猫，或者让它出门巡逻">
                 <span aria-hidden="true">🐈</span><span class="play-text"><b></b><small></small></span>
+              </button>
+              <button class="play-tile" id="openSandboxBtn" type="button" title="改规则、改零钱、点名客人、解锁收藏，直接作用于当前存档">
+                <span aria-hidden="true">🧰</span><span class="play-text"><b></b><small></small></span>
               </button>
             </div>
             <div class="quick-actions" role="group" aria-label="店里的事">
@@ -493,7 +505,6 @@
               <button class="quick-btn btn-rush" id="rushChallengeBtn" type="button" title="连续 3 单完美或温暖结账赢取丰厚奖金与镇店热锅">⚡ 三连单挑战</button>
               <button class="quick-btn btn-spotlight" id="spotlightBtn" type="button" title="点击一键将当前店长特推商品加入托盘（结账 +¥4）">✨ 特推</button>
               <button class="quick-btn" id="openShopShortcutBtn" type="button">🔨 装潢</button>
-              <button class="quick-btn" id="openSandboxBtn" type="button" title="改规则、改零钱、点名客人、解锁收藏，直接作用于当前存档">🧰 沙盒</button>
             </div>
             <div class="active-buffs-strip is-hidden" id="activeBuffsStrip" aria-label="生效中的经营补给"></div>
             <div class="board-details" id="boardDetails">
@@ -840,6 +851,45 @@
       </div>
     </div>
 
+    <!-- Lost & Found, Jukebox, Window Display (rendered by js/pastimes-ui.js) -->
+    <div class="receipt-modal is-hidden" id="lostModal" role="dialog" aria-modal="true" aria-labelledby="lostModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="lostModalTitle">🔍 失物招领</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="lostModalBody"></div>
+      </div>
+    </div>
+
+    <div class="receipt-modal is-hidden" id="songModal" role="dialog" aria-modal="true" aria-labelledby="songModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="songModalTitle">🎵 深夜点歌</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="songModalBody"></div>
+      </div>
+    </div>
+
+    <div class="receipt-modal is-hidden" id="displayModal" role="dialog" aria-modal="true" aria-labelledby="displayModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="displayModalTitle">🪟 橱窗陈列</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="displayModalBody"></div>
+      </div>
+    </div>
+
+    <div class="update-bar is-hidden" id="updateBar" role="status">
+      <span>店里换了新版本</span>
+      <button class="btn-primary btn-sm" id="updateNowBtn" type="button">换上新版</button>
+    </div>
+
     <!-- Mobile Scroll-to-Top Shortcut -->
     <button class="mobile-scroll-top is-hidden" id="mobileScrollTopBtn" type="button" aria-label="返回顶部" title="返回顶部">↑ 顶部</button>
 
@@ -847,6 +897,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=39"></script>
+  <script type="module" src="./js/app.js?v=40"></script>
 </body>
 </html>

@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   SHELVES
-} from './data.js?v=39';
-import { audioEngine } from './audio.js?v=39';
-import { WindowScene } from './scene.js?v=39';
+} from './data.js?v=40';
+import { audioEngine } from './audio.js?v=40';
+import { WindowScene } from './scene.js?v=40';
 import {
   todayKey,
   loadStoreData,
@@ -66,16 +66,20 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=39';
-import { createExtras } from './extras-ui.js?v=39';
-import { createActivities } from './activities-ui.js?v=39';
-import { getWeeklyProgress } from './weekly.js?v=39';
-import { NIGHT_THEMES } from './night.js?v=39';
-import { CAT_FINDS, getCatTip } from './cat.js?v=39';
-import { buyPlannedUpgrades, claimEverything, countClaimables, planUpgrades } from './oneclick.js?v=39';
-import { SANDBOX_RULES } from './sandbox.js?v=39';
-import { createSandbox } from './sandbox-ui.js?v=39';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=39';
+} from './storage.js?v=40';
+import { createExtras } from './extras-ui.js?v=40';
+import { createActivities, setTile } from './activities-ui.js?v=40';
+import { getWeeklyProgress } from './weekly.js?v=40';
+import { NIGHT_THEMES } from './night.js?v=40';
+import { CAT_FINDS, getCatTip } from './cat.js?v=40';
+import { buyPlannedUpgrades, claimEverything, countClaimables, planUpgrades } from './oneclick.js?v=40';
+import { SANDBOX_RULES, isSandboxActive } from './sandbox.js?v=40';
+import { LOST_ITEMS } from './lostfound.js?v=40';
+import { SONGS } from './jukebox.js?v=40';
+import { getDisplayTip } from './display.js?v=40';
+import { createPastimes } from './pastimes-ui.js?v=40';
+import { createSandbox } from './sandbox-ui.js?v=40';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=40';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -83,6 +87,7 @@ const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();
 let sceneInstance = null;
 let activities = null; // 末班外送、关东煮看火、本周手账
+let pastimes = null; // 失物招领、深夜点歌、橱窗陈列
 let sandbox = null; // 图鉴里的「沙盒」页
 let extras = null; // 今夜营业 + 店猫小满的界面控制器，init() 中创建
 
@@ -326,6 +331,8 @@ const dom = {
   claimModal: document.getElementById('claimModal'),
   claimModalBody: document.getElementById('claimModalBody'),
   claimAllBtn: document.getElementById('claimAllBtn'),
+  openSandboxBtn: document.getElementById('openSandboxBtn'),
+  updateBar: document.getElementById('updateBar'),
   oneServeBtn: document.getElementById('oneServeBtn'),
   tenServeBtn: document.getElementById('tenServeBtn'),
   mobileServeBtn: document.getElementById('mobileServeBtn'),
@@ -469,7 +476,7 @@ function setDialogueTextAnimated(text) {
 // ---- Unified Modal Scroll Lock & Receipt Modal Sheet ----
 let modalOpener = null;
 function getOpenModal() {
-  return [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal, dom.nightModal, dom.catModal, dom.deliveryModal, dom.simmerModal, dom.claimModal].find(
+  return [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal, dom.nightModal, dom.catModal, dom.deliveryModal, dom.simmerModal, dom.claimModal, ...(pastimes?.modals || [])].find(
     (el) => el && !el.classList.contains('is-hidden')
   );
 }
@@ -482,6 +489,7 @@ function closeModal(modal) {
   else if (modal === dom.nightModal) extras.closeNight();
   else if (modal === dom.catModal) extras.closeCat();
   else if (modal === dom.claimModal) closeClaimModal();
+  else if (pastimes.modals.includes(modal)) pastimes.close(modal);
   else activities.close(modal);
 }
 
@@ -975,6 +983,8 @@ function updateHeaderAndLedger() {
   renderChalkboardAndTasks();
   extras.sync();
   activities.sync();
+  pastimes.sync();
+  setTile(dom.openSandboxBtn, '沙盒', isSandboxActive(storeData.sandbox) ? '规则已开' : '想怎么改都行', { active: isSandboxActive(storeData.sandbox) });
 }
 
 function hasCharm(charmId) {
@@ -3109,6 +3119,12 @@ function handleCheckout() {
     bonusReasons.push('店猫小满');
   }
 
+  const showcase = getDisplayTip(storeData.display, customer, todayKey());
+  if (showcase.tip > 0) {
+    tipBonus += showcase.tip;
+    bonusReasons.push('橱窗陈列');
+  }
+
   // 今夜营业：灵感卡小费在高峰与翻倍之前入账
   const nightOrder = buildNightOrder(items, { wish: fulfilledWish, crafted: Boolean(servedCraftDish) });
   const nightResult = extras.scoreOrder(nightOrder);
@@ -3202,6 +3218,7 @@ function handleCheckout() {
     ${servedCraftDish ? `<span class="wish-chip">🧪 手作特调：${servedCraftDish.icon}${servedCraftDish.name} +¥${servedCraftDish.bonus}</span>` : ''}
     ${fulfilledWish ? `<span class="wish-chip">⭐ 心愿达成 +¥${wishRewardAmt}</span>` : ''}
     ${activeCombo ? `<span class="hint-chip">✨ ${activeCombo.name}</span>` : ''}
+    ${showcase.lured ? `<span class="hint-chip">🪟 冲着橱窗里的${showcase.lured.name}来的</span>` : ''}
   `;
   dom.afterCheckoutActions.classList.remove('is-hidden');
 
@@ -4176,7 +4193,9 @@ function renderAlmanacCompletion() {
     { label: '成就徽章', current: ACHIEVEMENTS.filter(hasAchievement).length, total: ACHIEVEMENTS.length, tab: 'achievements' },
     { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length, tab: 'mailbox' },
     { label: '今夜印章', current: Object.keys(storeData.night.stamps).length, total: NIGHT_THEMES.length, go: 'nightShiftBtn' },
-    { label: '街角见闻', current: storeData.cat.finds.length, total: CAT_FINDS.length, go: 'catBtn' }
+    { label: '街角见闻', current: storeData.cat.finds.length, total: CAT_FINDS.length, go: 'catBtn' },
+    { label: '失物故事', current: storeData.lost.stories.length, total: LOST_ITEMS.length, go: 'lostBtn' },
+    { label: '点歌曲目', current: Object.keys(storeData.songs.stars).length, total: SONGS.length, go: 'songBtn' }
   ];
   const earned = categories.reduce((sum, c) => sum + Math.min(c.current, c.total), 0);
   const total = categories.reduce((sum, c) => sum + c.total, 0);
@@ -4262,7 +4281,7 @@ function renderAlmanac() {
 
   if (onOverview) {
     renderAlmanacCompletion();
-    extras.renderRecords(dom.playRecords);
+    extras.renderRecords(dom.playRecords, pastimes.records());
     renderRevenueChart();
   } else if (state.almanacTab === 'upgrades') {
     const filteredSupplies = SHOP_SUPPLIES.filter((sup) => matchQuery(sup.name, sup.effect, sup.desc));
@@ -4809,6 +4828,7 @@ function renderAlmanac() {
           <button class="btn-danger-ghost btn-sm" id="resetSaveBtn" type="button">重置存档</button>
           <input type="file" id="importSaveFile" accept="application/json" class="sr-only" />
         </div>
+        <p class="almanac-sub">当前版本 v${APP_VERSION}</p>
       </article>
 
       <article class="almanac-card">
@@ -4936,6 +4956,33 @@ function toggleAmbientSound() {
 }
 
 // ---- Initialize App ----
+const APP_VERSION = Number(new URL(import.meta.url).searchParams.get('v')) || 0;
+
+// 新版本缓存好之后在页面上提示一声，由玩家决定何时换上，不打断正在进行的这一单
+async function watchForUpdate() {
+  const sw = navigator.serviceWorker;
+  const check = async () => {
+    const versions = (await caches.keys()).map((k) => Number(k.match(/^midnight-konbini-v(\d+)$/)?.[1] || 0));
+    dom.updateBar.classList.toggle('is-hidden', Math.max(0, ...versions) <= APP_VERSION);
+  };
+  sw.addEventListener('controllerchange', () => check().catch(() => {}));
+  document.getElementById('updateNowBtn').addEventListener('click', () => {
+    saveStoreData(storeData);
+    location.reload();
+  });
+  try {
+    const reg = await sw.register('./sw.js');
+    let last = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || Date.now() - last < 600000) return;
+      last = Date.now();
+      reg.update().catch(() => {});
+    });
+  } catch {
+    // 离线或浏览器不支持：照常营业
+  }
+}
+
 function init() {
   const scene = new WindowScene(document.getElementById('sceneCanvas'));
   sceneInstance = scene;
@@ -4983,6 +5030,7 @@ function init() {
     }
   };
   extras = createExtras(uiContext);
+  pastimes = createPastimes({ ...uiContext, unlockedItems: () => ITEMS.filter(isItemUnlocked) });
   sandbox = createSandbox({
     data: uiContext.data,
     save: uiContext.save,
@@ -5313,7 +5361,7 @@ function init() {
   dom.claimModal.addEventListener('click', (e) => {
     if (e.target.closest('[data-close-sheet]')) closeClaimModal();
   });
-  document.getElementById('openSandboxBtn').addEventListener('click', () => switchMode('almanac', 'sandbox'));
+  dom.openSandboxBtn.addEventListener('click', () => switchMode('almanac', 'sandbox'));
   dom.heatTrayBtn.addEventListener('click', handleHeatTray);
   dom.iceTrayBtn.addEventListener('click', handleIceTray);
   if (dom.bagTrayBtn) {
@@ -5898,7 +5946,7 @@ function init() {
 
   // Register offline PWA Service Worker when served over HTTP(S)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    watchForUpdate();
   }
 }
 
