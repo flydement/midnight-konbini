@@ -90,6 +90,7 @@ export class WindowScene {
     this.time = 0;
     this.lastFrameTs = 0;
     this.resizeTimer = null;
+    this.onScreen = true;
     this.reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.reducedMotion = Boolean(this.reducedMotionQuery && this.reducedMotionQuery.matches);
 
@@ -125,6 +126,15 @@ export class WindowScene {
       window.addEventListener('resize', this.handleResize);
     }
     document.addEventListener('visibilitychange', this.handleVisibility);
+    // Pause while scrolled out of view or hidden behind the almanac
+    if ('IntersectionObserver' in window) {
+      this.viewObserver = new IntersectionObserver((entries) => {
+        this.onScreen = entries[entries.length - 1].isIntersecting;
+        if (this.onScreen) this.start();
+        else this.stop();
+      });
+      this.viewObserver.observe(this.canvas);
+    }
     this.reducedMotionQuery?.addEventListener?.('change', this.handleReducedMotion);
     this.resize();
     this.seedWeatherParticles();
@@ -292,7 +302,7 @@ export class WindowScene {
       this.render(0);
       return;
     }
-    if (this.rafId || document.hidden) return;
+    if (this.rafId || document.hidden || !this.onScreen) return;
     this.lastFrameTs = 0;
     const loop = (ts) => {
       const dt = this.lastFrameTs ? Math.min(0.05, Math.max(0.001, (ts - this.lastFrameTs) / 1000)) : 1 / 60;

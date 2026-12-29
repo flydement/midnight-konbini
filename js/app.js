@@ -28,10 +28,10 @@ import {
   CRAFT_METHODS,
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
-  STREET_COMMISSIONS
-} from './data.js?v=34';
-import { audioEngine } from './audio.js?v=34';
-import { WindowScene } from './scene.js?v=34';
+  SHELVES
+} from './data.js?v=35';
+import { audioEngine } from './audio.js?v=35';
+import { WindowScene } from './scene.js?v=35';
 import {
   todayKey,
   loadStoreData,
@@ -66,8 +66,8 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=34';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=34';
+} from './storage.js?v=35';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=35';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -1135,7 +1135,7 @@ function renderCraftModal(lastResult = state.craftLastResult) {
           </button>
         `;
       }).join('')
-    : `<p class="craft-ing-empty">没有找到匹配「${craftQuery}」的研味食材，试试换个关键词吧～</p>`;
+    : `<p class="craft-ing-empty">没有找到匹配「${escapeAttr(craftQuery)}」的研味食材，试试换个关键词吧～</p>`;
 
   dom.craftRecipeCount.textContent = `${discovered.size} / ${SECRET_RECIPES.length}`;
   dom.craftRecipeGrid.innerHTML = SECRET_RECIPES.map((r) => {
@@ -1229,7 +1229,7 @@ function handleCraftHint() {
   const discovered = new Set(storeData.discoveredRecipes || []);
   const undiscovered = SECRET_RECIPES.filter((r) => !discovered.has(r.id));
   if (undiscovered.length === 0) {
-    showToast('🎉 全部 26 道隐藏神仙吃法已集齐！点击下方已发现食谱即可一键复刻～');
+    showToast(`🎉 全部 ${SECRET_RECIPES.length} 道隐藏神仙吃法已集齐！点击下方已发现食谱即可一键复刻～`);
     return;
   }
   const pick = undiscovered[Math.floor(Math.random() * undiscovered.length)];
@@ -1429,6 +1429,10 @@ function renderShelf() {
     return;
   }
 
+  // Re-rendering drops focus; remember the card a keyboard user is on
+  const focusedCard = document.activeElement?.closest?.('.item-card:focus-visible');
+  const focusedItemId = focusedCard && dom.goodsGrid.contains(focusedCard) ? focusedCard.dataset.itemId : null;
+
   dom.goodsGrid.innerHTML = shelfItems.map((item) => {
     const unlocked = isItemUnlocked(item);
     const isSelected = state.trayItemIds.includes(item.id);
@@ -1477,6 +1481,9 @@ function renderShelf() {
     `;
   }).join('');
 
+  if (focusedItemId) {
+    dom.goodsGrid.querySelector(`[data-item-id="${focusedItemId}"]`)?.focus({ preventScroll: true });
+  }
   updateShelfCountBadges();
 }
 
@@ -4558,7 +4565,7 @@ function renderAlmanac() {
       <article class="almanac-card">
         <div class="almanac-card-head">
           <div>
-            <h3 class="almanac-title">${r.type === 'report' ? '今日营业日报' : r.type === 'focus' ? '值班打卡' : r.customerName} · ${r.itemName}</h3>
+            <h3 class="almanac-title">${r.type === 'report' ? '今日营业日报' : r.type === 'focus' ? '值班打卡' : escapeAttr(r.customerName)} · ${escapeAttr(r.itemName)}</h3>
             <p class="almanac-sub">NO.${r.receiptNo} · ${r.timestamp} · ${r.periodLabel}/${r.weatherLabel}</p>
           </div>
         </div>
@@ -5125,8 +5132,16 @@ function init() {
         return;
       }
     }
-    const tag = document.activeElement?.tagName;
+    // Leave browser/OS shortcuts (Ctrl+R reload, Cmd+C copy, ...) alone
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const focused = document.activeElement;
+    const tag = focused?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    // A button reached with Tab keeps its native Space / Enter activation
+    if ((e.key === ' ' || e.key === 'Enter') && focused?.matches('button:focus-visible:not(:disabled)')) return;
+    // While a modal is open only Esc (above) and the R craft-lab toggle apply
+    const craftOpen = Boolean(dom.craftModal && !dom.craftModal.classList.contains('is-hidden'));
+    if (document.body.classList.contains('modal-open') && !(craftOpen && e.key.toLowerCase() === 'r')) return;
     if (e.key === '?') {
       e.preventDefault();
       showToast('⌨️ Space迎客 · Enter结账 · Q搭配 · R研味 · H加热 · I加冰 · C聊天 · A自动 · /搜索 · 1-5切架 · Esc关闭');
@@ -5145,7 +5160,7 @@ function init() {
       dom.shelfSearchInput.focus();
     } else if (key === 'r') {
       e.preventDefault();
-      if (dom.craftModal && !dom.craftModal.classList.contains('is-hidden')) {
+      if (craftOpen) {
         closeCraftModal();
       } else {
         openCraftModal();
@@ -5440,10 +5455,9 @@ function init() {
         const idx = shelfIds.indexOf(state.activeShelf);
         if (idx >= 0) {
           const nextIdx = dx < 0 ? (idx + 1) % shelfIds.length : (idx - 1 + shelfIds.length) % shelfIds.length;
-          state.activeShelf = shelfIds[nextIdx];
           triggerHaptic(8);
-          renderShelf();
-          const activeTab = dom.shelfTabs?.querySelector('.shelf-tab.is-active');
+          selectShelfTab(shelfIds[nextIdx]);
+          const activeTab = Array.from(dom.shelfTabs).find((t) => t.classList.contains('is-active'));
           if (activeTab) activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
       }
@@ -5467,7 +5481,6 @@ function init() {
         else if (modal === dom.gachaModal) closeGachaModal();
         else if (modal === dom.craftModal) closeCraftModal();
         else if (modal === dom.comboModal) closeComboModal();
-        else if (modal === dom.commissionModal) closeCommissionModal();
       }
     }, { passive: true });
   });

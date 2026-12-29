@@ -1,5 +1,5 @@
 // Offline-capable PWA Service Worker for 24H 街角微光便利店
-const CACHE_NAME = 'midnight-konbini-v34';
+const CACHE_NAME = 'midnight-konbini-v35';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,13 +7,13 @@ const CORE_ASSETS = [
   './favicon.svg',
   './icon-192.png',
   './icon-512.png',
-  './styles/main.css?v=34',
-  './js/app.js?v=34',
-  './js/data.js?v=34',
-  './js/storage.js?v=34',
-  './js/audio.js?v=34',
-  './js/scene.js?v=34',
-  './js/receipt.js?v=34'
+  './styles/main.css?v=35',
+  './js/app.js?v=35',
+  './js/data.js?v=35',
+  './js/storage.js?v=35',
+  './js/audio.js?v=35',
+  './js/scene.js?v=35',
+  './js/receipt.js?v=35'
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,16 +43,30 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first with cache fallback so updates land immediately while staying playable offline
+  // Always hit the network and refresh the cache; resolves with the response
+  const fromNetwork = fetch(request).then((response) => {
+    if (response && response.ok && response.type === 'basic') {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {}));
+    }
+    return response;
+  });
+
+  // Versioned assets (?v=NN): serve the cache instantly and revalidate in the background.
+  // A version bump changes the URL, so a new release is never masked by an old copy.
+  if (url.searchParams.has('v')) {
+    event.waitUntil(fromNetwork.catch(() => {}));
+    event.respondWith(caches.match(request).then((cached) => cached || fromNetwork));
+    return;
+  }
+
+  // Everything else (the page itself, icons): network-first so releases land immediately,
+  // with the cache keeping the shop playable offline.
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-        }
-        return response;
-      })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+    fromNetwork.catch(async () => {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      return (request.mode === 'navigate' && (await caches.match('./index.html'))) || Response.error();
+    })
   );
 });

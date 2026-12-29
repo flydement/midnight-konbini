@@ -50,8 +50,22 @@ if (missingIds.length === 0) {
   fail(`Missing DOM IDs in index.html: ${missingIds.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=34 consistency check
-const expectedVer = 'v=34';
+// 2b. Every data/storage export used in app.js must be imported (a missing one only throws at runtime)
+const importBlocks = [...appSrc.matchAll(/^import\s*\{([^}]*)\}\s*from[^\n]*$/gm)];
+const importedNames = new Set(importBlocks.flatMap((m) => m[1].split(',').map((n) => n.trim())).filter(Boolean));
+const appBody = importBlocks.reduce((src, m) => src.replace(m[0], ''), appSrc);
+const exportedNames = ['js/data.js', 'js/storage.js', 'js/receipt.js'].flatMap((rel) =>
+  [...fs.readFileSync(path.join(ROOT, rel), 'utf8').matchAll(/^export (?:async )?(?:const|function|class) (\w+)/gm)].map((m) => m[1])
+);
+const notImported = exportedNames.filter((n) => !importedNames.has(n) && new RegExp(`\\b${n}\\b`).test(appBody));
+if (notImported.length === 0) {
+  ok('All data/storage/receipt exports used in js/app.js are imported');
+} else {
+  fail(`js/app.js uses exports it does not import: ${notImported.join(', ')}`);
+}
+
+// 3. Cache-busting ?v=35 consistency check
+const expectedVer = 'v=35';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -328,16 +342,18 @@ try {
     fail('Craft Lab near-match should not consume free craft');
   }
   const hit = brewSecretRecipe(data, 'oden', 'onigiri', 'bake');
+  const taskReward = (hit.claimedDailyTasks || []).reduce((sum, t) => sum + t.reward, 0);
   if (
     hit.ok &&
     hit.matched &&
     hit.isNewDiscovery &&
     hit.discoveryBonus === 25 &&
-    data.balance === 25 &&
+    hit.claimedDailyTasks.some((t) => t.id === 'brew_1') &&
+    data.balance === 25 + taskReward &&
     data.activeCraftDish?.recipeId === 'recipe_oden_ochazuke' &&
     data.discoveredRecipes.includes('recipe_oden_ochazuke')
   ) {
-    ok('Midnight Craft Lab discovers secret recipe, awards +¥25, and sets activeCraftDish');
+    ok('Midnight Craft Lab discovers secret recipe, awards +¥25 plus the daily brew task, and sets activeCraftDish');
   } else {
     fail('Midnight Craft Lab brew behavior mismatch');
   }

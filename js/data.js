@@ -6298,11 +6298,11 @@ export const SECRET_RECIPES = [
     id: 'recipe_kyoho_berry_parfait',
     name: '巨峰葡萄草莓星光圣代杯',
     icon: '🍇',
-    ingredients: ['kyoho_grape_calpis', 'berry_sundae'],
+    ingredients: ['kyoho_grape_calpis', 'strawberry_sando'],
     method: 'shake',
     bonus: 18,
-    desc: '将巨峰葡萄乳酸气泡与草莓巴斯克圣代碎冰轻摇出微光紫粉分层，每一口都是果香暴击！',
-    hint: '「巨峰葡萄乳酸气泡饮」遇上「微光草莓巴斯克圣代」，碎冰轻摇…'
+    desc: '将巨峰葡萄乳酸气泡与草莓鲜奶油碎冰轻摇出微光紫粉分层，每一口都是果香暴击！',
+    hint: '「巨峰葡萄乳酸气泡饮」遇上「草莓鲜奶油三明治」，碎冰轻摇…'
   },
   {
     id: 'recipe_eel_truffle_don',
@@ -6318,11 +6318,11 @@ export const SECRET_RECIPES = [
     id: 'recipe_blood_orange_tiramisu',
     name: '西西里血橙星夜提拉米苏',
     icon: '🍊',
-    ingredients: ['blood_orange_soda', 'starry_tiramisu'],
+    ingredients: ['blood_orange_soda', 'hot_cocoa'],
     method: 'drizzle',
     bonus: 17,
-    desc: '星夜海盐提拉米苏点缀西西里血橙迷迭香苏打与桂花蜜，微苦可可与柑橘气泡在舌尖轻舞。',
-    hint: '「西西里血橙迷迭香苏打」配「星夜海盐提拉米苏」，淋上桂花蜜…'
+    desc: '海盐热可可浸出提拉米苏般的绵密夹层，点缀西西里血橙迷迭香苏打与桂花蜜，微苦可可与柑橘气泡在舌尖轻舞。',
+    hint: '「西西里血橙迷迭香苏打」配「棉花糖海盐热可可」，淋上桂花蜜…'
   },
   {
     id: 'recipe_jasmine_curry_feast',
@@ -6339,7 +6339,7 @@ export const SECRET_RECIPES = [
 export const CRAFT_POOL_IDS = SECRET_RECIPES.flatMap((r) => r.ingredients);
 
 // ============================================================================
-// 📋 v30 街角限时团单委托（8 笔街坊团购委托，循环接单赢奖金与经营补给）
+// 📋 v30 街角限时团单委托（街坊团购委托，循环接单赢奖金与经营补给）
 // ============================================================================
 
 export const STREET_COMMISSIONS = [

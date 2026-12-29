@@ -15,7 +15,7 @@ import {
   STORE_THEMES,
   SECRET_RECIPES,
   STREET_COMMISSIONS
-} from './data.js?v=34';
+} from './data.js?v=35';
 
 const STORAGE_KEY = 'midnight_konbini_save_v1';
 const RARE_IDS = CUSTOMERS.filter((c) => c.isRare).map((c) => c.id);
@@ -184,14 +184,11 @@ export function normalizeStoreData(parsed) {
     merged.freeCommissionRerollDate = today;
     merged.freeCommissionRerollUsed = 0;
   }
-  if (
-    !merged.activeCraftDish ||
-    typeof merged.activeCraftDish !== 'object' ||
-    typeof merged.activeCraftDish.name !== 'string' ||
-    typeof merged.activeCraftDish.bonus !== 'number'
-  ) {
-    merged.activeCraftDish = null;
-  }
+  // Rebuild from the recipe table so imported saves cannot inject markup or bonuses
+  const dishRecipe = SECRET_RECIPES.find((r) => r.id === merged.activeCraftDish?.recipeId);
+  merged.activeCraftDish = dishRecipe
+    ? { recipeId: dishRecipe.id, name: dishRecipe.name, icon: dishRecipe.icon, bonus: dishRecipe.bonus }
+    : null;
   const commSpec = STREET_COMMISSIONS.find((c) => c.id === merged.activeCommission?.id);
   if (!commSpec) {
     merged.activeCommission = createCommissionState(merged.commissionsCompleted || 0);
