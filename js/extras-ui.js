@@ -18,7 +18,7 @@ import {
   recordNightOrder,
   scoreNightOrder,
   startNightRun
-} from './night.js?v=38';
+} from './night.js?v=39';
 import {
   CAT_FINDS,
   CAT_NAME,
@@ -32,9 +32,9 @@ import {
   getPatrolMinutes,
   petCat,
   startPatrol
-} from './cat.js?v=38';
+} from './cat.js?v=39';
 
-import { setTile } from './activities-ui.js?v=38';
+import { setTile } from './activities-ui.js?v=39';
 
 const $ = (id) => document.getElementById(id);
 const MATCH_WORD = { perfect: '绝配', warm: '合意', curious: '意外' };

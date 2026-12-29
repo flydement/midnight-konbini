@@ -14,7 +14,7 @@
   <!-- Web fonts load without blocking first paint; system fonts show until they arrive -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles/main.css?v=38" />
+  <link rel="stylesheet" href="./styles/main.css?v=39" />
 </head>
 <body>
   <div class="app-shell" id="appShell" data-period="night">
@@ -484,6 +484,7 @@
               </button>
             </div>
             <div class="quick-actions" role="group" aria-label="店里的事">
+              <button class="quick-btn has-free is-hidden" id="claimAllBtn" type="button" title="快捷键 G：福袋、运势、免费扭蛋、礼盒、团单、手账、巡逻收获一次领完">🎀 一键领取</button>
               <button class="quick-btn btn-lucky-bag is-hidden" id="dailyLuckyBagBtn" type="button">🎁 领今日福袋</button>
               <button class="quick-btn btn-craft" id="craftLabBtn" type="button" title="快捷键 R：深夜研味工坊，组合 2 件商品与技法发现便利店隐藏神仙吃法">🧪 深夜研味</button>
               <button class="quick-btn btn-gacha" id="gachaOpenBtn" type="button" title="街角扭蛋机：每日免费扭一次，收集微光挂件获得永久加成">🎴 街角扭蛋</button>
@@ -492,6 +493,7 @@
               <button class="quick-btn btn-rush" id="rushChallengeBtn" type="button" title="连续 3 单完美或温暖结账赢取丰厚奖金与镇店热锅">⚡ 三连单挑战</button>
               <button class="quick-btn btn-spotlight" id="spotlightBtn" type="button" title="点击一键将当前店长特推商品加入托盘（结账 +¥4）">✨ 特推</button>
               <button class="quick-btn" id="openShopShortcutBtn" type="button">🔨 装潢</button>
+              <button class="quick-btn" id="openSandboxBtn" type="button" title="改规则、改零钱、点名客人、解锁收藏，直接作用于当前存档">🧰 沙盒</button>
             </div>
             <div class="active-buffs-strip is-hidden" id="activeBuffsStrip" aria-label="生效中的经营补给"></div>
             <div class="board-details" id="boardDetails">
@@ -559,6 +561,10 @@
 
             <div class="register-actions">
               <button class="btn-primary btn-full" id="checkoutBtn" disabled>扫码结账 · 递给客人</button>
+              <div class="one-serve-row">
+                <button class="btn-secondary btn-sm" id="oneServeBtn" type="button" title="快捷键 E：迎客、寒暄、搭配、加工、结账一次做完；托盘里已经挑好的不会动">⚡ 一键接待</button>
+                <button class="btn-ghost btn-sm" id="tenServeBtn" type="button" title="连续接待 10 位，随时可以停下">连续 10 位</button>
+              </div>
               <div class="register-sub-actions">
                 <button class="btn-warm-heat btn-sm" id="heatTrayBtn" type="button" disabled title="快捷键 H">♨ 加热 (+¥2)</button>
                 <button class="btn-cool-ice btn-sm" id="iceTrayBtn" type="button" disabled title="快捷键 I">🧊 加冰 (+¥2)</button>
@@ -607,6 +613,7 @@
           <button class="subtab-btn" data-almanac-tab="notes">留言便签墙</button>
           <button class="subtab-btn" data-almanac-tab="achievements">成就徽章 <small data-count="achievements"></small></button>
           <button class="subtab-btn" data-almanac-tab="receipts">历史小票夹</button>
+          <button class="subtab-btn" data-almanac-tab="sandbox">🧰 沙盒</button>
           <button class="subtab-btn" data-almanac-tab="settings">店长设置</button>
         </div>
         <div class="almanac-main">
@@ -655,6 +662,7 @@
         <span class="mobile-dock-sub" id="mobileDockSub">先摇响门铃迎接客人吧</span>
       </button>
       <div class="mobile-dock-actions">
+        <button class="btn-secondary btn-sm mobile-serve-btn" id="mobileServeBtn" type="button" title="迎客、搭配、加工、结账一次做完">⚡ 一键</button>
         <button class="btn-quick-match btn-sm mobile-match-btn is-hidden" id="mobileSmartMatchBtn" type="button" title="按当前客人喜好一键搭配">✨ 搭配</button>
         <button class="btn-quick-combo btn-sm mobile-combo-btn is-hidden" id="mobileComboBtn" type="button" title="打开黄金套餐速选菜单">🍱 套餐</button>
         <button class="btn-warm-heat btn-sm mobile-heat-btn" id="mobileHeatBtn" type="button" disabled>♨ 加热</button>
@@ -797,6 +805,18 @@
       </div>
     </div>
 
+    <!-- One-click Claim Summary -->
+    <div class="receipt-modal is-hidden" id="claimModal" role="dialog" aria-modal="true" aria-labelledby="claimModalTitle">
+      <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
+      <div class="receipt-modal-sheet feature-sheet">
+        <div class="receipt-modal-bar">
+          <span class="receipt-modal-title" id="claimModalTitle">🎀 这次的收获</span>
+          <button class="btn-ghost btn-xs" type="button" data-close-sheet="1">关闭</button>
+        </div>
+        <div class="receipt-modal-body" id="claimModalBody"></div>
+      </div>
+    </div>
+
     <!-- Late Delivery Puzzle & Oden Pot (rendered by js/activities-ui.js) -->
     <div class="receipt-modal is-hidden" id="deliveryModal" role="dialog" aria-modal="true" aria-labelledby="deliveryModalTitle">
       <div class="receipt-modal-backdrop" data-close-sheet="1"></div>
@@ -827,6 +847,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=38"></script>
+  <script type="module" src="./js/app.js?v=39"></script>
 </body>
 </html>

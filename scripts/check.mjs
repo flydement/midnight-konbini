@@ -18,7 +18,7 @@ function fail(msg) {
 }
 
 // 1. JS syntax checks
-const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/delivery.js', 'js/simmer.js', 'js/weekly.js', 'js/activities-ui.js', 'js/extras-ui.js', 'js/app.js'];
+const jsFiles = ['js/data.js', 'js/storage.js', 'js/audio.js', 'js/scene.js', 'js/receipt.js', 'js/night.js', 'js/cat.js', 'js/delivery.js', 'js/simmer.js', 'js/weekly.js', 'js/sandbox.js', 'js/oneclick.js', 'js/sandbox-ui.js', 'js/activities-ui.js', 'js/extras-ui.js', 'js/app.js'];
 for (const rel of jsFiles) {
   try {
     execFileSync(process.execPath, ['--check', path.join(ROOT, rel)], { stdio: 'pipe' });
@@ -64,8 +64,8 @@ if (notImported.length === 0) {
   fail(`js/app.js uses exports it does not import: ${notImported.join(', ')}`);
 }
 
-// 3. Cache-busting ?v=38 consistency check
-const expectedVer = 'v=38';
+// 3. Cache-busting ?v=39 consistency check
+const expectedVer = 'v=39';
 const versionRefs = [
   { file: 'index.html', content: html },
   ...jsFiles.map((rel) => ({ file: rel, content: fs.readFileSync(path.join(ROOT, rel), 'utf8') }))
@@ -561,6 +561,59 @@ try {
     ok('Damaged delivery/simmer/weekly save fields fall back safely');
   } else {
     fail('Delivery/simmer/weekly normalization mismatch');
+  }
+
+  // ---- 沙盒与一键领取 ----
+  const sb = await import('../js/sandbox.js');
+  const one = await import('../js/oneclick.js');
+  const today = storageMod.todayKey();
+  const box = storageMod.normalizeStoreData({ sandbox: { rate: 7, instant: 'yes', keepBuffs: true } });
+  const keptRules = box.sandbox.rate === 1 && box.sandbox.instant === false && box.sandbox.keepBuffs === true;
+  sb.setCoins(box, 1e12);
+  const capped = box.balance === sb.SANDBOX_MAX_COINS && sb.setCoins(box, -5) === 0 && sb.setCoins(box, NaN) === 0;
+  const spec = sb.setStoreLevel(box, 7);
+  sb.setBuff(box, 'dashi_pack', -3);
+  sb.setBuff(box, 'balance', 9);
+  if (keptRules && capped && storageMod.getStoreLevelInfo(box.totalRevenue).current === spec && box.activeBuffs.dashi_pack === 0 && !('balance' in box.activeBuffs)) {
+    ok('Sandbox rules, coins, level and supplies stay within range');
+  } else {
+    fail('Sandbox value handling mismatch');
+  }
+
+  box.metCustomers[dataMod.CUSTOMERS[0].id] = { count: 9, bestMatch: 'warm', perfectCount: 0, favoriteItems: ['x'] };
+  sb.unlockCollection(box, 'all');
+  const reloaded = storageMod.normalizeStoreData(JSON.parse(JSON.stringify(box)));
+  const incomplete = sb.SANDBOX_COLLECTIONS.filter((c) => c.count(reloaded) !== c.total).map((c) => c.id);
+  if (incomplete.length === 0 && reloaded.metCustomers[dataMod.CUSTOMERS[0].id].count === 9 && storageMod.checkAndClaimAchievements(reloaded).length === 0) {
+    ok('Sandbox unlock-all completes every collection, survives reload and keeps existing records');
+  } else {
+    fail(`Sandbox unlock-all incomplete: ${incomplete.join(', ')}`);
+  }
+
+  const claimer = storageMod.normalizeStoreData({ servedCount: 20, milestoneProgress: 12, balance: 0 });
+  weekly.rolloverWeekly(claimer, today);
+  weekly.getWeeklyProgress(claimer).forEach((g) => { claimer.weekly.base[g.id] = weekly.WEEKLY_GOALS.find((x) => x.id === g.id).read(claimer) - g.target; });
+  cat.startPatrol(claimer.cat, 'alley', Date.now() - 3600000);
+  const pending = one.countClaimables(claimer);
+  const takeAll = one.claimEverything(claimer);
+  const after = one.countClaimables(claimer);
+  sb.resetToday(claimer);
+  storageMod.rolloverDailyStateIfNeeded(claimer);
+  const again = one.countClaimables(claimer);
+  if (pending === 11 && takeAll.lines.length === 11 && takeAll.lines.every((l) => l.text && !/undefined/.test(l.text)) && takeAll.coins === claimer.balance && after === 0 && claimer.milestoneProgress === 2 && again === 3) {
+    ok('One-click claim collects everything once; sandbox reset makes the daily ones available again');
+  } else {
+    fail(`One-click claim mismatch: ${pending} pending, ${takeAll.lines.length} lines, ${after} left, ${again} after reset`);
+  }
+
+  const shopper = storageMod.normalizeStoreData({ balance: 200 });
+  const cheapest = Math.min(...dataMod.UPGRADES.map((u) => u.price));
+  const bought = one.buyPlannedUpgrades(shopper);
+  const leftOver = one.planUpgrades(shopper).picks.length;
+  if (bought.picks.length > 0 && bought.picks[0].price === cheapest && shopper.balance === 200 - bought.cost && shopper.balance >= 0 && leftOver === 0 && shopper.ownedUpgrades.length === bought.picks.length) {
+    ok('One-click upgrades buy cheapest first and never overspend');
+  } else {
+    fail('One-click upgrade purchase mismatch');
   }
 } catch (err) {
   fail(`v30 feature test error: ${err.message}`);

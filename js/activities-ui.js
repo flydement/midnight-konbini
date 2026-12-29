@@ -16,7 +16,7 @@ import {
   startRoute,
   stepCost,
   stepTo
-} from './delivery.js?v=38';
+} from './delivery.js?v=39';
 import {
   COOK_GOOD,
   COOK_MAX,
@@ -28,8 +28,8 @@ import {
   scoopPot,
   settlePot,
   tickPot
-} from './simmer.js?v=38';
-import { WEEKLY_CHEST, WEEKLY_PAY, WEEKLY_PICK, claimWeekly, getWeeklyProgress, rolloverWeekly } from './weekly.js?v=38';
+} from './simmer.js?v=39';
+import { WEEKLY_CHEST, WEEKLY_PAY, WEEKLY_PICK, claimWeekly, getWeeklyProgress, rolloverWeekly } from './weekly.js?v=39';
 
 const $ = (id) => document.getElementById(id);
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);

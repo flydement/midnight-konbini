@@ -29,9 +29,9 @@ import {
   SECRET_RECIPES,
   CRAFT_POOL_IDS,
   SHELVES
-} from './data.js?v=38';
-import { audioEngine } from './audio.js?v=38';
-import { WindowScene } from './scene.js?v=38';
+} from './data.js?v=39';
+import { audioEngine } from './audio.js?v=39';
+import { WindowScene } from './scene.js?v=39';
 import {
   todayKey,
   loadStoreData,
@@ -66,13 +66,16 @@ import {
   exportSaveJSON,
   importSaveJSON,
   claimMilestoneGift
-} from './storage.js?v=38';
-import { createExtras } from './extras-ui.js?v=38';
-import { createActivities } from './activities-ui.js?v=38';
-import { getWeeklyProgress } from './weekly.js?v=38';
-import { NIGHT_THEMES } from './night.js?v=38';
-import { CAT_FINDS, getCatTip } from './cat.js?v=38';
-import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=38';
+} from './storage.js?v=39';
+import { createExtras } from './extras-ui.js?v=39';
+import { createActivities } from './activities-ui.js?v=39';
+import { getWeeklyProgress } from './weekly.js?v=39';
+import { NIGHT_THEMES } from './night.js?v=39';
+import { CAT_FINDS, getCatTip } from './cat.js?v=39';
+import { buyPlannedUpgrades, claimEverything, countClaimables, planUpgrades } from './oneclick.js?v=39';
+import { SANDBOX_RULES } from './sandbox.js?v=39';
+import { createSandbox } from './sandbox-ui.js?v=39';
+import { createReceiptRecord, renderReceiptHTML, formatReceiptText, downloadReceiptPNG } from './receipt.js?v=39';
 
 const PET_CUSTOMER_IDS = new Set(['tuanzi', 'huajuan', 'momo', 'bingtang', 'naicha', 'doubao', 'yoyo', 'tangyuan', 'zhima']);
 
@@ -80,6 +83,7 @@ const MAX_TRAY_ITEMS = 3;
 let storeData = loadStoreData();
 let sceneInstance = null;
 let activities = null; // 末班外送、关东煮看火、本周手账
+let sandbox = null; // 图鉴里的「沙盒」页
 let extras = null; // 今夜营业 + 店猫小满的界面控制器，init() 中创建
 
 const state = {
@@ -319,6 +323,12 @@ const dom = {
 
   nightModal: document.getElementById('nightModal'),
   catModal: document.getElementById('catModal'),
+  claimModal: document.getElementById('claimModal'),
+  claimModalBody: document.getElementById('claimModalBody'),
+  claimAllBtn: document.getElementById('claimAllBtn'),
+  oneServeBtn: document.getElementById('oneServeBtn'),
+  tenServeBtn: document.getElementById('tenServeBtn'),
+  mobileServeBtn: document.getElementById('mobileServeBtn'),
   deliveryModal: document.getElementById('deliveryModal'),
   simmerModal: document.getElementById('simmerModal'),
   almanacOverview: document.getElementById('almanacOverview'),
@@ -459,7 +469,7 @@ function setDialogueTextAnimated(text) {
 // ---- Unified Modal Scroll Lock & Receipt Modal Sheet ----
 let modalOpener = null;
 function getOpenModal() {
-  return [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal, dom.nightModal, dom.catModal, dom.deliveryModal, dom.simmerModal].find(
+  return [dom.receiptModal, dom.gachaModal, dom.comboModal, dom.craftModal, dom.nightModal, dom.catModal, dom.deliveryModal, dom.simmerModal, dom.claimModal].find(
     (el) => el && !el.classList.contains('is-hidden')
   );
 }
@@ -471,6 +481,7 @@ function closeModal(modal) {
   else if (modal === dom.comboModal) closeComboModal();
   else if (modal === dom.nightModal) extras.closeNight();
   else if (modal === dom.catModal) extras.closeCat();
+  else if (modal === dom.claimModal) closeClaimModal();
   else activities.close(modal);
 }
 
@@ -573,6 +584,11 @@ function renderActiveBuffs() {
   if (storeData.activeCraftDish) {
     pills.push(`🧪 店长手作特调：${storeData.activeCraftDish.icon} ${storeData.activeCraftDish.name} (+¥${storeData.activeCraftDish.bonus})`);
   }
+  const rules = [
+    storeData.sandbox.rate > 1 ? `实收 ×${storeData.sandbox.rate}` : '',
+    ...SANDBOX_RULES.filter((r) => storeData.sandbox[r.id]).map((r) => r.label)
+  ].filter(Boolean);
+  if (rules.length > 0) pills.push(`🧰 沙盒：${rules.join(' · ')}`);
   if (b.signboard > 0) pills.push(`🪧 招客立牌 · 剩余 ${b.signboard} 位`);
   if (b.dashi_pack > 0) pills.push(`🍲 秘制高汤 +30% · 剩余 ${b.dashi_pack} 单`);
   if (b.gift_bag > 0) pills.push(`🎁 暖光礼袋 +¥4 · 剩余 ${b.gift_bag} 单`);
@@ -589,6 +605,13 @@ function renderActiveBuffs() {
     dom.activeBuffsStrip.innerHTML = pills.map((p) => `<span class="buff-pill">${p}</span>`).join('');
   }
 }
+
+// 消耗一份补给；沙盒开了「补给不消耗」就只生效不扣
+function spendBuff(key) {
+  if (!storeData.sandbox.keepBuffs) storeData.activeBuffs[key] -= 1;
+}
+
+const prepDelay = (ms) => (storeData.sandbox.instant ? 0 : ms);
 
 function hideCustomerReaction() {
   if (state.reactionTimer) {
@@ -698,6 +721,7 @@ function renderChalkboardAndTasks() {
     `;
   }).join('');
   syncBoardToggle();
+  syncClaimAllButton();
 }
 
 // 今日手账：小目标与团单的折叠面板。手机默认收起，把货架让到首屏
@@ -1355,6 +1379,7 @@ function triggerRevenuePop(amount) {
 // ---- Mode Switching ----
 function switchMode(mode, optionalAlmanacTab) {
   cancelAutoBell();
+  if (mode !== 'counter') stopServeRun();
   state.mode = mode;
   dom.windowStage.classList.toggle('is-focus', mode === 'focus');
   if (optionalAlmanacTab) {
@@ -1668,7 +1693,7 @@ function handleHeatTray() {
     }
     const bonus = getHeatBonusAmount();
     showToast(bonus >= 3 ? '叮！热气腾腾的美味出炉（雨雪天加热加成 +¥3）' : '叮！微波加热完成，递给客人更暖心 (+¥2)');
-  }, 1150);
+  }, prepDelay(1150));
 }
 
 // ---- Cold Drink Ice Shake Interaction ----
@@ -1690,7 +1715,7 @@ function handleIceTray() {
     }
     const bonus = getIceBonusAmount();
     showToast(`咔哒！现调加冰摇匀完成，沁爽升级 (+¥${bonus})`);
-  }, 780);
+  }, prepDelay(780));
 }
 
 // ---- v30 Midnight Magic Bag Packing Interaction ----
@@ -1714,7 +1739,7 @@ function handleBagTray() {
       showCustomerReaction('🛍️ 哇，沉甸甸的深夜魔法袋！');
     }
     showToast(`🛍️ 已系好牛皮纸「${bagInfo.label}」，结账额外 +¥${bagInfo.bonus}！`);
-  }, 680);
+  }, prepDelay(680));
 }
 
 // ---- Sync Mobile Floating Checkout Dock ----
@@ -2024,6 +2049,7 @@ function renderTray() {
   syncSpotlightUI();
   const items = getTrayItems();
   extras.renderHud(buildNightOrder(items));
+  syncServeButtons();
   dom.appShell.classList.toggle('is-serving', Boolean(state.currentCustomer) && !state.customerServed && !state.activeCounterEvent);
   dom.nextCustomerBtn.textContent = extras.nextLabel() || '目送离开 · 迎接下一位';
   dom.trayCount.textContent = String(items.length);
@@ -2290,7 +2316,7 @@ function pickNextCustomer() {
 
   // Supply buff: Signboard guarantees unmet customer or Rare VIP!
   if ((storeData.activeBuffs?.signboard || 0) > 0) {
-    storeData.activeBuffs.signboard -= 1;
+    spendBuff('signboard');
     saveStoreData(storeData);
     const unmetRare = rarePool.filter((c) => !storeData.metCustomers[c.id]);
     const unmetAll = pool.filter((c) => !storeData.metCustomers[c.id]);
@@ -2363,8 +2389,8 @@ function shouldTriggerCounterEvent() {
   return false;
 }
 
-function showCounterEvent() {
-  const ev = COUNTER_EVENTS[Math.floor(Math.random() * COUNTER_EVENTS.length)];
+function showCounterEvent(eventId) {
+  const ev = COUNTER_EVENTS.find((e) => e.id === eventId) || COUNTER_EVENTS[Math.floor(Math.random() * COUNTER_EVENTS.length)];
   state.activeCounterEvent = ev;
   state.currentCustomer = null;
   state.customerServed = false;
@@ -2475,7 +2501,7 @@ function inviteCustomer(skipEvent = false) {
   let wish = null;
   let wishBoosted = false;
   if ((storeData.activeBuffs?.lucky_bell || 0) > 0) {
-    storeData.activeBuffs.lucky_bell -= 1;
+    spendBuff('lucky_bell');
     wish = SPECIAL_WISHES[Math.floor(Math.random() * SPECIAL_WISHES.length)];
     wishBoosted = true;
     saveStoreData(storeData);
@@ -2557,6 +2583,132 @@ function inviteCustomer(skipEvent = false) {
 }
 
 // ---- Customer Chatter ("聊两句") Interaction ----
+// ---- 一键接待：迎客 → 寒暄 → 搭配 → 加工 → 结账 ----
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const guestWaiting = () => Boolean(state.currentCustomer) && !state.customerServed;
+
+function syncServeButtons() {
+  const run = state.serveRun;
+  const label = run ? `■ 停下（${run.done}/${run.total}）` : '⚡ 一键接待';
+  dom.oneServeBtn.textContent = label;
+  dom.tenServeBtn.classList.toggle('is-hidden', Boolean(run));
+  dom.mobileServeBtn.textContent = run ? `■ ${run.done}/${run.total}` : '⚡ 一键';
+  [dom.oneServeBtn, dom.mobileServeBtn].forEach((btn) => btn.classList.toggle('is-running', Boolean(run)));
+  // 今夜营业要靠自己判断；小插曲得先选
+  const blocked = Boolean(storeData.night.run || state.activeCounterEvent);
+  [dom.oneServeBtn, dom.tenServeBtn, dom.mobileServeBtn].forEach((btn) => { btn.disabled = blocked && !run; });
+}
+
+function stopServeRun() {
+  if (!state.serveRun) return;
+  const { done, earned } = state.serveRun;
+  state.serveRun = null;
+  syncServeButtons();
+  if (done > 1) showToast(`⚡ 连续接待 ${done} 位客人，进账 ¥${earned}`);
+}
+
+async function startServeRun(total) {
+  if (state.serveRun) {
+    stopServeRun();
+    return;
+  }
+  if (storeData.night.run) {
+    showToast('🌃 今夜营业要靠店长自己判断，一键接待先歇一晚');
+    return;
+  }
+  if (state.activeCounterEvent) {
+    showToast('先处理完柜台上的小插曲吧');
+    return;
+  }
+  const run = { total, done: 0, earned: 0 };
+  state.serveRun = run;
+  syncServeButtons();
+  const alive = () => state.serveRun === run && !storeData.night.run && !state.activeCounterEvent;
+  // 等一小会儿；弹窗开着或正在加工时一直等。返回是否还该继续
+  const pause = async (ms) => {
+    await wait(storeData.sandbox.instant ? 60 : ms);
+    while (alive() && (getOpenModal() || state.isHeating || state.isIcing || state.isBagging)) await wait(60);
+    return alive();
+  };
+
+  while (alive() && run.done < total) {
+    cancelAutoBell();
+    if (!guestWaiting()) {
+      inviteCustomer(true); // 小插曲不会丢，留到下次手动摇铃
+      if (!(await pause(600)) || !guestWaiting()) break;
+    }
+    const guest = state.currentCustomer;
+    const steps = [
+      () => handleChatter(),
+      () => { if (state.trayItemIds.length === 0) handleSmartMatch(); }, // 已经挑好的不动
+      () => handleHeatTray(),
+      () => handleIceTray(),
+      () => { if (canPackMagicBag().eligible) handleBagTray(); }
+    ];
+    for (const step of steps) {
+      if (guestWaiting() && state.currentCustomer === guest) step();
+      if (!(await pause(220))) break;
+    }
+    if (!alive()) break;
+    // 玩家中途自己结了账，或换了客人：重新来
+    if (state.currentCustomer !== guest || state.customerServed) continue;
+    const before = storeData.totalRevenue;
+    handleCheckout();
+    if (!state.customerServed) break;
+    run.done += 1;
+    run.earned += storeData.totalRevenue - before;
+    syncServeButtons();
+    if (run.done < total && !(await pause(1300))) break;
+  }
+  if (state.serveRun === run) stopServeRun();
+}
+
+// ---- 一键领取 ----
+function syncClaimAllButton() {
+  const n = countClaimables(storeData);
+  dom.claimAllBtn.classList.toggle('is-hidden', n < 2);
+  dom.claimAllBtn.textContent = `🎀 一键领取 ${n} 份`;
+}
+
+function closeClaimModal() {
+  dom.claimModal.classList.add('is-hidden');
+  syncModalScrollLock();
+}
+
+function handleClaimAll() {
+  const haul = claimEverything(storeData);
+  if (haul.lines.length === 0) return;
+  state.rushHourLeft += haul.rushOrders;
+  const unlocked = checkAndUnlockSpecials(storeData);
+  const earnedAch = checkNewAchievements(false);
+  if (unlocked.length > 0) haul.lines.push({ icon: '✨', name: '新藏品', text: unlocked.join('、') });
+  if (earnedAch.length > 0) haul.lines.push({ icon: '🏆', name: '新成就', text: `${earnedAch.map((a) => a.name).join('、')}，奖金 ¥${earnedAch.length * 15}` });
+  saveStoreData(storeData);
+  audioEngine.playLuckyBagChime();
+  updateHeaderAndLedger();
+  syncCounterLiveStrip();
+  renderShelf();
+  renderTray();
+  dom.claimModalBody.innerHTML = `
+    <p class="claim-total">零钱 <b>+¥${haul.coins + earnedAch.length * 15}</b></p>
+    <ul class="claim-list">${haul.lines.map((l) => `<li><span aria-hidden="true">${l.icon}</span><div><b>${l.name}</b><p>${l.text}</p></div></li>`).join('')}</ul>
+    <button class="btn-primary btn-full" type="button" data-close-sheet="1">收好了</button>
+  `;
+  dom.claimModal.classList.remove('is-hidden');
+  syncModalScrollLock();
+}
+
+function handleBuyAllUpgrades() {
+  const { picks, cost } = buyPlannedUpgrades(storeData);
+  if (picks.length === 0) return;
+  const earnedAch = checkNewAchievements(false);
+  saveStoreData(storeData);
+  audioEngine.playCashRegister();
+  updateHeaderAndLedger();
+  renderAlmanac();
+  showToast(`🔨 一次购入 ${picks.length} 件装潢，共 ¥${cost}${earnedAch.length > 0 ? `，并解锁 ${earnedAch.length} 枚成就 +¥${earnedAch.length * 15}` : ''}`);
+}
+
 function handleChatter(e) {
   if (e) e.stopPropagation();
   if (!state.currentCustomer || state.customerServed || state.chattedThisTurn) return;
@@ -2586,6 +2738,7 @@ function evaluateComboMatch(customer, items) {
   });
 
   if (perfectHits > 0) return { matchType: 'perfect', perfectHits, warmHits };
+  if (storeData.sandbox.alwaysPerfect && items.length > 0) return { matchType: 'perfect', perfectHits: 1, warmHits };
   if (warmHits > 0) return { matchType: 'warm', perfectHits, warmHits };
   return { matchType: 'curious', perfectHits, warmHits };
 }
@@ -2923,7 +3076,7 @@ function handleCheckout() {
   // Active Supply Buff: Gift Bag (+¥4 + receipt badge)
   let usedGiftBag = false;
   if ((storeData.activeBuffs?.gift_bag || 0) > 0) {
-    storeData.activeBuffs.gift_bag -= 1;
+    spendBuff('gift_bag');
     tipBonus += 4;
     usedGiftBag = true;
     bonusReasons.push('暖光礼袋');
@@ -2931,7 +3084,7 @@ function handleCheckout() {
 
   // Counter Event Tip Bonus (+¥4)
   if ((storeData.activeBuffs?.event_tip_bonus || 0) > 0) {
-    storeData.activeBuffs.event_tip_bonus -= 1;
+    spendBuff('event_tip_bonus');
     tipBonus += 4;
     bonusReasons.push('街角口碑');
   }
@@ -2969,7 +3122,7 @@ function handleCheckout() {
     const rushExtra = Math.max(2, Math.round(tipBonus * 0.5));
     tipBonus += rushExtra;
     bonusReasons.push('🔥深夜高峰+50%');
-    state.rushHourLeft -= 1;
+    if (!storeData.sandbox.keepBuffs) state.rushHourLeft -= 1;
   } else {
     state.guestsSinceRushHour += 1;
     if (state.guestsSinceRushHour >= 6 || (state.perfectStreak >= 3 && state.guestsSinceRushHour >= 4)) {
@@ -2988,11 +3141,11 @@ function handleCheckout() {
 
   // Active Viral or Counter-Event Double Tip Buff
   if (!triggeredViral && (storeData.activeBuffs?.viral_double || 0) > 0) {
-    storeData.activeBuffs.viral_double -= 1;
+    spendBuff('viral_double');
     tipBonus *= 2;
     bonusReasons.unshift('爆款双倍小费');
   } else if ((storeData.activeBuffs?.event_double_tip || 0) > 0) {
-    storeData.activeBuffs.event_double_tip -= 1;
+    spendBuff('event_double_tip');
     tipBonus *= 2;
     bonusReasons.unshift('奇遇双倍小费');
   }
@@ -3006,11 +3159,19 @@ function handleCheckout() {
 
   // Active Supply Buff: Dashi Pack (+30% total revenue!)
   if ((storeData.activeBuffs?.dashi_pack || 0) > 0) {
-    storeData.activeBuffs.dashi_pack -= 1;
+    spendBuff('dashi_pack');
     const dashiExtra = Math.max(3, Math.round(orderTotal * 0.3));
     tipBonus += dashiExtra;
     orderTotal += dashiExtra;
     bonusReasons.unshift('秘制高汤+30%');
+  }
+
+  const { rate } = storeData.sandbox;
+  if (rate > 1) {
+    const rateExtra = orderTotal * (rate - 1);
+    tipBonus += rateExtra;
+    orderTotal += rateExtra;
+    bonusReasons.unshift(`沙盒×${rate}`);
   }
 
   state.customerServed = true;
@@ -3997,6 +4158,11 @@ function replyToLetter(letterId, replyIdx) {
 }
 
 // ---- Almanac, Upgrades, Supplies, Combos, Notes, Achievements & Settings ----
+// 拿到过的徽章一直算数，哪怕条件后来不再满足
+function hasAchievement(ach) {
+  return storeData.unlockedAchievements.includes(ach.id) || ach.check(storeData);
+}
+
 function renderAlmanacCompletion() {
   if (!dom.almanacCompletionCard) return;
   const categories = [
@@ -4007,7 +4173,7 @@ function renderAlmanacCompletion() {
     { label: '街角连载', current: (storeData.claimedStoryArcs || []).length, total: STORY_ARCS.length, tab: 'stories' },
     { label: '扭蛋挂件', current: (storeData.collectedCharms || []).length, total: CAPSULE_CHARMS.length, gacha: true },
     { label: '永久装潢', current: (storeData.ownedUpgrades || []).length, total: UPGRADES.length, tab: 'upgrades' },
-    { label: '成就徽章', current: ACHIEVEMENTS.filter((a) => a.check(storeData)).length, total: ACHIEVEMENTS.length, tab: 'achievements' },
+    { label: '成就徽章', current: ACHIEVEMENTS.filter(hasAchievement).length, total: ACHIEVEMENTS.length, tab: 'achievements' },
     { label: '信箱回信', current: (storeData.repliedLetters || []).length, total: MAILBOX_LETTERS.length, tab: 'mailbox' },
     { label: '今夜印章', current: Object.keys(storeData.night.stamps).length, total: NIGHT_THEMES.length, go: 'nightShiftBtn' },
     { label: '街角见闻', current: storeData.cat.finds.length, total: CAT_FINDS.length, go: 'catBtn' }
@@ -4072,7 +4238,7 @@ function renderAlmanac() {
   const q = (state.almanacSearchQuery || '').trim().toLowerCase();
   const matchQuery = (...fields) => !q || fields.some((f) => String(f || '').toLowerCase().includes(q));
   if (dom.almanacSearchBar) {
-    const showSearch = !onOverview && state.almanacTab !== 'settings';
+    const showSearch = !['overview', 'sandbox', 'settings'].includes(state.almanacTab);
     dom.almanacSearchBar.classList.toggle('is-hidden', !showSearch);
     if (dom.almanacSearchInput && showSearch) {
       const placeholders = {
@@ -4124,6 +4290,7 @@ function renderAlmanac() {
       `;
     }).join('');
 
+    const plan = planUpgrades(storeData);
     const filteredUpgrades = UPGRADES.filter((up) => matchQuery(up.name, up.effect, up.desc));
     const upgradeCards = filteredUpgrades.map((up) => {
       const owned = hasUpgrade(storeData, up.id);
@@ -4156,11 +4323,13 @@ function renderAlmanac() {
       ${supplyCards}
       <div class="almanac-section-divider">
         <span>小店永久装潢与设施</span>
-        <span>一次购置，永久美化橱窗并提升经营体验</span>
+        ${plan.picks.length > 1 ? `<button class="btn-secondary btn-sm" type="button" data-buy-all="1">🔨 一键购入 ${plan.picks.length} 件 · ¥${plan.cost}</button>` : '<span>一次购置，永久美化橱窗并提升经营体验</span>'}
       </div>
       ${upgradeCards}
     `;
 
+  } else if (state.almanacTab === 'sandbox') {
+    sandbox.render(dom.almanacContent);
   } else if (state.almanacTab === 'mailbox') {
     const unlockedIds = new Set(getUnlockedLetters(storeData).map((l) => l.id));
     const repliedSet = new Set(storeData.repliedLetters || []);
@@ -4565,14 +4734,14 @@ function renderAlmanac() {
       </article>
     `).join('');
   } else if (state.almanacTab === 'achievements') {
-    const unlockedCount = ACHIEVEMENTS.filter((a) => a.check(storeData)).length;
+    const unlockedCount = ACHIEVEMENTS.filter(hasAchievement).length;
     const achFilterDefs = [
       { id: 'all', label: `全部 (${ACHIEVEMENTS.length})` },
       { id: 'done', label: `已达成 (${unlockedCount})` },
       { id: 'todo', label: `未达成 (${ACHIEVEMENTS.length - unlockedCount})` }
     ];
     const filteredAchs = ACHIEVEMENTS.filter((ach) => {
-      const done = ach.check(storeData);
+      const done = hasAchievement(ach);
       if (state.achievementAlmanacFilter === 'done' && !done) return false;
       if (state.achievementAlmanacFilter === 'todo' && done) return false;
       return matchQuery(ach.name, ach.desc);
@@ -4589,7 +4758,7 @@ function renderAlmanac() {
     const achCardsHtml = filteredAchs.length === 0
       ? `<article class="almanac-card"><h3 class="almanac-title">当前筛选下暂无徽章</h3><p class="almanac-story">切换上方筛选条件查看全部荣誉徽章。</p></article>`
       : filteredAchs.map((ach) => {
-          const done = ach.check(storeData);
+          const done = hasAchievement(ach);
           return `
             <article class="almanac-card ${done ? 'is-owned' : 'is-undiscovered'}">
               <div class="almanac-card-head">
@@ -4649,6 +4818,8 @@ function renderAlmanac() {
           <div class="shortcut-item"><span>摇铃迎客 / 继续</span><kbd>Space</kbd></div>
           <div class="shortcut-item"><span>递上并结账</span><kbd>Enter</kbd></div>
           <div class="shortcut-item"><span>一键智能搭配</span><kbd>Q</kbd></div>
+          <div class="shortcut-item"><span>一键接待 / 停下</span><kbd>E</kbd></div>
+          <div class="shortcut-item"><span>一键领取</span><kbd>G</kbd></div>
           <div class="shortcut-item"><span>深夜研味工坊</span><kbd>R</kbd></div>
           <div class="shortcut-item"><span>微波炉加热</span><kbd>H</kbd></div>
           <div class="shortcut-item"><span>制冰机加冰</span><kbd>I</kbd></div>
@@ -4812,6 +4983,32 @@ function init() {
     }
   };
   extras = createExtras(uiContext);
+  sandbox = createSandbox({
+    data: uiContext.data,
+    save: uiContext.save,
+    toast: showToast,
+    refresh: updateHeaderAndLedger,
+    rerender: () => { if (state.mode === 'almanac') renderAlmanac(); },
+    rushLeft: () => state.rushHourLeft,
+    addRush: (n) => {
+      state.rushHourLeft += n;
+      syncCounterLiveStrip();
+    },
+    inviteGuest: (id) => {
+      switchMode('counter');
+      state.invitedCustomerId = id;
+      inviteCustomer(true);
+    },
+    startEvent: (id) => {
+      if (storeData.night.run) {
+        showToast('🌃 今夜营业中，等打烊再触发小插曲吧');
+        return;
+      }
+      switchMode('counter');
+      state.guestsSinceLastEvent = 0;
+      showCounterEvent(id);
+    }
+  });
   activities = createActivities(uiContext);
   dom.boardToggle.addEventListener('click', toggleBoard);
   // 手机头部：时段、天气、主题与声音收在一个开关后面
@@ -5109,6 +5306,14 @@ function init() {
   dom.ringBellBtn.addEventListener('click', () => inviteCustomer(false));
   dom.nextCustomerBtn.addEventListener('click', () => inviteCustomer(false));
   dom.checkoutBtn.addEventListener('click', handleCheckout);
+  dom.oneServeBtn.addEventListener('click', () => startServeRun(1));
+  dom.mobileServeBtn.addEventListener('click', () => startServeRun(1));
+  dom.tenServeBtn.addEventListener('click', () => startServeRun(10));
+  dom.claimAllBtn.addEventListener('click', handleClaimAll);
+  dom.claimModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-sheet]')) closeClaimModal();
+  });
+  document.getElementById('openSandboxBtn').addEventListener('click', () => switchMode('almanac', 'sandbox'));
   dom.heatTrayBtn.addEventListener('click', handleHeatTray);
   dom.iceTrayBtn.addEventListener('click', handleIceTray);
   if (dom.bagTrayBtn) {
@@ -5338,10 +5543,10 @@ function init() {
     if (document.body.classList.contains('modal-open') && !(craftOpen && e.key.toLowerCase() === 'r')) return;
     if (e.key === '?') {
       e.preventDefault();
-      showToast('⌨️ Space迎客 · Enter结账 · Q搭配 · R研味 · H加热 · I加冰 · C聊天 · A自动 · /搜索 · 1-5切架 · Esc关闭');
+      showToast('⌨️ Space迎客 · Enter结账 · Q搭配 · E一键接待 · G一键领取 · R研味 · H加热 · I加冰 · C聊天 · A自动 · /搜索 · 1-5切架 · Esc关闭');
       return;
     }
-    if (state.mode === 'almanac' && e.key === '/' && dom.almanacSearchInput && !['overview', 'settings'].includes(state.almanacTab)) {
+    if (state.mode === 'almanac' && e.key === '/' && dom.almanacSearchInput && !['overview', 'sandbox', 'settings'].includes(state.almanacTab)) {
       e.preventDefault();
       dom.almanacSearchInput.focus();
       return;
@@ -5365,6 +5570,12 @@ function init() {
     } else if (key === 'a') {
       e.preventDefault();
       toggleAutoBell();
+    } else if (key === 'e') {
+      e.preventDefault();
+      startServeRun(1);
+    } else if (key === 'g') {
+      e.preventDefault();
+      handleClaimAll();
     } else if (e.code === 'Space') {
       if (state.activeCounterEvent && !dom.counterEventOutcome.classList.contains('is-hidden')) {
         e.preventDefault();
@@ -5421,8 +5632,17 @@ function init() {
     }
   });
 
+  dom.almanacContent.addEventListener('change', (e) => sandbox.onChange(e.target));
   dom.almanacContent.addEventListener('click', (e) => {
     const target = e.target.closest('button');
+    if (target?.dataset.sb) {
+      sandbox.onClick(target);
+      return;
+    }
+    if (target?.dataset.buyAll) {
+      handleBuyAllUpgrades();
+      return;
+    }
     if (!target || !dom.almanacContent.contains(target)) return;
 
     if (target.dataset.buySupply) {
